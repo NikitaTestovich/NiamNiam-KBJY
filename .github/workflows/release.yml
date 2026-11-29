@@ -83,6 +83,7 @@ jobs:
         env:
           VERSION_NAME: ${{ inputs.version_name }}
           VERSION_CODE: ${{ inputs.version_code }}
+          ORG_GRADLE_PROJECT_catalogIntakeUrl: ${{ vars.CATALOG_INTAKE_URL }}
         run: bash ./gradlew :app:assembleRelease "-PappVersionName=$VERSION_NAME" "-PappVersionCode=$VERSION_CODE" --no-daemon
       - name: Sign APK
         env:

@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.niamniam.kbjy.data.DiaryDatabase
 import com.niamniam.kbjy.data.DownloadedCatalogFood
 import com.niamniam.kbjy.data.Food
+import com.niamniam.kbjy.data.FoodSource
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.URL
@@ -54,6 +55,8 @@ internal fun parseCatalogSnapshot(body: String): CatalogSnapshot {
             fatPer100 = card.nutrition("fat", 100.0),
             carbohydratePer100 = card.nutrition("carbs", 100.0),
             defaultIsDrink = unit == "ml",
+            source = FoodSource.SHARED_CATALOG,
+            sourceRecordId = id,
         ))
     })
 }

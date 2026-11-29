@@ -41,6 +41,7 @@ data class ManualFoodEntry(
     val carbsPer100: Double,
     val portion: Double,
     val isDrink: Boolean,
+    val fromLabel: Boolean = false,
 )
 
 @Composable
@@ -71,11 +72,13 @@ fun ManualFoodScreen(
     var isDrink by rememberSaveable { mutableStateOf(initialFood?.defaultIsDrink ?: (usable?.basis == LabelBasis.PER_100_MILLILITERS)) }
     var attempted by rememberSaveable { mutableStateOf(false) }
     var showRecognitionNotice by rememberSaveable { mutableStateOf(recognized != null) }
+    var fromLabel by rememberSaveable { mutableStateOf(usable != null) }
 
     LaunchedEffect(recognized) {
         val label = recognized ?: return@LaunchedEffect
         showRecognitionNotice = true
         if (label.basis != null) {
+            fromLabel = true
             perServing = label.basis == LabelBasis.PER_SERVING
             when (label.basis) {
                 LabelBasis.PER_100_GRAMS -> { unit = ManualFoodUnit.GRAMS; isDrink = false }
@@ -177,7 +180,7 @@ fun ManualFoodScreen(
             attempted = true
             if (valid) {
                 onSave(ManualFoodEntry(if (initialFood != null && name == initialName) initialFood.name else name.trim(), unit, calorieValue!! * multiplier, proteinValue!! * multiplier,
-                    fatValue!! * multiplier, carbsValue!! * multiplier, portionValue!!, isDrink))
+                    fatValue!! * multiplier, carbsValue!! * multiplier, portionValue!!, isDrink, fromLabel))
             }
         }, modifier = Modifier.fillMaxWidth()) {
             Text(if (english) "Save" else "Сохранить")

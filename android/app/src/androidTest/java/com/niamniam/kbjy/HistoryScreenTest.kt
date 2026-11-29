@@ -3,6 +3,7 @@ package com.niamniam.kbjy
 import android.util.Log
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToIndex
@@ -42,7 +43,7 @@ class HistoryScreenTest {
             HistoryScreen(LocalDate.parse(entry.date), listOf(entry), {}, {}, {}, { updated.set(it) })
         }
         compose.onNodeWithTag("history-list").performScrollToIndex(1)
-        compose.onNodeWithText("Изменить").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Изменить").performScrollTo().performClick()
         compose.onNodeWithText("2,9").assertExists()
         compose.onNodeWithText("Название").performTextReplacement("Йогурт вишнёвый")
         compose.onNodeWithText("Сохранить").performClick()
@@ -60,7 +61,7 @@ class HistoryScreenTest {
             HistoryScreen(LocalDate.parse(entry.date), listOf(entry), {}, {}, {}, { updated.set(it) })
         }
         compose.onNodeWithTag("history-list").performScrollToIndex(2)
-        compose.onNodeWithText("Изменить").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Изменить").performScrollTo().performClick()
         compose.onNodeWithText("Объём воды, мл").assertExists()
         compose.onNodeWithText("Белки, г").assertDoesNotExist()
         compose.onNodeWithText("250,12").assertExists()
@@ -68,7 +69,7 @@ class HistoryScreenTest {
         compose.waitUntil(10_000) { updated.get() != null }
         assertEquals(entry, updated.getAndSet(null))
 
-        compose.onNodeWithText("Изменить").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Изменить").performScrollTo().performClick()
         compose.onNodeWithText("Объём воды, мл").performTextReplacement("0")
         compose.onNodeWithText("Сохранить").assertIsNotEnabled()
         compose.onNodeWithText("Объём воды, мл").performTextReplacement("500,246")
@@ -96,7 +97,7 @@ class HistoryScreenTest {
         compose.onNodeWithText("40,00 ккал").assertExists()
         compose.onNodeWithTag("history-list").performScrollToIndex(1)
         compose.onNodeWithText("Обед · 100,00 мл").assertExists()
-        compose.onNodeWithText("Изменить").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Изменить").performScrollTo().performClick()
         Log.i("HistoryScreenTest", "Replacing portion")
         compose.onNodeWithText("Количество (мл)").performTextReplacement("250")
         Log.i("HistoryScreenTest", "Saving edited entry")
@@ -106,5 +107,22 @@ class HistoryScreenTest {
         assertEquals(100.0, saved.calories, 0.001)
         assertEquals(250.0, saved.drinkMl, 0.001)
         assertEquals(25.0, saved.carbohydrate, 0.001)
+    }
+
+    @Test
+    fun trashIconOpensConfirmationBeforeDeletingEntry() {
+        val deleted = AtomicReference<Long>()
+        val entry = DiaryEntry(id = 7, date = "2026-11-20", meal = "lunch", name = "Сок",
+            amount = 100.0, unit = "мл", calories = 40.0, protein = 0.0,
+            fat = 0.0, carbohydrate = 10.0, drinkMl = 100.0)
+        compose.setContent {
+            HistoryScreen(LocalDate.parse(entry.date), listOf(entry), {}, { deleted.set(it) }, {}, {})
+        }
+        compose.onNodeWithTag("history-list").performScrollToIndex(1)
+        compose.onNodeWithContentDescription("Удалить").performScrollTo().performClick()
+        compose.onNodeWithText("Удалить запись?").assertExists()
+        assertEquals(null, deleted.get())
+        compose.onNodeWithText("Удалить").performClick()
+        compose.waitUntil(10_000) { deleted.get() == entry.id }
     }
 }

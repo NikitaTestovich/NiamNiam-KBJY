@@ -31,6 +31,8 @@ def catalog_names():
         maps[key] = {int(i): name for i, name in re.findall(r'(\d+) to "([^"]+)"', body[1])}
     russian, prepared = maps.values()
     usda = json.loads((ASSETS / "fndds_2021_2023.json").read_text(encoding="utf-8"))["foods"]
+    basics = json.loads((ASSETS / "basic_foods_060.json").read_text(encoding="utf-8"))["foods"]
+    basic_names = {(food["source"], food["sourceRecordId"]): f'{food["nameRu"]} / {food["nameEn"]}' for food in basics}
     packaged = json.loads((ASSETS / "off_regional_sample.json").read_text(encoding="utf-8"))["products"]
     branded = json.loads((ASSETS / "usda_branded_sample.json").read_text(encoding="utf-8"))["products"]
     packaged_by_code = {item["code"]: item for item in packaged}
@@ -43,14 +45,17 @@ def catalog_names():
     for item in usda:
         identifier = item["fdcId"]
         alias = russian.get(identifier, prepared.get(identifier))
-        starter_names.append(f'{alias} / {item["nameEn"]}' if alias else item["nameEn"])
+        default_name = f'{alias} / {item["nameEn"]}' if alias else item["nameEn"]
+        starter_names.append(basic_names.pop(("USDA_FNDDS", str(identifier)), default_name))
     reference = json.loads((ASSETS / "usda_sr28_sample.json").read_text(encoding="utf-8"))["foods"]
     for item in reference:
-        name = f'{item["nameRu"]} / {item["nameEn"]}'
+        default_name = f'{item["nameRu"]} / {item["nameEn"]}'
+        name = basic_names.pop(("USDA_SR28", f'{item["ndbId"]:05d}'), default_name)
         if item["ndbId"] == 2047:
             starter_names.insert(0, name)
         else:
             starter_names.append(name)
+    starter_names.extend(basic_names.values())
     packaged_names = [
         " / ".join(" · ".join(filter(None, (name, item.get("brand"))))
                    for name in (item["name"], item.get("nameEn")) if name)

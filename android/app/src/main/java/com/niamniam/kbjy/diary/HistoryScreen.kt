@@ -1,6 +1,7 @@
 package com.niamniam.kbjy.diary
 
 import com.niamniam.kbjy.formatDecimal
+import com.niamniam.kbjy.R
 import com.niamniam.kbjy.data.StarterCatalog
 import com.niamniam.kbjy.data.hasNoNutrition
 import com.niamniam.kbjy.data.isWaterEntry
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,6 +24,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -42,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.niamniam.kbjy.data.DiaryEntry
 import com.niamniam.kbjy.macroColors
@@ -227,15 +230,11 @@ private fun HistoryEntryCard(
                     Text(if (english) "Fluid: ${number(entry.drinkMl)} ml" else "Жидкость: ${number(entry.drinkMl)} мл")
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = onEdit, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(horizontal = 6.dp)) {
-                    Text(if (english) "Edit" else "Изменить", maxLines = 1)
+            Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IconButton(onClick = onEdit) {
+                    Icon(painterResource(R.drawable.ic_edit_weight), contentDescription = if (english) "Edit" else "Изменить")
                 }
-                OutlinedButton(onClick = onDelete, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    contentPadding = PaddingValues(horizontal = 6.dp)) {
-                    Text(if (english) "Delete" else "Удалить", color = MaterialTheme.colorScheme.error, maxLines = 1)
-                }
+                DiaryDeleteButton(english, onDelete)
             }
         }
     }

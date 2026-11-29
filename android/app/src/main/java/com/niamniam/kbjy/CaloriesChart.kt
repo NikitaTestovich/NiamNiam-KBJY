@@ -1,6 +1,7 @@
 package com.niamniam.kbjy
 
 import android.app.DatePickerDialog
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,7 +11,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -18,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.text.NumberFormat
 import java.util.Locale
 
 @Composable
@@ -29,7 +33,7 @@ internal fun CaloriesChart(
     onPeriodChange: (CaloriesPeriod) -> Unit,
 ) {
     val locale = if (english) Locale.ENGLISH else Locale.forLanguageTag("ru")
-    val dayLabel = DateTimeFormatter.ofPattern("d MMM", locale)
+    val monthDayLabel = DateTimeFormatter.ofPattern(if (english) "M/d" else "d.MM", locale)
     val fullDate = DateTimeFormatter.ofPattern(if (english) "MMM d, yyyy" else "d MMM yyyy", locale)
     var choosePeriod by rememberSaveable { mutableStateOf(false) }
     var selectedDate by rememberSaveable(period.start.toString(), period.end.toString()) { mutableStateOf<String?>(null) }
@@ -59,37 +63,73 @@ internal fun CaloriesChart(
                     textAlign = TextAlign.Center,
                 )
             } else {
-                val ceiling = (calories.values.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
                 val dates = remember(period) { period.dates() }
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val columnWidth = (maxWidth / minOf(dates.size, 7)).coerceAtLeast(40.dp)
-                    Row(Modifier.horizontalScroll(rememberScrollState())) {
-                        for (day in dates) {
-                            val value = calories[day]
-                            val valueLabel = value?.let { "${formatDecimal(it, english)} ${if (english) "kcal" else "ккал"}" }
-                                ?: if (english) "No entries" else "Нет записей"
-                            Surface(
-                                onClick = { selectedDate = day.toString() },
-                                modifier = Modifier.width(columnWidth).semantics {
-                                    contentDescription = "${day.format(fullDate)} · $valueLabel"
-                                },
-                                color = if (day.toString() == selectedDate) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.surface.copy(alpha = 0f),
-                                shape = MaterialTheme.shapes.small,
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Box(Modifier.height(100.dp), contentAlignment = Alignment.BottomCenter) {
-                                        if (value == null) {
-                                            Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        } else {
-                                            Surface(
-                                                Modifier.width(22.dp).height((94.dp * (value / ceiling).toFloat()).coerceAtLeast(3.dp)),
-                                                shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp),
-                                                color = MaterialTheme.colorScheme.primary,
-                                            ) {}
+                val ticks = remember(calories) { calorieChartTicks(calories.values.maxOrNull() ?: 0.0) }
+                val tickNumber = remember(locale) {
+                    NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }
+                }
+                val labelHeight = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() }
+                val minimumColumn = 30.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+                val plotHeight = 112.dp
+                val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(
+                        Modifier.height(plotHeight + labelHeight).testTag("calorie-chart-scale"),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        horizontalAlignment = Alignment.End,
+                    ) {
+                        for (tick in ticks.asReversed()) {
+                            Box(Modifier.height(labelHeight), contentAlignment = Alignment.CenterEnd) {
+                                Text(
+                                    tickNumber.format(tick), style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                    BoxWithConstraints(Modifier.weight(1f)) {
+                        val columnWidth = (maxWidth / minOf(dates.size, 7)).coerceAtLeast(minimumColumn)
+                        Canvas(Modifier.fillMaxWidth().padding(top = labelHeight / 2).height(plotHeight)) {
+                            for (index in ticks.indices) {
+                                val y = size.height * index / ticks.lastIndex
+                                drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                            }
+                        }
+                        Row(Modifier.horizontalScroll(rememberScrollState())) {
+                            for ((index, day) in dates.withIndex()) {
+                                val value = calories[day]
+                                val valueLabel = value?.let { "${formatDecimal(it, english)} ${if (english) "kcal" else "ккал"}" }
+                                    ?: if (english) "No entries" else "Нет записей"
+                                Surface(
+                                    onClick = { selectedDate = day.toString() },
+                                    modifier = Modifier.width(columnWidth).semantics {
+                                        contentDescription = "${day.format(fullDate)} · $valueLabel"
+                                    },
+                                    color = if (day.toString() == selectedDate) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                        else MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+                                    shape = MaterialTheme.shapes.small,
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Box(
+                                            Modifier.padding(top = labelHeight / 2).height(plotHeight),
+                                            contentAlignment = Alignment.BottomCenter,
+                                        ) {
+                                            if (value == null) {
+                                                Text("—", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            } else {
+                                                val ratio = (value / ticks.last()).coerceIn(0.0, 1.0).toFloat()
+                                                Surface(
+                                                    Modifier.width(22.dp).height((plotHeight * ratio).coerceAtLeast(3.dp)),
+                                                    shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp),
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                ) {}
+                                            }
                                         }
+                                        Spacer(Modifier.height(labelHeight / 2))
+                                        val dateLabel = if (index == 0 || day.dayOfMonth == 1) day.format(monthDayLabel)
+                                            else day.dayOfMonth.toString()
+                                        Text(dateLabel, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 1)
                                     }
-                                    Text(day.format(dayLabel), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
                                 }
                             }
                         }

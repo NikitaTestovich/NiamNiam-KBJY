@@ -39,7 +39,7 @@ private enum class MyFoodsFilter(val russian: String, val english: String) {
 internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Unit,
                            onNewFood: () -> Unit, onNewRecipe: () -> Unit,
                            recipeIds: Set<Long>? = emptySet(), onEditRecipe: (Long) -> Unit = {},
-                           onEditFood: (Food) -> Unit = {}) {
+                           onEditFood: (Food) -> Unit = {}, onSuggest: (Food) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(MyFoodsFilter.ALL) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -56,9 +56,10 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
                 false -> if (english) "Edit food" else "Изменить продукт"
                 null -> null
             }
-            FoodNutritionCard(selected, english, editLabel) {
-                if (isRecipe == true) onEditRecipe(selected.id) else onEditFood(selected)
-            }
+            FoodNutritionCard(selected, english, editLabel,
+                onEdit = { if (isRecipe == true) onEditRecipe(selected.id) else onEditFood(selected) },
+                onSuggest = { onSuggest(selected) },
+            )
         } else {
             Text(if (english) "My foods" else "Мои блюда", style = MaterialTheme.typography.headlineLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,7 +103,8 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
 }
 
 @Composable
-private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, onEdit: () -> Unit) {
+private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, onEdit: () -> Unit,
+                              onSuggest: () -> Unit) {
     val formatter = NumberFormat.getNumberInstance(if (english) Locale.ENGLISH else Locale.forLanguageTag("ru"))
         .apply { maximumFractionDigits = 2 }
     val unit = displayUnit(food.unit, english)
@@ -120,6 +122,11 @@ private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, 
         if (editLabel != null) item {
             OutlinedButton(onClick = onEdit) {
                 Text(editLabel)
+            }
+        }
+        item {
+            OutlinedButton(onClick = onSuggest) {
+                Text(catalogProposalLabel(english))
             }
         }
     }

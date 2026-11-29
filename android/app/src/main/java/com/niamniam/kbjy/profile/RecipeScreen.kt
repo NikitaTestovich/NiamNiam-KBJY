@@ -32,6 +32,7 @@ import com.niamniam.kbjy.PortionCalculator
 import com.niamniam.kbjy.data.DiaryDao
 import com.niamniam.kbjy.data.DiaryEntry
 import com.niamniam.kbjy.data.Food
+import com.niamniam.kbjy.data.FoodSource
 import com.niamniam.kbjy.data.StarterCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -80,6 +81,7 @@ fun calculateRecipe(name: String, ingredients: List<RecipeIngredient>, cookedWei
         proteinPer100 = PortionCalculator.perHundred(total { it.proteinPer100 }, cookedWeight),
         fatPer100 = PortionCalculator.perHundred(total { it.fatPer100 }, cookedWeight),
         carbohydratePer100 = PortionCalculator.perHundred(total { it.carbohydratePer100 }, cookedWeight),
+        source = FoodSource.LOCAL_RECIPE,
     )
 }
 

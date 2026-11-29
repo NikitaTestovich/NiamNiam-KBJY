@@ -44,6 +44,8 @@ data class Food(
     val carbohydratePer100: Double,
     val defaultPortion: Double? = null,
     @androidx.room.ColumnInfo(defaultValue = "0") val defaultIsDrink: Boolean = false,
+    @androidx.room.ColumnInfo(defaultValue = "'LEGACY_UNKNOWN'") val source: FoodSource = FoodSource.LEGACY_UNKNOWN,
+    val sourceRecordId: String? = null,
 )
 
 @Entity(tableName = "food_barcodes")
@@ -118,7 +120,7 @@ internal interface DownloadedCatalogDao {
     suspend fun insertDownload(record: DownloadedCatalogFood)
 }
 
-@Database(entities = [DiaryEntry::class, Food::class, RecipeRecord::class, RecipeIngredientRecord::class, FoodBarcode::class, DownloadedCatalogFood::class], version = 6, exportSchema = false)
+@Database(entities = [DiaryEntry::class, Food::class, RecipeRecord::class, RecipeIngredientRecord::class, FoodBarcode::class, DownloadedCatalogFood::class], version = 7, exportSchema = false)
 abstract class DiaryDatabase : RoomDatabase() {
     abstract fun diaryDao(): DiaryDao
     abstract fun recipeDao(): RecipeDao
@@ -154,13 +156,25 @@ abstract class DiaryDatabase : RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS downloaded_catalog_foods (proposalId TEXT NOT NULL PRIMARY KEY, foodId INTEGER NOT NULL)")
             }
         }
+        val migration6To7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE foods ADD COLUMN source TEXT NOT NULL DEFAULT 'LEGACY_UNKNOWN'")
+                db.execSQL("ALTER TABLE foods ADD COLUMN sourceRecordId TEXT")
+                db.execSQL("""
+                    UPDATE foods
+                    SET source = 'SHARED_CATALOG',
+                        sourceRecordId = (SELECT proposalId FROM downloaded_catalog_foods WHERE foodId = foods.id)
+                    WHERE id IN (SELECT foodId FROM downloaded_catalog_foods GROUP BY foodId HAVING count(*) = 1)
+                """.trimIndent())
+            }
+        }
 
         fun get(context: Context): DiaryDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext,
                 DiaryDatabase::class.java,
                 "diary.db",
-            ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6).build().also { instance = it }
+            ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7).build().also { instance = it }
         }
     }
 }
