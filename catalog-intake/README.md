@@ -83,7 +83,8 @@ Invoke-RestMethod -Uri $catalogUrl -Method Post -ContentType 'application/json; 
 | Страница входа в Google вместо JSON | Проверьте URL с окончанием `/exec` и настройку доступа **Все / Anyone** у развертывания. |
 | `invalid_submission` | Убедитесь, что отправляете JSON из приведённого блока. |
 | `temporarily_unavailable` | Сверьте идентификатор таблицы, название `Proposals`, ячейку A1, доступ владельца и службу `Sheets`. |
-| Кнопки предложения нет в Android | Соберите APK с параметром `-PcatalogIntakeUrl=https://script.google.com/macros/s/…/exec` и откройте сохранённую карточку. |
+| В 0.55 нет кнопки предложения | Публичная сборка 0.55 вышла без адреса приёмника. Для локальной сборки передайте `-PcatalogIntakeUrl=https://script.google.com/macros/s/…/exec`. В 0.60 откройте «Мои блюда», выберите сохранённую карточку и нажмите «Предложить в каталог». |
+| Отправка предложений не настроена для этой сборки | Укажите адрес приёмника при сборке. Для GitHub Releases используйте переменную Actions из раздела ниже. |
 
 ### Если сервер вернул `temporarily_unavailable`
 
@@ -111,6 +112,14 @@ function checkNiamNiamSetup() {
 - **Requested entity was not found** или **permission denied** — сверьте ID между `/d/` и `/edit` и проверьте, что аккаунт, от имени которого выполняется веб-приложение, имеет права редактора таблицы.
 - **Google Sheets API has not been used** или **disabled** — если проект привязан к собственному Google Cloud проекту, включите в нём Google Sheets API. Для стандартной настройки Apps Script проверьте наличие `Sheets` в разделе **Службы**. [Справка по расширенным службам](https://developers.google.com/apps-script/guides/services/advanced#enable_advanced_services)
 - **Проверка показала OK** — проверьте, что веб-приложение выполняется **от вашего имени**, а URL относится к нужному проекту. Если вы правили код или манифест после развертывания, обновите его через **Управление развертываниями → Изменить → Новая версия**. Затем повторите POST из шага 6. Если ошибка остаётся, пришлите время запроса и текст результата проверки без ID таблицы и секретов.
+
+## Настройка Android-сборки 0.60
+
+- Для выпуска через GitHub Actions откройте **Settings → Secrets and variables → Actions → Variables → New repository variable**. Создайте `CATALOG_INTAKE_URL` со значением из шага 5. Workflow `Publish Android release` передаёт значение в Gradle. [Настройка переменных GitHub Actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables#creating-configuration-variables-for-a-repository)
+- Для локальной сборки задайте это же значение в окружении процесса через `ORG_GRADLE_PROJECT_catalogIntakeUrl` или передайте параметр `-PcatalogIntakeUrl`.
+- В приложении откройте «Мои блюда», выберите сохранённый продукт или рецепт, нажмите «Предложить в каталог» и проверьте карточку перед отправкой.
+
+Адрес приёмника доступен из APK. В Android передаётся только публичный URL веб-приложения, а доступ к самой таблице ограничен владельцем и модераторами.
 
 ## 7. Модерация и выгрузка
 

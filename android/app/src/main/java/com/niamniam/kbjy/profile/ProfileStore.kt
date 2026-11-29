@@ -44,6 +44,7 @@ class ProfileStore(context: Context) {
                         item.getDouble("fat"), item.getDouble("carbohydrate"),
                         if (item.isNull("water")) null else item.getDouble("water"),
                         MacroMode.valueOf(item.getString("mode")),
+                        item.optBoolean("hasMacroGoals", true),
                     ),
                 )
             }
@@ -68,6 +69,7 @@ class ProfileStore(context: Context) {
                 .put("carbohydrate", dated.goal.carbohydrate)
                 .put("water", dated.goal.waterMl ?: JSONObject.NULL)
                 .put("mode", dated.goal.macroMode.name)
+                .put("hasMacroGoals", dated.goal.hasMacroGoals)
             goals.put(item)
         }
         val root = JSONObject()
@@ -79,6 +81,13 @@ class ProfileStore(context: Context) {
             .put("language", profile.language.name)
             .put("theme", profile.theme.name)
             .put("goals", goals)
-        check(preferences.edit().putString("state", root.toString()).commit()) { "Could not save profile" }
+        check(preferences.edit().putString("state", root.toString()).remove("welcomeDraft").commit()) { "Could not save profile" }
+    }
+
+    internal fun loadWelcomeDraft(): WelcomeDraft = preferences.getString("welcomeDraft", null)
+        ?.let { text -> runCatching { WelcomeDraft.fromJson(JSONObject(text)) }.getOrNull() } ?: WelcomeDraft()
+
+    internal fun saveWelcomeDraft(draft: WelcomeDraft) {
+        preferences.edit().putString("welcomeDraft", draft.toJson().toString()).apply()
     }
 }

@@ -14,10 +14,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.room.withTransaction
+import com.niamniam.kbjy.data.DiaryDatabase
 import com.niamniam.kbjy.data.Food
 import com.niamniam.kbjy.profile.RecipeIngredientRecord
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -42,7 +45,7 @@ internal fun catalogProposal(id: String, food: Food, cookedGrams: Double?, ingre
             }
         }
 
-private fun sendCatalogProposal(body: JSONObject): JSONObject {
+private fun sendCatalogProposal(endpoint: String, body: JSONObject): JSONObject {
     fun connect(url: URL) = (url.openConnection() as HttpsURLConnection).apply {
         connectTimeout = 12_000
         readTimeout = 15_000
@@ -62,7 +65,7 @@ private fun sendCatalogProposal(body: JSONObject): JSONObject {
             JSONObject(text.toString())
         }
     }
-    val post = connect(URL(BuildConfig.CATALOG_INTAKE_URL))
+    val post = connect(URL(endpoint))
     val redirect: URL
     try {
         post.requestMethod = "POST"
@@ -79,9 +82,51 @@ private fun sendCatalogProposal(body: JSONObject): JSONObject {
     try { return read(get) } finally { get.disconnect() }
 }
 
+internal fun catalogProposalLabel(english: Boolean): String =
+    if (english) "Suggest to catalog" else "Предложить в каталог"
+
+private data class ProposalRecipe(val cookedGrams: Double?, val ingredients: List<RecipeIngredientRecord>)
+
+@Composable
+internal fun SavedCatalogProposalDialog(food: Food, database: DiaryDatabase, english: Boolean, onDismiss: () -> Unit) {
+    if (BuildConfig.CATALOG_INTAKE_URL.isBlank()) {
+        CatalogProposalDialog(food, null, emptyList(), english, onDismiss)
+        return
+    }
+    val snapshot by produceState<Result<ProposalRecipe>?>(null, food.id, database) {
+        value = runCatching {
+            database.withTransaction {
+                val dao = database.recipeDao()
+                val recipe = dao.observeRecipe(food.id).first()
+                ProposalRecipe(recipe?.cookedWeight, if (recipe == null) emptyList() else dao.observeIngredients(food.id).first())
+            }
+        }.onFailure { if (it is CancellationException) throw it }
+    }
+    val details = snapshot?.getOrNull()
+    if (details != null) {
+        CatalogProposalDialog(food, details.cookedGrams, details.ingredients, english, onDismiss)
+    } else {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(catalogProposalLabel(english)) },
+            text = {
+                Text(if (snapshot == null) {
+                    if (english) "Loading saved card…" else "Загрузка карточки…"
+                } else {
+                    if (english) "Could not load the saved card. Try again."
+                    else "Не удалось открыть сохранённую карточку. Повторите попытку."
+                })
+            },
+            confirmButton = { BackButton(english, onClick = onDismiss) },
+        )
+    }
+}
+
 @Composable
 internal fun CatalogProposalDialog(food: Food, cookedGrams: Double?, ingredients: List<RecipeIngredientRecord>,
-                                   english: Boolean, onDismiss: () -> Unit) {
+                                   english: Boolean, onDismiss: () -> Unit,
+                                   endpoint: String = BuildConfig.CATALOG_INTAKE_URL,
+                                   submit: (String, JSONObject) -> JSONObject = ::sendCatalogProposal) {
     val scope = rememberCoroutineScope()
     val id = rememberSaveable { UUID.randomUUID().toString() }
     var busy by remember { mutableStateOf(false) }
@@ -89,7 +134,7 @@ internal fun CatalogProposalDialog(food: Food, cookedGrams: Double?, ingredients
     fun tr(ru: String, en: String) = if (english) en else ru
     val formatted = "%.2f / %.2f / %.2f / %.2f".format(if (english) Locale.ENGLISH else Locale.forLanguageTag("ru"),
         food.caloriesPer100, food.proteinPer100, food.fatPer100, food.carbohydratePer100)
-    AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { Text(tr("Предложить в каталог", "Suggest to catalog")) },
+    AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { Text(catalogProposalLabel(english)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(StarterCatalog.displayName(food.name, english))
@@ -103,7 +148,9 @@ internal fun CatalogProposalDialog(food: Food, cookedGrams: Double?, ingredients
                         Text("${StarterCatalog.displayName(ingredient.name, english)} · ${formatDecimal(ingredient.amount, english)} ${displayUnit(ingredient.unit, english)}")
                     }
                 }
-                val message = when (result) {
+                val message = if (endpoint.isBlank()) {
+                    tr("Отправка предложений не настроена для этой сборки.", "Catalog submissions are not configured for this build.")
+                } else when (result) {
                     "sent" -> tr("Заявка отправлена на проверку.", "Suggestion submitted for review.")
                     "invalid_submission" -> tr("Проверьте название, КБЖУ и состав блюда.", "Check the name, nutrition and recipe details.")
                     "unavailable" -> tr("Не удалось отправить заявку. Проверьте интернет и повторите попытку.", "Couldn't submit. Check your connection and try again.")
@@ -114,11 +161,13 @@ internal fun CatalogProposalDialog(food: Food, cookedGrams: Double?, ingredients
         },
         confirmButton = {
             if (result == "sent") Button(onClick = onDismiss) { Text(tr("Готово", "Done")) }
-            else Button(enabled = !busy, onClick = {
+            else Button(enabled = !busy && endpoint.isNotBlank(), onClick = {
                 busy = true
                 scope.launch {
                     try {
-                        val response = withContext(Dispatchers.IO) { sendCatalogProposal(catalogProposal(id, food, cookedGrams, ingredients)) }
+                        val response = withContext(Dispatchers.IO) {
+                            submit(endpoint, catalogProposal(id, food, cookedGrams, ingredients))
+                        }
                         result = when {
                             response.optBoolean("ok") && response.optString("id") == id -> "sent"
                             response.optString("error") == "invalid_submission" -> "invalid_submission"

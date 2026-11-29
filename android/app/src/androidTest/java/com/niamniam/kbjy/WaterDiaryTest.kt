@@ -1,6 +1,7 @@
 package com.niamniam.kbjy
 
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -24,6 +25,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -63,10 +65,34 @@ class WaterDiaryTest {
                 compose.onNode(hasText("318,5 мл") and hasAnyAncestor(hasTestTag("today-water"))).assertExists()
                 compose.onNode(hasText("Сок яблочный") and hasAnyAncestor(hasTestTag("today-water"))).assertDoesNotExist()
                 compose.onNodeWithText("Сок яблочный").assertExists()
-                compose.onNodeWithText("Завтрак · 90,5 ккал").assertExists()
+                val breakfast = hasAnyAncestor(hasTestTag("today-meal-breakfast"))
+                compose.onNodeWithTag("today-meal-breakfast").performScrollTo()
+                val title = compose.onNode(hasText("Завтрак") and breakfast).fetchSemanticsNode().boundsInRoot
+                val calories = compose.onNode(hasText("90,5 ккал") and breakfast).fetchSemanticsNode().boundsInRoot
+                val addFood = compose.onNode(hasContentDescription("Добавить на завтрак") and breakfast)
+                    .fetchSemanticsNode().boundsInRoot
+                assertTrue(calories.left > title.right)
+                assertTrue(addFood.top > calories.bottom)
+                assertTrue(addFood.center.x > title.center.x)
+                compose.onNode(hasContentDescription("Удалить") and breakfast).assertExists()
+                assertTrue(compose.onAllNodes(hasContentDescription("Удалить") and hasAnyAncestor(hasTestTag("today-water")))
+                    .fetchSemanticsNodes().isNotEmpty())
+                compose.onNode(hasContentDescription("Изменить") and breakfast).performScrollTo().performClick()
+                compose.onNodeWithText("Количество (мл)").performTextReplacement("384")
+                compose.onNodeWithText("Сохранить").performClick()
+                compose.waitUntil(8_000) { compose.onAllNodes(hasText("384 мл · 181 ккал")).fetchSemanticsNodes().isNotEmpty() }
+
+                val waterActions = hasAnyAncestor(hasTestTag("today-water-entry-${saved.id}"))
+                compose.onNode(hasContentDescription("Изменить") and waterActions).performScrollTo().performClick()
+                compose.onNodeWithText("Объём воды, мл").performTextReplacement("410")
+                compose.onNodeWithText("Сохранить").performClick()
+                compose.waitUntil(8_000) { compose.onAllNodes(hasText("410 мл") and waterActions).fetchSemanticsNodes().isNotEmpty() }
+                val edited = runBlocking { dao.entriesBetween(date, date).associateBy { it.id } }
+                assertEquals(181.0, checkNotNull(edited[teaId]).calories, 0.0)
+                assertEquals(410.0, checkNotNull(edited[saved.id]).drinkMl, 0.0)
                 compose.onNodeWithText("История").performClick()
-                compose.onNodeWithTag("history-list").performScrollToNode(hasText("Вода · 361,25 мл"))
-                compose.onNodeWithText("Вода · 361,25 мл").assertExists()
+                compose.onNodeWithTag("history-list").performScrollToNode(hasText("Вода · 410,00 мл"))
+                compose.onNodeWithText("Вода · 410,00 мл").assertExists()
             }
             val preserved = runBlocking { dao.entriesBetween(date, date).single { it.id == legacyId } }
             assertEquals(legacy.copy(id = legacyId), preserved)

@@ -90,7 +90,7 @@ fun TodaySummary(totals: DiaryItem, goal: DailyGoal?, english: Boolean) {
             Text("${number(totals.calories)} / ${number(goal.calories)} $kcal",
                 Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.titleLarge)
         }
-        val targets = goal?.let { listOf(it.protein, it.fat, it.carbohydrate) }
+        val targets = goal?.takeIf { it.hasMacroGoals }?.let { listOf(it.protein, it.fat, it.carbohydrate) }
         val plateDescription = when {
             targets == null && english -> "Macronutrient shares by weight"
             targets == null -> "Доли БЖУ по весу"

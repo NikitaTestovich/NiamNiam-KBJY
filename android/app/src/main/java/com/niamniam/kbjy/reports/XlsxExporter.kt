@@ -20,7 +20,7 @@ object XlsxExporter {
             listOf("Дата", "Приём пищи", "Название", "Количество", "Единица", "Калории, ккал", "Белки, г", "Жиры, г", "Углеводы, г", "Напитки, мл")
         }
         val dailyRows = listOf(dailyHeaders) + report.days.map {
-            listOf(it.date, it.calories, it.goal?.calories, it.protein, it.goal?.protein, it.fat, it.goal?.fat, it.carbohydrate, it.goal?.carbohydrate, it.drinkMl, it.goal?.waterMl, it.weightKg)
+            listOf(it.date, it.calories, it.goal?.calories, it.protein, it.goal?.proteinTarget, it.fat, it.goal?.fatTarget, it.carbohydrate, it.goal?.carbohydrateTarget, it.drinkMl, it.goal?.waterMl, it.weightKg)
         }
         val entryRows = listOf(entryHeaders) + report.entries.map {
             listOf(LocalDate.parse(it.date), it.meal, it.name, it.amount, it.unit, it.calories, it.protein, it.fat, it.carbohydrate, it.drinkMl.takeIf { value -> value > 0 })

@@ -1,0 +1,199 @@
+package com.niamniam.kbjy.profile
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.niamniam.kbjy.DEFAULT_WATER_GOAL_ML
+import com.niamniam.kbjy.formatDecimal
+import kotlin.math.round
+
+@Composable
+internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) -> Unit) {
+    var draft by remember(store) { mutableStateOf(store.loadWelcomeDraft()) }
+    var error by remember { mutableStateOf(false) }
+    val english = draft.language == AppLanguage.ENGLISH
+    fun label(ru: String, en: String) = if (english) en else ru
+    fun update(next: WelcomeDraft) {
+        draft = next
+        store.saveWelcomeDraft(next)
+        error = false
+    }
+    fun finish(skipMacros: Boolean) {
+        val profile = draft.profile ?: return
+        val goal = draft.goal(skipMacros) ?: return
+        try {
+            onFinish(profile, goal)
+        } catch (_: ProfileDataException) {
+            error = true
+        } catch (_: IllegalStateException) {
+            error = true
+        }
+    }
+    val step = draft.step
+    val previous = { update(draft.copy(step = step - 1)) }
+    BackHandler(enabled = step > 1, onBack = previous)
+    Column(
+        Modifier.fillMaxSize().imePadding().padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(label("Шаг $step из 4", "Step $step of 4"), color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(4) { index ->
+                val color = if (index < step) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.surfaceContainerHighest
+                Box(Modifier.weight(1f).height(4.dp).background(color, RoundedCornerShape(2.dp)))
+            }
+        }
+        key(step) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val title = when (step) {
+                    1 -> label("Язык и пол", "Language and sex")
+                    2 -> label("Параметры и цель", "Your details and goal")
+                    3 -> label("План по воде", "Water goal")
+                    else -> label("Цели БЖУ", "Macronutrient goals")
+                }
+                Text(title, style = MaterialTheme.typography.headlineMedium)
+                when (step) {
+                    1 -> {
+                        Text(label("Язык приложения", "App language"))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ProfileChoice("Русский", draft.language == AppLanguage.RUSSIAN) {
+                                update(draft.copy(language = AppLanguage.RUSSIAN))
+                            }
+                            ProfileChoice("English", draft.language == AppLanguage.ENGLISH) {
+                                update(draft.copy(language = AppLanguage.ENGLISH))
+                            }
+                        }
+                        Text(label("Пол для расчёта", "Sex for calculation"))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ProfileChoice(label("Женский", "Female"), draft.sex == Sex.FEMALE) {
+                                update(draft.copy(sex = Sex.FEMALE))
+                            }
+                            ProfileChoice(label("Мужской", "Male"), draft.sex == Sex.MALE) {
+                                update(draft.copy(sex = Sex.MALE))
+                            }
+                        }
+                    }
+                    2 -> {
+                        WelcomeField(label("Возраст", "Age"), draft.age, KeyboardType.Number) { update(draft.copy(age = it)) }
+                        WelcomeField(label("Рост, см", "Height, cm"), draft.height) { update(draft.copy(height = it)) }
+                        WelcomeField(label("Вес, кг", "Weight, kg"), draft.weight) { update(draft.copy(weight = it)) }
+                        WelcomeActivity(draft.activity, english) { update(draft.copy(activity = it)) }
+                        WelcomeField(label("Цель, ккал", "Goal, kcal"), draft.calories) { update(draft.copy(calories = it)) }
+                        draft.estimatedMaintenance?.let { maintenance ->
+                            val amount = formatDecimal(round(maintenance), english)
+                            Text(label("Расчёт поддержания · $amount ккал", "Estimated maintenance · $amount kcal"),
+                                style = MaterialTheme.typography.bodyMedium)
+                            OutlinedButton(onClick = { update(draft.copy(calories = amount)) }) {
+                                Text(label("Подставить расчёт поддержания", "Use maintenance estimate"))
+                            }
+                        }
+                    }
+                    3 -> {
+                        WelcomeField(label("Дневной объём, мл", "Daily volume, ml"), draft.water) { update(draft.copy(water = it)) }
+                        OutlinedButton(onClick = {
+                            update(draft.copy(water = formatDecimal(DEFAULT_WATER_GOAL_ML, english)))
+                        }) { Text(label("Использовать 2 000 мл", "Use 2,000 ml")) }
+                    }
+                    else -> {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (mode in MacroMode.entries) {
+                                ProfileChoice(
+                                    if (mode == MacroMode.GRAMS) label("Граммы", "Grams") else label("Проценты", "Percent"),
+                                    draft.macroMode == mode,
+                                ) {
+                                    if (draft.macroMode != mode) {
+                                        update(draft.copy(macroMode = mode, protein = "", fat = "", carbs = ""))
+                                    }
+                                }
+                            }
+                        }
+                        val unit = if (draft.macroMode == MacroMode.PERCENT) "%" else label("г", "g")
+                        WelcomeField(label("Белки, $unit", "Protein, $unit"), draft.protein) { update(draft.copy(protein = it)) }
+                        WelcomeField(label("Жиры, $unit", "Fat, $unit"), draft.fat) { update(draft.copy(fat = it)) }
+                        WelcomeField(label("Углеводы, $unit", "Carbohydrates, $unit"), draft.carbs) { update(draft.copy(carbs = it)) }
+                        if (draft.macroMode == MacroMode.PERCENT) {
+                            Text(label("В сумме должно получиться 100%.", "Percentages must add up to 100%."))
+                        }
+                    }
+                }
+            }
+        }
+        if (step > 1) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = previous) { Text(label("Назад", "Back")) }
+                if (step >= 3) {
+                    TextButton(onClick = {
+                        if (step == 3) update(draft.copy(step = 4, water = "")) else finish(skipMacros = true)
+                    }) { Text(label("Пропустить", "Skip")) }
+                }
+            }
+        }
+        if (error) Text(label("Не удалось сохранить настройки. Повторите попытку.", "Couldn't save your settings. Try again."),
+            color = MaterialTheme.colorScheme.error)
+        Button(
+            enabled = draft.canAdvance(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            onClick = { if (step == 4) finish(skipMacros = false) else update(draft.copy(step = step + 1)) },
+        ) {
+            Text(if (step == 4) label("Завершить настройку", "Finish setup") else label("Далее", "Next"))
+        }
+    }
+}
+
+@Composable
+private fun WelcomeField(label: String, value: String, type: KeyboardType = KeyboardType.Decimal, onChange: (String) -> Unit) {
+    OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = type), modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun WelcomeActivity(value: Double?, english: Boolean, onChange: (Double) -> Unit) {
+    val choices = if (english) {
+        listOf("Sedentary", "Light activity", "Moderate activity", "High activity")
+    } else listOf("Малоподвижный", "Лёгкая активность", "Умеренная активность", "Высокая активность")
+    val factors = listOf(1.2, 1.375, 1.55, 1.725)
+    val display = value?.let { choices.getOrNull(factors.indexOf(it)) }
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            Text(display ?: if (english) "Choose activity level" else "Выбрать уровень активности")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            factors.zip(choices).forEach { (factor, title) ->
+                DropdownMenuItem(text = { Text(title) }, onClick = { onChange(factor); expanded = false })
+            }
+        }
+    }
+}

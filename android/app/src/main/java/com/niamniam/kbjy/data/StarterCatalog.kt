@@ -4,14 +4,22 @@ import android.content.Context
 import org.json.JSONObject
 
 data class PackagedFood(val code: String, val food: Food, val sourceLabel: String, val prepared: Boolean)
-enum class RegionalSource(val asset: String, val label: String, val license: String) {
-    SWEDISH_FOOD_AGENCY("swedish_food_agency.json", "Swedish Food Agency", "CC BY 4.0"),
-    MAX_RUBNER_INSTITUTE("bls4_sample.json", "Max Rubner-Institut · BLS 4.0", "CC BY 4.0"),
-    PUBLIC_HEALTH_ENGLAND("cofid_2021_sample.json", "Public Health England · CoFID 2021", "OGL 3.0"),
-    NIAMNIAM_RECIPES("reference_recipes.json", "NiamNiam · расчёт / estimate", "USDA · CC0 / BLS · CC BY 4.0"),
+enum class RegionalSource(val asset: String, val label: String, val license: String, val foodSource: FoodSource) {
+    SWEDISH_FOOD_AGENCY("swedish_food_agency.json", "Swedish Food Agency", "CC BY 4.0", FoodSource.SWEDISH_FOOD_AGENCY),
+    MAX_RUBNER_INSTITUTE("bls4_sample.json", "Max Rubner-Institut · BLS 4.0", "CC BY 4.0", FoodSource.BLS),
+    PUBLIC_HEALTH_ENGLAND("cofid_2021_sample.json", "Public Health England · CoFID 2021", "OGL 3.0", FoodSource.COFID),
+    NIAMNIAM_RECIPES("reference_recipes.json", "NiamNiam · расчёт / estimate", "USDA · CC0 / BLS · CC BY 4.0",
+        FoodSource.NIAMNIAM_REFERENCE_RECIPE),
 }
 
-data class RegionalFood(val id: String, val food: Food, val prepared: Boolean)
+data class RegionalFood(
+    val id: String,
+    val food: Food,
+    val prepared: Boolean,
+    val ingredientSources: Set<FoodSource> = emptySet(),
+)
+
+internal data class BasicFood(val group: String, val food: Food)
 
 object StarterCatalog {
     private val cyrillic = Regex("\\p{IsCyrillic}")
@@ -208,32 +216,52 @@ object StarterCatalog {
                 val englishName = item.getString("nameEn")
                 val id = item.getInt("fdcId")
                 val russianName = russianNames[id] ?: preparedDishNames[id]
-                foodPer100g(item, if (russianName == null) englishName else "$russianName / $englishName")
+                val name = if (russianName == null) englishName else "$russianName / $englishName"
+                foodPer100g(item, name, FoodSource.USDA_FNDDS, id.toString())
             }
         val srText = context.assets.open("usda_sr28_sample.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
         val referenceFoods = JSONObject(srText).getJSONArray("foods")
         val sr28 = List(referenceFoods.length()) { index ->
             val item = referenceFoods.getJSONObject(index)
-            foodPer100g(item, item.getString("nameRu") + " / " + item.getString("nameEn"))
+            foodPer100g(item, bilingualName(item), FoodSource.USDA_SR28, item.get("ndbId").toString().padStart(5, '0'))
         }
         val saltPrefix = "Соль поваренная / "
-        return sr28.filter { it.name.startsWith(saltPrefix) } + fndds + sr28.filterNot { it.name.startsWith(saltPrefix) }
+        val original = sr28.filter { it.name.startsWith(saltPrefix) } + fndds + sr28.filterNot { it.name.startsWith(saltPrefix) }
+        val basicsBySource = loadBasicFoods(context).map { it.food }.associateBy { it.source to it.sourceRecordId }
+        val existingKeys = original.map { it.source to it.sourceRecordId }.toSet()
+        val localized = original.map { basicsBySource[it.source to it.sourceRecordId] ?: it }
+        return localized + basicsBySource.filterKeys { it !in existingKeys }.values
     }
 
-    private fun foodPer100g(item: JSONObject, name: String) = Food(
+    internal fun loadBasicFoods(context: Context): List<BasicFood> {
+        val text = context.assets.open("basic_foods_060.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val foods = JSONObject(text).getJSONArray("foods")
+        return List(foods.length()) { index ->
+            val item = foods.getJSONObject(index)
+            BasicFood(item.getString("group"), foodPer100g(item, bilingualName(item),
+                FoodSource.valueOf(item.getString("source")), item.getString("sourceRecordId")))
+        }
+    }
+
+    private fun bilingualName(item: JSONObject) = item.getString("nameRu") + " / " + item.getString("nameEn")
+
+    private fun foodPer100g(item: JSONObject, name: String, source: FoodSource, sourceRecordId: String) = Food(
         name = name,
         unit = "g",
         caloriesPer100 = item.getDouble("calories"),
         proteinPer100 = item.getDouble("protein"),
         fatPer100 = item.getDouble("fat"),
         carbohydratePer100 = item.getDouble("carbohydrate"),
+        source = source,
+        sourceRecordId = sourceRecordId,
     )
 
     fun loadPackaged(context: Context): List<PackagedFood> =
-        (loadPackagedAsset(context, "off_regional_sample.json", "Open Food Facts") +
-            loadPackagedAsset(context, "usda_branded_sample.json", "USDA FoodData Central")).distinctBy { it.code }
+        (loadPackagedAsset(context, "off_regional_sample.json", "Open Food Facts", FoodSource.OPEN_FOOD_FACTS) +
+            loadPackagedAsset(context, "usda_branded_sample.json", "USDA FoodData Central", FoodSource.USDA_BRANDED))
+            .distinctBy { it.code }
 
-    private fun loadPackagedAsset(context: Context, asset: String, sourceLabel: String): List<PackagedFood> {
+    private fun loadPackagedAsset(context: Context, asset: String, sourceLabel: String, source: FoodSource): List<PackagedFood> {
         val text = context.assets.open(asset).bufferedReader(Charsets.UTF_8).use { it.readText() }
         val products = JSONObject(text).getJSONArray("products")
         return List(products.length()) { index ->
@@ -243,7 +271,9 @@ object StarterCatalog {
             val title = item.getString("name")
             val translation = item.optString("nameEn")
             val name = if (translation.isBlank()) withBrand(title) else "${withBrand(title)} / ${withBrand(translation)}"
-            PackagedFood(item.getString("code"), foodPer100g(item, name), sourceLabel, item.optBoolean("prepared"))
+            val code = item.getString("code")
+            val recordId = if (source == FoodSource.USDA_BRANDED) item.get("fdcId").toString() else code
+            PackagedFood(code, foodPer100g(item, name, source, recordId), sourceLabel, item.optBoolean("prepared"))
         }
     }
 
@@ -252,10 +282,25 @@ object StarterCatalog {
         val foods = JSONObject(text).getJSONArray("foods")
         return List(foods.length()) { index ->
             val item = foods.getJSONObject(index)
+            val id = item.get("id").toString()
+            val ingredients = item.optJSONArray("ingredients")
+            val ingredientSources = buildSet {
+                if (ingredients != null && source == RegionalSource.NIAMNIAM_RECIPES) {
+                    for (ingredient in 0 until ingredients.length()) {
+                        add(when (val key = ingredients.getJSONObject(ingredient).getString("source")) {
+                            "USDA FNDDS 2021–2023" -> FoodSource.USDA_FNDDS
+                            "USDA SR28" -> FoodSource.USDA_SR28
+                            "BLS 4.0" -> FoodSource.BLS
+                            else -> error("Unknown reference ingredient source: $key")
+                        })
+                    }
+                }
+            }
             RegionalFood(
-                item.get("id").toString(),
-                foodPer100g(item, item.getString("nameRu") + " / " + item.getString("nameEn")),
+                id,
+                foodPer100g(item, bilingualName(item), source.foodSource, id),
                 item.getBoolean("prepared"),
+                ingredientSources,
             )
         }
     }

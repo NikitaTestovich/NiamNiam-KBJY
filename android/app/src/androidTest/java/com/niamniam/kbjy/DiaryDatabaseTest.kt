@@ -7,19 +7,64 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.niamniam.kbjy.data.DiaryDatabase
 import com.niamniam.kbjy.data.DiaryEntry
+import com.niamniam.kbjy.data.DownloadedCatalogFood
 import com.niamniam.kbjy.data.Food
+import com.niamniam.kbjy.data.FoodBarcode
+import com.niamniam.kbjy.data.FoodSource
 import com.niamniam.kbjy.profile.RecipeIngredientRecord
 import com.niamniam.kbjy.profile.RecipeRecord
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class DiaryDatabaseTest {
+    @Test
+    fun deletingPersonalFoodClearsOwnedDetailsAndKeepsSnapshotsAndSharedFood() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, DiaryDatabase::class.java).build()
+        try {
+            val dao = db.diaryDao()
+            val recipeDao = db.recipeDao()
+            val food = Food(name = "Суп", unit = "г", caloriesPer100 = 60.0, proteinPer100 = 3.0,
+                fatPer100 = 2.0, carbohydratePer100 = 7.0)
+            val personal = dao.insertFood(food)
+            val nested = dao.insertFood(food.copy(name = "Порция супа"))
+            val shared = dao.insertFood(food.copy(name = "Из каталога"))
+            db.downloadedCatalogDao().insertDownload(DownloadedCatalogFood("proposal", shared))
+            dao.insertBarcode(FoodBarcode("123456", personal))
+            recipeDao.insertRecipe(RecipeRecord(personal, 300.0))
+            val ingredient = RecipeIngredientRecord(recipeFoodId = nested, sourceFoodId = personal,
+                name = food.name, unit = food.unit, caloriesPer100 = food.caloriesPer100,
+                proteinPer100 = food.proteinPer100, fatPer100 = food.fatPer100,
+                carbohydratePer100 = food.carbohydratePer100, amount = 200.0)
+            recipeDao.insertIngredients(listOf(ingredient, ingredient.copy(recipeFoodId = personal)))
+            val snapshot = DiaryEntry(date = "2026-11-29", meal = "lunch", name = food.name,
+                amount = 100.0, unit = "г", calories = 60.0, protein = 3.0, fat = 2.0, carbohydrate = 7.0)
+            val snapshotId = dao.insert(snapshot)
+
+            assertFalse(db.deletePersonalFood(shared))
+            assertTrue(db.deletePersonalFood(personal))
+
+            assertNotNull(dao.findFood(shared))
+            assertNull(dao.findFood(personal))
+            assertNull(dao.findByBarcode("123456"))
+            assertNull(recipeDao.observeRecipe(personal).first())
+            assertTrue(recipeDao.observeIngredients(personal).first().isEmpty())
+            val savedIngredient = recipeDao.observeIngredients(nested).first().single()
+            assertEquals(ingredient.copy(id = savedIngredient.id), savedIngredient)
+            assertEquals(listOf(snapshot.copy(id = snapshotId)), dao.observeDay(snapshot.date).first())
+        } finally {
+            db.close()
+        }
+    }
     @Test
     fun migratesV1DiaryAndCatalog() = verifyMigrationFrom(1)
 
@@ -35,6 +80,9 @@ class DiaryDatabaseTest {
     @Test
     fun migratesPublishedV5Database() = verifyMigrationFrom(5)
 
+    @Test
+    fun migratesPublishedV6WithoutGuessingOriginsForPersonalFood() = verifyMigrationFrom(6)
+
     private fun verifyMigrationFrom(version: Int): Unit = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "migration-${version}-${UUID.randomUUID()}.db"
@@ -48,6 +96,7 @@ class DiaryDatabaseTest {
                 .addMigrations(
                     DiaryDatabase.migration1To2, DiaryDatabase.migration2To3,
                     DiaryDatabase.migration3To4, DiaryDatabase.migration4To5, DiaryDatabase.migration5To6,
+                    DiaryDatabase.migration6To7,
                 ).build()
             try {
                 val diary = db.diaryDao()
@@ -56,11 +105,14 @@ class DiaryDatabaseTest {
                     DiaryEntry(1, "2026-11-20", "lunch", "Рис", 150.0, "г", 180.0, 4.0, 1.0, 40.0, 0.0),
                     DiaryEntry(2, "2026-11-20", "snack", "Сок", 250.0, "мл", 100.0, 0.0, 0.0, 25.0, 250.0),
                 ), entries)
-                assertEquals(6, db.openHelper.readableDatabase.version)
-                assertEquals(emptyList<Long>(), db.downloadedCatalogDao().observeDownloadedFoodIds().first())
+                assertEquals(7, db.openHelper.readableDatabase.version)
+                assertEquals(if (version >= 6) listOf(3L) else emptyList<Long>(),
+                    db.downloadedCatalogDao().observeDownloadedFoodIds().first())
                 val rice = Food(1, "Рис", "г", 120.0, 2.5, 0.5, 27.0, 150.0.takeIf { version >= 4 })
                 val juice = Food(2, "Сок", "мл", 40.0, 0.0, 0.0, 10.0, 250.0.takeIf { version >= 4 }, true)
-                val water = Food(3, "Вода", "ml", 0.0, 0.0, 0.0, 0.0, defaultIsDrink = true)
+                val water = Food(3, "Вода", "ml", 0.0, 0.0, 0.0, 0.0, defaultIsDrink = true,
+                    source = if (version >= 6) FoodSource.SHARED_CATALOG else FoodSource.LEGACY_UNKNOWN,
+                    sourceRecordId = "61e80e2a-8848-4faf-8fec-39292ded534a".takeIf { version >= 6 })
                 assertEquals(listOf(rice, juice, water), diary.observeFoods().first().sortedBy { it.id })
                 if (version >= 3) assertEquals(juice, diary.findByBarcode("04600000000000"))
                 if (version >= 2) {
@@ -120,6 +172,10 @@ class DiaryDatabaseTest {
             db.execSQL("ALTER TABLE foods ADD COLUMN defaultIsDrink INTEGER NOT NULL DEFAULT 0")
             db.execSQL("UPDATE foods SET defaultIsDrink = 1 WHERE unit IN ('мл', 'ml')")
         }
+        if (version >= 6) {
+            db.execSQL("CREATE TABLE downloaded_catalog_foods (proposalId TEXT NOT NULL PRIMARY KEY, foodId INTEGER NOT NULL)")
+            db.execSQL("INSERT INTO downloaded_catalog_foods VALUES ('61e80e2a-8848-4faf-8fec-39292ded534a', 3)")
+        }
         db.version = version
     }
 
@@ -132,13 +188,15 @@ class DiaryDatabaseTest {
         try {
             val dao = db.diaryDao()
             val food = Food(name = "Test juice", unit = "ml", caloriesPer100 = 40.0,
-                proteinPer100 = 0.0, fatPer100 = 0.0, carbohydratePer100 = 10.0, defaultPortion = 50.0)
+                proteinPer100 = 0.0, fatPer100 = 0.0, carbohydratePer100 = 10.0, defaultPortion = 50.0,
+                source = FoodSource.OPEN_FOOD_FACTS, sourceRecordId = "4600000000000")
             val entry = DiaryEntry(date = "2026-11-20", meal = "lunch", name = food.name,
                 amount = 250.0, unit = "ml", calories = 100.0, protein = 0.0, fat = 0.0,
                 carbohydrate = 25.0, drinkMl = 250.0)
             dao.saveNewFoodAndEntry(food, entry, "4600000000000")
-            assertNotNull(dao.findByBarcode("4600000000000"))
-            assertEquals(50.0, dao.findByBarcode("4600000000000")!!.defaultPortion!!, 0.0)
+            val saved = dao.findByBarcode("4600000000000")
+            assertNotNull(saved)
+            assertEquals(food, saved!!.copy(id = 0))
             val stored = dao.observeDay("2026-11-20").first()
             assertEquals(1, stored.size)
             assertEquals(250.0, stored.single().drinkMl, 0.0)

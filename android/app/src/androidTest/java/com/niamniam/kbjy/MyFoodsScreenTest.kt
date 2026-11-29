@@ -1,8 +1,10 @@
 package com.niamniam.kbjy
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.niamniam.kbjy.data.Food
 import org.junit.Assert.assertEquals
@@ -12,10 +14,48 @@ import org.junit.Test
 class MyFoodsScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun deletionAsksForConfirmationAndCancellingLeavesTheCard() {
+        val soup = Food(1, "Домашний суп", "г", 56.0, 2.0, 3.0, 6.0)
+        val selected = androidx.compose.runtime.mutableStateOf<Food?>(null)
+        val foods = androidx.compose.runtime.mutableStateOf(listOf(soup))
+        compose.setContent {
+            MyFoodsScreen(foods.value, english = false, onBack = {}, onNewFood = {}, onNewRecipe = {},
+                onSuggest = {}, onDelete = { selected.value = it })
+            selected.value?.let {
+                DeleteSavedFoodDialog(it, english = false, onDismiss = { selected.value = null },
+                    delete = { foods.value = emptyList() }, onDeleted = { selected.value = null })
+            }
+        }
+
+        compose.onNodeWithText(soup.name).performClick()
+        compose.onNodeWithContentDescription("Удалить карточку").performScrollTo().performClick()
+        compose.onNodeWithText("Удалить карточку?").assertExists()
+        compose.onNodeWithText("Отмена").performClick()
+        compose.onNodeWithText(soup.name).assertExists()
+        compose.onNodeWithContentDescription("Удалить карточку").performClick()
+        compose.onNodeWithText("Удалить").performClick()
+        compose.onNodeWithText("Здесь появятся сохранённые продукты и рецепты.").assertExists()
+    }
+
+    @Test fun offersTheSavedCardForModerationWithoutEnteringAPortion() {
+        val soup = Food(1, "Домашний суп", "г", 56.0, 2.0, 3.0, 6.0)
+        var suggestion: Food? = null
+        compose.setContent {
+            MyFoodsScreen(listOf(soup), english = false, onBack = {}, onNewFood = {}, onNewRecipe = {},
+                onSuggest = { suggestion = it })
+        }
+
+        compose.onNodeWithText("Предложить в каталог").assertDoesNotExist()
+        compose.onNodeWithText("Домашний суп").performClick()
+        compose.onNodeWithText("Предложить в каталог").performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(soup, suggestion) }
+        compose.onNodeWithText("Количество порций").assertDoesNotExist()
+    }
+
     @Test fun findsSavedFoodAndShowsNutritionWithoutAPortionForm() {
         val soup = Food(1, "Домашний суп", "г", 56.0, 2.0, 3.0, 6.0)
         val rice = soup.copy(id = 2, name = "Рис")
-        compose.setContent { MyFoodsScreen(listOf(soup, rice), english = false, onBack = {}, onNewFood = {}, onNewRecipe = {}) }
+        compose.setContent { MyFoodsScreen(listOf(soup, rice), english = false, onBack = {}, onNewFood = {}, onNewRecipe = {}, onSuggest = {}) }
 
         compose.onNodeWithText("Поиск").performTextInput("суп")
         compose.onNodeWithText("Рис").assertDoesNotExist()
@@ -32,7 +72,7 @@ class MyFoodsScreenTest {
         val actions = mutableListOf<String>()
         compose.setContent {
             MyFoodsScreen(emptyList(), english = false, onBack = {},
-                onNewFood = { actions.add("food") }, onNewRecipe = { actions.add("recipe") })
+                onNewFood = { actions.add("food") }, onNewRecipe = { actions.add("recipe") }, onSuggest = {})
         }
         compose.onNodeWithText("Новый продукт").performClick()
         compose.onNodeWithText("Новый рецепт").performClick()
@@ -46,7 +86,7 @@ class MyFoodsScreenTest {
         var editedFood: Food? = null
         compose.setContent {
             MyFoodsScreen(listOf(soup, rice), english = false, onBack = {}, onNewFood = {}, onNewRecipe = {},
-                recipeIds = setOf(soup.id), onEditRecipe = { editedId = it }, onEditFood = { editedFood = it })
+                recipeIds = setOf(soup.id), onEditRecipe = { editedId = it }, onEditFood = { editedFood = it }, onSuggest = {})
         }
         compose.onNodeWithText("Рис").performClick()
         compose.onNodeWithText("Изменить рецепт").assertDoesNotExist()
@@ -65,7 +105,7 @@ class MyFoodsScreenTest {
         val rice = soup.copy(id = 3, name = "Рис")
         compose.setContent {
             MyFoodsScreen(listOf(soup, mix, rice), english = false, onBack = {}, onNewFood = {}, onNewRecipe = {},
-                recipeIds = setOf(soup.id))
+                recipeIds = setOf(soup.id), onSuggest = {})
         }
         compose.onNodeWithText("Поиск").performTextInput("суп")
         compose.onNodeWithText("Рецепты").performClick()

@@ -27,6 +27,7 @@ import kotlin.math.roundToInt
 
 private const val FOREST_WIDTH = 360f
 private const val FOREST_HEIGHT = 150f
+internal const val DEFAULT_WATER_GOAL_ML = 2000.0
 private val waterFill = Color(0xFF087E99)
 
 // The channel centerlines and widths match the base artwork from River-progress/forest.svg.
@@ -42,7 +43,7 @@ private val forestChannels = listOf(
 
 @Composable
 fun FluidRiver(consumedMl: Double, goalMl: Double?, english: Boolean) {
-    val target = goalMl?.takeIf { it.isFinite() && it > 0 } ?: 2000.0
+    val target = goalMl?.takeIf { it.isFinite() && it > 0 } ?: DEFAULT_WATER_GOAL_ML
     val progress = (consumedMl / target).coerceIn(0.0, 1.0).toFloat()
     val base = ImageBitmap.imageResource(R.drawable.forest_river_base)
     val channels = remember {

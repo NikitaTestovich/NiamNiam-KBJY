@@ -2,6 +2,7 @@ package com.niamniam.kbjy
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.niamniam.kbjy.data.FoodSource
 import com.niamniam.kbjy.data.RegionalSource
 import com.niamniam.kbjy.data.StarterCatalog
 import org.junit.Assert.assertEquals
@@ -12,6 +13,43 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class StarterCatalogTest {
+    @Test
+    fun bilingualBasicsAreInTheRegularSearchWithTheirSourceAndNutrition() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val basics = StarterCatalog.loadBasicFoods(context)
+        val searchable = StarterCatalog.load(context)
+        assertEquals(mapOf("vegetable" to 20, "fruit" to 40, "nut" to 15), basics.groupingBy { it.group }.eachCount())
+        for ((_, food) in basics) {
+            assertEquals(food, searchable.single { it.source == food.source && it.sourceRecordId == food.sourceRecordId })
+            assertTrue(food.source in setOf(FoodSource.USDA_FNDDS, FoodSource.USDA_SR28))
+            assertTrue(food.sourceRecordId!!.isNotBlank())
+            assertEquals("g", food.unit)
+            assertTrue(listOf(food.caloriesPer100, food.proteinPer100, food.fatPer100, food.carbohydratePer100)
+                .all { it.isFinite() && it >= 0.0 })
+            assertTrue(StarterCatalog.matches(food.name, StarterCatalog.displayName(food.name, false).substringBefore(' ')))
+            assertTrue(StarterCatalog.matches(food.name, StarterCatalog.displayName(food.name, true).substringBefore(' ')))
+        }
+        val pumpkin = basics.single { it.food.sourceRecordId == "11422" }.food
+        assertEquals(26.0, pumpkin.caloriesPer100, 0.0)
+    }
+
+    @Test
+    fun knowsProvenanceOfBundledItemsAndCalculatedRecipeIngredients() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val packaged = StarterCatalog.loadPackaged(context)
+        assertTrue(packaged.any { it.food.source == FoodSource.OPEN_FOOD_FACTS && it.food.sourceRecordId == it.code })
+        assertTrue(packaged.any { it.food.source == FoodSource.USDA_BRANDED && it.food.sourceRecordId != it.code })
+        for (source in RegionalSource.entries) {
+            assertTrue(StarterCatalog.loadRegional(context, source).all {
+                it.food.source == source.foodSource && it.food.sourceRecordId == it.id
+            })
+        }
+        val risotto = StarterCatalog.loadRegional(context, RegionalSource.NIAMNIAM_RECIPES)
+            .single { it.id == "mushroom-risotto" }
+        assertTrue(FoodSource.BLS in risotto.ingredientSources)
+        assertEquals("CC BY 4.0", FoodSource.BLS.license)
+    }
+
     @Test
     fun commonGroceriesAreVisibleAtTheStartInBothLanguages() {
         val foods = StarterCatalog.load(ApplicationProvider.getApplicationContext()).take(10)
@@ -332,19 +370,19 @@ class StarterCatalogTest {
     fun newRussianProduceNamesKeepTheOriginalFoodAndPreparation() {
         val foods = StarterCatalog.load(ApplicationProvider.getApplicationContext())
         val expected = mapOf(
-            "лимон" to "Lemon, raw",
-            "виноград" to "Grapes, raw",
-            "капуста белокочанная" to "Cabbage, green, raw",
-            "цветная капуста" to "Cauliflower, raw",
-            "баклажан" to "Eggplant, raw",
-            "перец сладкий зелёный" to "Peppers, sweet, green, raw",
-            "перец сладкий красный" to "Peppers, sweet, red, raw",
-            "фасоль варёная" to "Beans, from dried, NS as to type, no added fat",
-            "чечевица варёная" to "Lentils, from dried, no added fat",
-            "сыр твёрдый" to "Cheese, Parmesan, hard",
+            "лимон" to "2709168",
+            "виноград" to "2709237",
+            "капуста белокочанная" to "2709773",
+            "цветная капуста" to "2709777",
+            "баклажан" to "2709785",
+            "перец сладкий зелёный" to "2709800",
+            "перец сладкий красный" to "2709801",
+            "фасоль варёная" to "2707349",
+            "чечевица варёная" to "2707425",
+            "сыр твёрдый" to "2705730",
         )
-        for ((query, sourceName) in expected) {
-            val food = foods.single { it.name.endsWith(" / $sourceName") }
+        for ((query, sourceId) in expected) {
+            val food = foods.single { it.source == FoodSource.USDA_FNDDS && it.sourceRecordId == sourceId }
             assertTrue(StarterCatalog.matches(food.name, query))
             assertEquals("g", food.unit)
         }

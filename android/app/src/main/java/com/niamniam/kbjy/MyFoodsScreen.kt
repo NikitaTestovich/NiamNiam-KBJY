@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
@@ -20,14 +24,20 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.niamniam.kbjy.data.Food
 import com.niamniam.kbjy.data.StarterCatalog
 import java.text.NumberFormat
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 private enum class MyFoodsFilter(val russian: String, val english: String) {
     ALL("Все", "All"),
@@ -39,12 +49,13 @@ private enum class MyFoodsFilter(val russian: String, val english: String) {
 internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Unit,
                            onNewFood: () -> Unit, onNewRecipe: () -> Unit,
                            recipeIds: Set<Long>? = emptySet(), onEditRecipe: (Long) -> Unit = {},
-                           onEditFood: (Food) -> Unit = {}) {
+                           onEditFood: (Food) -> Unit = {}, onSuggest: (Food) -> Unit,
+                           onDelete: ((Food) -> Unit)? = null) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(MyFoodsFilter.ALL) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     val selected = foods.firstOrNull { it.id == selectedId }
-    val goBack = { if (selectedId == null) onBack() else selectedId = null }
+    val goBack = { if (selected == null) onBack() else selectedId = null }
     BackHandler(onBack = goBack)
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -56,9 +67,11 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
                 false -> if (english) "Edit food" else "Изменить продукт"
                 null -> null
             }
-            FoodNutritionCard(selected, english, editLabel) {
-                if (isRecipe == true) onEditRecipe(selected.id) else onEditFood(selected)
-            }
+            FoodNutritionCard(selected, english, editLabel,
+                onEdit = { if (isRecipe == true) onEditRecipe(selected.id) else onEditFood(selected) },
+                onSuggest = { onSuggest(selected) },
+                onDelete = onDelete?.let { delete -> { delete(selected) } },
+            )
         } else {
             Text(if (english) "My foods" else "Мои блюда", style = MaterialTheme.typography.headlineLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,13 +115,20 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
 }
 
 @Composable
-private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, onEdit: () -> Unit) {
+private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, onEdit: () -> Unit,
+                              onSuggest: () -> Unit, onDelete: (() -> Unit)?) {
     val formatter = NumberFormat.getNumberInstance(if (english) Locale.ENGLISH else Locale.forLanguageTag("ru"))
         .apply { maximumFractionDigits = 2 }
     val unit = displayUnit(food.unit, english)
     val grams = if (english) "g" else "г"
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text(StarterCatalog.displayName(food.name, english), style = MaterialTheme.typography.headlineLarge) }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(StarterCatalog.displayName(food.name, english), Modifier.weight(1f),
+                    style = MaterialTheme.typography.headlineLarge)
+                onDelete?.let { DeleteSavedFoodButton(english, it) }
+            }
+        }
         item { Text(if (english) "Nutrition per 100 $unit" else "Пищевая ценность на 100 $unit") }
         item {
             val calories = formatter.format(food.caloriesPer100)
@@ -122,5 +142,64 @@ private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, 
                 Text(editLabel)
             }
         }
+        item {
+            OutlinedButton(onClick = onSuggest) {
+                Text(catalogProposalLabel(english))
+            }
+        }
     }
+}
+
+@Composable
+internal fun DeleteSavedFoodButton(english: Boolean, onClick: () -> Unit, enabled: Boolean = true) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(painterResource(R.drawable.ic_delete_weight),
+            contentDescription = if (english) "Delete saved card" else "Удалить карточку",
+            tint = MaterialTheme.colorScheme.error)
+    }
+}
+
+@Composable
+internal fun DeleteSavedFoodDialog(
+    food: Food,
+    english: Boolean,
+    onDismiss: () -> Unit,
+    delete: suspend (Long) -> Unit,
+    onDeleted: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var busy by remember(food.id) { mutableStateOf(false) }
+    var error by remember(food.id) { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(if (english) "Delete saved card?" else "Удалить карточку?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(StarterCatalog.displayName(food.name, english))
+                Text(if (english) "Entries already in your diary will be kept."
+                    else "Записи, уже внесённые в дневник, сохранятся.")
+                if (error) Text(if (english) "Could not delete the card. Try again."
+                    else "Не удалось удалить карточку. Повторите попытку.", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            Button(enabled = !busy, onClick = {
+                busy = true
+                error = false
+                scope.launch {
+                    try {
+                        delete(food.id)
+                        onDeleted()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        error = true
+                    } finally {
+                        busy = false
+                    }
+                }
+            }) { Text(if (english) "Delete" else "Удалить") }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(if (english) "Cancel" else "Отмена") } },
+    )
 }

@@ -32,6 +32,7 @@ import com.niamniam.kbjy.PortionCalculator
 import com.niamniam.kbjy.data.DiaryDao
 import com.niamniam.kbjy.data.DiaryEntry
 import com.niamniam.kbjy.data.Food
+import com.niamniam.kbjy.data.FoodSource
 import com.niamniam.kbjy.data.StarterCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -80,6 +81,7 @@ fun calculateRecipe(name: String, ingredients: List<RecipeIngredient>, cookedWei
         proteinPer100 = PortionCalculator.perHundred(total { it.proteinPer100 }, cookedWeight),
         fatPer100 = PortionCalculator.perHundred(total { it.fatPer100 }, cookedWeight),
         carbohydratePer100 = PortionCalculator.perHundred(total { it.carbohydratePer100 }, cookedWeight),
+        source = FoodSource.LOCAL_RECIPE,
     )
 }
 
@@ -94,6 +96,7 @@ fun RecipeScreen(
     initialRecipe: ExistingRecipe? = null,
     starterFoods: List<Food> = emptyList(),
     allowDiaryEntry: Boolean = true,
+    onDelete: (() -> Unit)? = null,
     saveRecipe: suspend (Food, Double, List<RecipeIngredient>, DiaryEntry?) -> Unit,
 ) {
     val foods by dao.observeFoods().collectAsState(initial = emptyList())
@@ -116,7 +119,11 @@ fun RecipeScreen(
     var saving by remember { mutableStateOf(false) }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BackButton(english = !russian, enabled = !saving, onClick = onBack)
-        Text(if (initialRecipe == null) label("Создать рецепт", "Create recipe") else label("Изменить рецепт", "Edit recipe"), style = MaterialTheme.typography.headlineMedium)
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(if (initialRecipe == null) label("Создать рецепт", "Create recipe") else label("Изменить рецепт", "Edit recipe"),
+                Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            onDelete?.let { com.niamniam.kbjy.DeleteSavedFoodButton(!russian, it, enabled = !saving) }
+        }
         OutlinedTextField(name, { name = it }, label = { Text(label("Название блюда", "Recipe name")) }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(search, { search = it }, label = { Text(label("Найти ингредиент", "Find an ingredient")) }, modifier = Modifier.fillMaxWidth())
         (foods + starterFoods).filter { search.isNotBlank() && StarterCatalog.matches(it.name, search) }.take(12).forEach { food ->

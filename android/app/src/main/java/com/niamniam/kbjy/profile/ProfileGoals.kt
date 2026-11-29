@@ -14,7 +14,12 @@ data class DailyGoal(
     val carbohydrate: Double,
     val waterMl: Double?,
     val macroMode: MacroMode = MacroMode.GRAMS,
-)
+    val hasMacroGoals: Boolean = true,
+) {
+    val proteinTarget: Double? get() = protein.takeIf { hasMacroGoals }
+    val fatTarget: Double? get() = fat.takeIf { hasMacroGoals }
+    val carbohydrateTarget: Double? get() = carbohydrate.takeIf { hasMacroGoals }
+}
 
 data class DatedGoal(val date: LocalDate, val goal: DailyGoal)
 
