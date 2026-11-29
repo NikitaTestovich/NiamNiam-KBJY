@@ -1,0 +1,81 @@
+package com.niamniam.kbjy.update
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun CatalogUpdateSection(
+    english: Boolean,
+    check: suspend () -> AvailableCatalog?,
+    download: suspend (AvailableCatalog) -> Int,
+    hasNetwork: () -> Boolean,
+) {
+    val scope = rememberCoroutineScope()
+    var available by remember { mutableStateOf<AvailableCatalog?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    fun label(ru: String, en: String) = if (english) en else ru
+    fun runUpdate(operation: suspend () -> Unit) {
+        if (busy) return
+        error = null
+        if (!hasNetwork()) {
+            error = label("Подключитесь к интернету и повторите попытку.", "Connect to the internet and try again.")
+            return
+        }
+        busy = true
+        scope.launch {
+            try {
+                operation()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: CatalogChangedException) {
+                available = null
+                error = label("Каталог изменился. Нажмите «Проверить» ещё раз.", "The catalog changed. Tap Check again.")
+            } catch (_: Exception) {
+                error = label("Не удалось загрузить каталог. Проверьте интернет и повторите попытку.",
+                    "Couldn't load the catalog. Check your connection and try again.")
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label("Обновление блюд", "Dish catalog updates"), style = MaterialTheme.typography.titleLarge)
+        Button(enabled = !busy, onClick = {
+            status = null
+            available = null
+            runUpdate {
+                available = check()
+                if (available == null) status = label("Каталог актуален", "The catalog is up to date")
+            }
+        }) { Text(label("Проверить", "Check")) }
+        available?.let { update ->
+            Text(label("Новых блюд: ${update.newCount}", "New dishes: ${update.newCount}"))
+            Button(enabled = !busy, onClick = {
+                runUpdate {
+                    val added = download(update)
+                    available = null
+                    status = if (added == 0) label("Каталог актуален", "The catalog is up to date")
+                        else label("Добавлено блюд: $added", "Dishes added: $added")
+                }
+            }) { Text(label("Скачать", "Download")) }
+        }
+        if (busy) Text(label("Подождите…", "Please wait…"))
+        status?.let { Text(it) }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    }
+}

@@ -1,13 +1,18 @@
 package com.niamniam.kbjy
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 
 class FluidRiverTest {
     @get:Rule val compose = createComposeRule()
@@ -23,5 +28,20 @@ class FluidRiverTest {
         compose.onNodeWithText("Жидкость: 1000 / 800 мл").assertExists()
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo,
             ProgressBarRangeInfo(1f, 0f..1f))).assertExists()
+    }
+
+    @Test fun forestChannelsFillAsFluidIsLogged() {
+        val consumed = mutableStateOf(0.0)
+        compose.setContent { FluidRiver(consumed.value, null, english = false) }
+        fun hasWaterFill(progress: Float): Boolean {
+            val image = compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ProgressBarRangeInfo,
+                ProgressBarRangeInfo(progress, 0f..1f))).captureToImage().toPixelMap()
+            return (0 until image.height step 3).any { y ->
+                (0 until image.width step 3).any { x -> image[x, y] == Color(0xFF087E99) }
+            }
+        }
+        assertFalse(hasWaterFill(0f))
+        compose.runOnIdle { consumed.value = 1280.0 }
+        assertTrue(hasWaterFill(0.64f))
     }
 }

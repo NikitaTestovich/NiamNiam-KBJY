@@ -2,81 +2,78 @@ package com.niamniam.kbjy
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import java.text.NumberFormat
-import java.util.Locale
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
+
+private const val FOREST_WIDTH = 360f
+private const val FOREST_HEIGHT = 150f
+private val waterFill = Color(0xFF087E99)
+
+// The channel centerlines and widths match the base artwork from River-progress/forest.svg.
+private val forestChannels = listOf(
+    8f to "M0 89 C18 81 37 92 60 85 S94 82 116 77 S148 66 160 76 S177 94 201 99 S232 117 247 105 C258 94 239 64 257 49 S273 33 286 35 S319 35 335 28 S354 24 360 22",
+    2.4f to "M29 87 C44 76 28 61 43 49 L53 39",
+    3.5f to "M68 84 C84 72 83 49 100 44 S132 47 154 37 L179 34",
+    3.2f to "M56 86 C65 95 58 106 79 110 S115 114 147 124",
+    2.7f to "M192 97 C210 107 201 120 216 139",
+    2.4f to "M257 49 C250 33 257 22 271 21 S281 18 285 12",
+    3f to "M279 35 C303 46 291 62 307 78 S325 89 333 94",
+)
 
 @Composable
 fun FluidRiver(consumedMl: Double, goalMl: Double?, english: Boolean) {
     val target = goalMl?.takeIf { it.isFinite() && it > 0 } ?: 2000.0
     val progress = (consumedMl / target).coerceIn(0.0, 1.0).toFloat()
-    val format = NumberFormat.getNumberInstance(if (english) Locale.ENGLISH else Locale.forLanguageTag("ru")).apply {
-        isGroupingUsed = false
-        maximumFractionDigits = 2
+    val base = ImageBitmap.imageResource(R.drawable.forest_river_base)
+    val channels = remember {
+        forestChannels.map { (width, data) ->
+            width to PathMeasure().apply { setPath(PathParser().parsePathString(data).toPath(), forceClosed = false) }
+        }
     }
-    val bankColor = MaterialTheme.colorScheme.tertiaryContainer
-    val bedColor = MaterialTheme.colorScheme.surfaceVariant
+    val segments = remember(progress) {
+        channels.map { (width, path) ->
+            width to Path().apply { path.getSegment(0f, path.length * progress, this) }
+        }
+    }
+    val marker = channels.first().second.let { it.getPosition(it.length * progress) }
     Column {
-        val amount = "${format.format(consumedMl)} / ${format.format(target)}"
+        val amount = "${formatDecimal(consumedMl, english)} / ${formatDecimal(target, english)}"
         Text(if (english) "Fluid: $amount ml" else "Жидкость: $amount мл")
-        Canvas(Modifier.fillMaxWidth().height(66.dp).semantics {
-            progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
-        }) {
-            val w = size.width
-            val h = size.height
-            val river = Path().apply {
-                moveTo(0f, h * .56f)
-                cubicTo(w * .14f, h * .14f, w * .22f, h * .37f, w * .36f, h * .56f)
-                cubicTo(w * .52f, h * .78f, w * .62f, h * .84f, w * .75f, h * .60f)
-                cubicTo(w * .86f, h * .40f, w * .92f, h * .41f, w, h * .49f)
-            }
-            val tributary = Path().apply {
-                moveTo(w * .31f, h * .13f)
-                cubicTo(w * .40f, h * .10f, w * .43f, h * .30f, w * .50f, h * .47f)
-                cubicTo(w * .55f, h * .61f, w * .59f, h * .72f, w * .65f, h * .71f)
-                moveTo(w * .08f, h * .86f)
-                cubicTo(w * .14f, h * .92f, w * .17f, h * .71f, w * .21f, h * .63f)
-                cubicTo(w * .25f, h * .55f, w * .28f, h * .49f, w * .31f, h * .50f)
-                moveTo(w * .71f, h * .15f)
-                cubicTo(w * .77f, h * .12f, w * .78f, h * .25f, w * .81f, h * .31f)
-                cubicTo(w * .84f, h * .37f, w * .87f, h * .42f, w * .92f, h * .44f)
-            }
-            val mainWidth = h * .32f
-            val branchWidth = h * .14f
-            val bankMargin = h * .12f
-            fun channel(width: Float) = Stroke(width, cap = StrokeCap.Round)
-            drawPath(river, bankColor, style = channel(mainWidth + bankMargin))
-            drawPath(tributary, bankColor, style = channel(branchWidth + bankMargin))
-            drawPath(river, bedColor, style = channel(mainWidth))
-            drawPath(tributary, bedColor, style = channel(branchWidth))
-            clipRect(right = w * progress) {
-                val water = Brush.horizontalGradient(listOf(Color(0xFF1474AC), Color(0xFF249BA9), Color(0xFF176C9F)))
-                drawPath(tributary, water, style = channel(branchWidth))
-                drawPath(river, water, style = channel(mainWidth))
-                val current = Path().apply {
-                    moveTo(w * .08f, h * .42f)
-                    quadraticTo(w * .15f, h * .34f, w * .22f, h * .42f)
-                    moveTo(w * .39f, h * .55f)
-                    quadraticTo(w * .48f, h * .70f, w * .54f, h * .67f)
-                    moveTo(w * .78f, h * .52f)
-                    quadraticTo(w * .85f, h * .40f, w * .92f, h * .43f)
+        Canvas(
+            Modifier.fillMaxWidth().aspectRatio(FOREST_WIDTH / FOREST_HEIGHT)
+                .clip(MaterialTheme.shapes.medium)
+                .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f) },
+        ) {
+            drawImage(base, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
+            if (progress > 0f) {
+                scale(size.width / FOREST_WIDTH, pivot = Offset.Zero) {
+                    for ((width, segment) in segments) {
+                        drawPath(segment, waterFill, style = Stroke(width))
+                    }
+                    drawCircle(Color(0xFFFAF7E9), radius = 6f, center = marker)
+                    drawCircle(Color(0xFF204F52), radius = 6f, center = marker, style = Stroke(1.5f))
+                    drawCircle(waterFill, radius = 2.8f, center = marker)
                 }
-                drawPath(current, Color(0x99C6F4F1), style = channel(h * .03f))
             }
         }
     }

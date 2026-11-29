@@ -2,6 +2,7 @@ package com.niamniam.kbjy
 
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -22,7 +23,7 @@ class PortionRestorationTest {
         ProfileStore(context).save(Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT), null)
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                compose.onNodeWithText("Добавить на обед").performScrollTo().performClick()
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
                 compose.onNodeWithText("Поиск", substring = false).performTextReplacement("Рис белый варёный")
                 compose.waitUntil(10_000) { compose.onAllNodesWithText("Рис белый варёный", substring = true).fetchSemanticsNodes().size > 1 }
                 compose.onNodeWithText("Рис белый варёный без добавленного жира", substring = true).performClick()

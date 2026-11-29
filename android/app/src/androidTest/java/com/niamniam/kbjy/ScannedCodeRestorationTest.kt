@@ -10,6 +10,8 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -52,7 +54,7 @@ class ScannedCodeRestorationTest {
         try {
             ProfileStore(context).save(Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT), null)
             ActivityScenario.launch(MainActivity::class.java).use {
-                compose.onNodeWithText("Добавить на обед").performScrollTo().performClick()
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
                 compose.onNodeWithText("Поиск").performTextInput("Борщ с говядиной Вкусвил")
                 val catalogTitle = "Борщ с говядиной · Вкусвил"
                 compose.waitUntil(10_000) { compose.onAllNodesWithText(catalogTitle).fetchSemanticsNodes().isNotEmpty() }
@@ -83,7 +85,7 @@ class ScannedCodeRestorationTest {
                 DailyGoal(2000.0, 100.0, 70.0, 200.0, null),
             )
             ActivityScenario.launch(MainActivity::class.java).use {
-                compose.onNodeWithText("Добавить на обед").performScrollTo().performClick()
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
                 compose.onNodeWithText("Поиск").performTextInput("вареники с картофелем")
                 compose.waitUntil(10_000) {
                     compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
@@ -117,7 +119,7 @@ class ScannedCodeRestorationTest {
         instrumentation.addMonitor(monitor)
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                compose.onNodeWithText("Добавить на обед").performScrollTo().performClick()
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
                 compose.onNodeWithText("Сканировать").performClick()
                 compose.onNodeWithText("Открыть камеру").performClick()
                 compose.waitUntil(20_000) {
@@ -149,8 +151,8 @@ class ScannedCodeRestorationTest {
                 assertEquals(60.0, lunch.calories, 0.0)
                 assertEquals(1.75, lunch.fat, 0.0)
 
-                compose.waitUntil(10_000) { compose.onAllNodesWithText("Добавить на обед").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithText("Добавить на обед").performScrollTo().performClick()
+                compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Добавить на обед")).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
                 compose.onNodeWithText("Сканировать").performClick()
                 compose.onNodeWithText("Открыть камеру").performClick()
                 compose.waitUntil(20_000) {
