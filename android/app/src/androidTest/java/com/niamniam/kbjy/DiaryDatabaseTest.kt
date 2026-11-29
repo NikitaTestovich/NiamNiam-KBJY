@@ -32,6 +32,9 @@ class DiaryDatabaseTest {
     @Test
     fun migratesV4PortionsAndDrinkDefaults() = verifyMigrationFrom(4)
 
+    @Test
+    fun migratesPublishedV5Database() = verifyMigrationFrom(5)
+
     private fun verifyMigrationFrom(version: Int): Unit = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "migration-${version}-${UUID.randomUUID()}.db"
@@ -44,7 +47,7 @@ class DiaryDatabaseTest {
             val db = Room.databaseBuilder(context, DiaryDatabase::class.java, name)
                 .addMigrations(
                     DiaryDatabase.migration1To2, DiaryDatabase.migration2To3,
-                    DiaryDatabase.migration3To4, DiaryDatabase.migration4To5,
+                    DiaryDatabase.migration3To4, DiaryDatabase.migration4To5, DiaryDatabase.migration5To6,
                 ).build()
             try {
                 val diary = db.diaryDao()
@@ -53,7 +56,8 @@ class DiaryDatabaseTest {
                     DiaryEntry(1, "2026-11-20", "lunch", "Рис", 150.0, "г", 180.0, 4.0, 1.0, 40.0, 0.0),
                     DiaryEntry(2, "2026-11-20", "snack", "Сок", 250.0, "мл", 100.0, 0.0, 0.0, 25.0, 250.0),
                 ), entries)
-                assertEquals(5, db.openHelper.readableDatabase.version)
+                assertEquals(6, db.openHelper.readableDatabase.version)
+                assertEquals(emptyList<Long>(), db.downloadedCatalogDao().observeDownloadedFoodIds().first())
                 val rice = Food(1, "Рис", "г", 120.0, 2.5, 0.5, 27.0, 150.0.takeIf { version >= 4 })
                 val juice = Food(2, "Сок", "мл", 40.0, 0.0, 0.0, 10.0, 250.0.takeIf { version >= 4 }, true)
                 val water = Food(3, "Вода", "ml", 0.0, 0.0, 0.0, 0.0, defaultIsDrink = true)
@@ -111,6 +115,10 @@ class DiaryDatabaseTest {
             db.execSQL("ALTER TABLE foods ADD COLUMN defaultPortion REAL")
             db.execSQL("UPDATE foods SET defaultPortion = 150 WHERE id = 1")
             db.execSQL("UPDATE foods SET defaultPortion = 250 WHERE id = 2")
+        }
+        if (version >= 5) {
+            db.execSQL("ALTER TABLE foods ADD COLUMN defaultIsDrink INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("UPDATE foods SET defaultIsDrink = 1 WHERE unit IN ('мл', 'ml')")
         }
         db.version = version
     }

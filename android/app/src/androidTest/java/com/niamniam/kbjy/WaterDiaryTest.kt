@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -21,6 +22,7 @@ import com.niamniam.kbjy.profile.ProfileStore
 import com.niamniam.kbjy.profile.Sex
 import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -36,17 +38,18 @@ class WaterDiaryTest {
         val dao = DiaryDatabase.get(context).diaryDao()
         val date = LocalDate.now().toString()
         val before = runBlocking { dao.entriesBetween(date, date).map { it.id }.toSet() }
+        val caloriesBefore = runBlocking { dao.observeDailyCalories(date, date).first().singleOrNull()?.calories ?: 0.0 }
         val legacy = DiaryEntry(date = date, meal = "breakfast", name = "Вода", amount = 318.5, unit = "мл",
             calories = 0.0, protein = 0.0, fat = 0.0, carbohydrate = 0.0, drinkMl = 318.5)
         val (legacyId, teaId) = runBlocking {
-            dao.insert(legacy) to dao.insert(legacy.copy(name = "Чай без сахара", amount = 192.0, drinkMl = 192.0))
+            dao.insert(legacy) to dao.insert(legacy.copy(name = "Сок яблочный", amount = 192.0, drinkMl = 192.0, calories = 90.5))
         }
         try {
             ProfileStore(context).save(Profile(Sex.MALE, 30, 180.0, 80.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT), null)
             ActivityScenario.launch(MainActivity::class.java).use {
-                compose.onNodeWithText("Добавить на завтрак").performScrollTo().performClick()
+                compose.onNodeWithContentDescription("Добавить на завтрак").performScrollTo().performClick()
                 compose.onNodeWithText("Назад").performClick()
-                compose.onNodeWithText("Добавить воду").performScrollTo().performClick()
+                compose.onNodeWithContentDescription("Добавить воду").performScrollTo().performClick()
                 compose.onNodeWithText("Объём, мл").performTextReplacement("361,25")
                 compose.onNodeWithText("Добавить").performClick()
                 val newWater = hasText("361,25 мл") and hasAnyAncestor(hasTestTag("today-water"))
@@ -54,10 +57,13 @@ class WaterDiaryTest {
                 val saved = runBlocking { dao.entriesBetween(date, date).single { it.id !in before && it.id != legacyId && it.id != teaId } }
                 assertEquals("water", saved.meal)
                 assertEquals(361.25, saved.drinkMl, 0.0)
+                val total = runBlocking { dao.observeDailyCalories(date, date).first().single() }
+                assertEquals(caloriesBefore + 90.5, total.calories, 0.0)
                 compose.onNode(newWater).performScrollTo().assertExists()
                 compose.onNode(hasText("318,5 мл") and hasAnyAncestor(hasTestTag("today-water"))).assertExists()
-                compose.onNode(hasText("Чай без сахара") and hasAnyAncestor(hasTestTag("today-water"))).assertDoesNotExist()
-                compose.onNodeWithText("Чай без сахара").assertExists()
+                compose.onNode(hasText("Сок яблочный") and hasAnyAncestor(hasTestTag("today-water"))).assertDoesNotExist()
+                compose.onNodeWithText("Сок яблочный").assertExists()
+                compose.onNodeWithText("Завтрак · 90,5 ккал").assertExists()
                 compose.onNodeWithText("История").performClick()
                 compose.onNodeWithTag("history-list").performScrollToNode(hasText("Вода · 361,25 мл"))
                 compose.onNodeWithText("Вода · 361,25 мл").assertExists()

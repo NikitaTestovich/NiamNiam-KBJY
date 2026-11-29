@@ -49,6 +49,11 @@ data class Food(
 @Entity(tableName = "food_barcodes")
 data class FoodBarcode(@PrimaryKey val code: String, val foodId: Long)
 
+@Entity(tableName = "downloaded_catalog_foods")
+internal data class DownloadedCatalogFood(@PrimaryKey val proposalId: String, val foodId: Long)
+
+data class DailyCaloriesTotal(val date: String, val calories: Double)
+
 @Dao
 interface DiaryDao {
     @Query("SELECT * FROM diary_entries WHERE date = :date ORDER BY id")
@@ -65,6 +70,15 @@ interface DiaryDao {
 
     @Query("SELECT * FROM diary_entries WHERE date BETWEEN :start AND :end ORDER BY date, id")
     suspend fun entriesBetween(start: String, end: String): List<DiaryEntry>
+
+    @Query("""
+        SELECT date, SUM(calories) AS calories FROM diary_entries
+        WHERE date BETWEEN :start AND :end AND meal != 'water'
+            AND NOT (drinkMl > 0 AND calories = 0 AND protein = 0 AND fat = 0 AND carbohydrate = 0
+                AND LOWER(TRIM(name)) IN ('water', 'вода', 'Вода', 'ВОДА'))
+        GROUP BY date ORDER BY date
+    """)
+    fun observeDailyCalories(start: String, end: String): Flow<List<DailyCaloriesTotal>>
 
     @Query("SELECT * FROM foods ORDER BY name COLLATE NOCASE")
     fun observeFoods(): Flow<List<Food>>
@@ -92,10 +106,23 @@ interface DiaryDao {
     }
 }
 
-@Database(entities = [DiaryEntry::class, Food::class, RecipeRecord::class, RecipeIngredientRecord::class, FoodBarcode::class], version = 5, exportSchema = false)
+@Dao
+internal interface DownloadedCatalogDao {
+    @Query("SELECT foodId FROM downloaded_catalog_foods")
+    fun observeDownloadedFoodIds(): Flow<List<Long>>
+
+    @Query("SELECT proposalId FROM downloaded_catalog_foods")
+    suspend fun proposalIds(): List<String>
+
+    @Insert
+    suspend fun insertDownload(record: DownloadedCatalogFood)
+}
+
+@Database(entities = [DiaryEntry::class, Food::class, RecipeRecord::class, RecipeIngredientRecord::class, FoodBarcode::class, DownloadedCatalogFood::class], version = 6, exportSchema = false)
 abstract class DiaryDatabase : RoomDatabase() {
     abstract fun diaryDao(): DiaryDao
     abstract fun recipeDao(): RecipeDao
+    internal abstract fun downloadedCatalogDao(): DownloadedCatalogDao
 
     companion object {
         @Volatile private var instance: DiaryDatabase? = null
@@ -122,13 +149,18 @@ abstract class DiaryDatabase : RoomDatabase() {
                 db.execSQL("UPDATE foods SET defaultIsDrink = 1 WHERE unit IN ('мл', 'ml')")
             }
         }
+        val migration5To6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS downloaded_catalog_foods (proposalId TEXT NOT NULL PRIMARY KEY, foodId INTEGER NOT NULL)")
+            }
+        }
 
         fun get(context: Context): DiaryDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext,
                 DiaryDatabase::class.java,
                 "diary.db",
-            ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5).build().also { instance = it }
+            ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6).build().also { instance = it }
         }
     }
 }

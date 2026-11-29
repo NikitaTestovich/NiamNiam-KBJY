@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.room.withTransaction
 import com.niamniam.kbjy.data.DiaryDatabase
@@ -85,6 +86,9 @@ class MainActivity : ComponentActivity() {
                 val entries by key(date) { dayFlow.collectAsState(initial = emptyList()) }
                 val foodsFlow = remember { dao.observeFoods() }
                 val foods by foodsFlow.collectAsState(initial = emptyList())
+                val downloadedIds by remember { database.downloadedCatalogDao().observeDownloadedFoodIds() }
+                    .collectAsState(initial = emptyList())
+                val sharedFoodIds = remember(downloadedIds) { downloadedIds.toSet() }
                 var starterFoods by remember { mutableStateOf<List<Food>>(emptyList()) }
                 var packagedFoods by remember { mutableStateOf<List<PackagedFood>>(emptyList()) }
                 var regionalFoods by remember { mutableStateOf<Map<RegionalSource, List<RegionalFood>>>(emptyMap()) }
@@ -116,6 +120,8 @@ class MainActivity : ComponentActivity() {
                 }
                 var historyDateText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
                 val historyDate = LocalDate.parse(historyDateText)
+                var chartStart by rememberSaveable { mutableStateOf<String?>(null) }
+                var chartEnd by rememberSaveable { mutableStateOf<String?>(null) }
                 var entryDate by rememberSaveable { mutableStateOf<String?>(null) }
                 var scannedCode by rememberSaveable { mutableStateOf<String?>(null) }
                 var scanError by remember { mutableStateOf(false) }
@@ -280,7 +286,7 @@ class MainActivity : ComponentActivity() {
                         "my-foods" -> myFoodsState.SaveableStateProvider("my-foods") {
                             val recipeIdsFlow = remember { database.recipeDao().observeRecipeFoodIds() }
                             val recipeIds by recipeIdsFlow.collectAsState(initial = null)
-                            MyFoodsScreen(foods, english,
+                            MyFoodsScreen(foods.filterNot { it.id in sharedFoodIds }, english,
                                 onBack = {
                                     myFoodsState.removeState("my-foods")
                                     screen = "today"
@@ -460,7 +466,10 @@ class MainActivity : ComponentActivity() {
                                     FilterChip(selected = browseDishes, onClick = { browseDishes = !browseDishes },
                                         label = { Text(if (english) "Prepared dishes" else "Готовые блюда") })
                                 }
-                                items(foods.filter { (query.isNotBlank() || !browseDishes) && StarterCatalog.matches(it.name, query) }, key = { "saved-${it.id}" }) { food ->
+                                items(foods.filter {
+                                    (query.isNotBlank() || browseDishes == (it.id in sharedFoodIds)) &&
+                                        StarterCatalog.matches(it.name, query)
+                                }, key = { "saved-${it.id}" }) { food ->
                                     TextButton(onClick = { scannedCode = null; selected = food }) { Text(StarterCatalog.displayName(food.name, english)) }
                                 }
                                 if (query.isNotBlank()) {
@@ -524,7 +533,17 @@ class MainActivity : ComponentActivity() {
                                 val mealEntries = mealEntriesForDay.filter { it.meal == mealType || (mealType == "lunch" && it.meal == "Обед") }
                                 Card(Modifier.fillMaxWidth()) {
                                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(mealName(mealType, english), style = MaterialTheme.typography.titleMedium)
+                                        val title = mealName(mealType, english)
+                                        val calories = mealEntries.takeIf { it.isNotEmpty() }?.sumOf { it.calories }
+                                        DiarySectionHeader(
+                                            title,
+                                            calories?.let { "${formatDecimal(it, english)} ${if (english) "kcal" else "ккал"}" },
+                                            addToMealLabel(mealType, english),
+                                        ) {
+                                            meal = mealType
+                                            entryDate = null
+                                            screen = "foods"
+                                        }
                                         mealEntries.forEach { entry ->
                                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                                 Column(Modifier.weight(1f)) {
@@ -534,11 +553,24 @@ class MainActivity : ComponentActivity() {
                                                 TextButton(onClick = { scope.launch { dao.delete(entry.id) } }) { Text(if (english) "Delete" else "Удалить") }
                                             }
                                         }
-                                        Button(onClick = { meal = mealType; entryDate = null; screen = "foods" }, modifier = diaryActionSize) {
-                                            Text(addToMealLabel(mealType, english))
-                                        }
                                     }
                                 }
+                            }
+                            val today = LocalDate.parse(date)
+                            val period = chartStart?.let {
+                                CaloriesPeriod(LocalDate.parse(it), LocalDate.parse(requireNotNull(chartEnd)))
+                            } ?: CaloriesPeriod.lastWeek(today)
+                            val totalsFlow = remember(period) {
+                                dao.observeDailyCalories(period.start.toString(), period.end.toString())
+                            }
+                            val totals by key(period) { totalsFlow.collectAsState(initial = null) }
+                            val calories = remember(totals) {
+                                totals?.associate { LocalDate.parse(it.date) to it.calories }
+                            }
+                            CaloriesChart(today, period, calories, english) {
+                                val custom = it.takeUnless { selected -> selected == CaloriesPeriod.lastWeek(today) }
+                                chartStart = custom?.start?.toString()
+                                chartEnd = custom?.end?.toString()
                             }
                           }
                         }
@@ -665,7 +697,7 @@ class MainActivity : ComponentActivity() {
                         },
                         dismissButton = {
                           Column(horizontalAlignment = Alignment.End) {
-                            if (food.id > 0L && BuildConfig.CATALOG_INTAKE_URL.isNotBlank()) {
+                            if (food.id > 0L && food.id !in sharedFoodIds && BuildConfig.CATALOG_INTAKE_URL.isNotBlank()) {
                                 TextButton(onClick = { proposing = true }) {
                                     Text(if (english) "Suggest to catalog" else "Предложить в каталог")
                                 }
@@ -694,20 +726,30 @@ class MainActivity : ComponentActivity() {
 private fun WaterSection(entries: List<DiaryEntry>, english: Boolean, onAdd: () -> Unit, onDelete: (Long) -> Unit) {
     Card(Modifier.fillMaxWidth().testTag("today-water")) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(if (english) "Water" else "Вода", style = MaterialTheme.typography.titleMedium)
-                if (entries.isNotEmpty()) {
-                    val total = "${formatDecimal(entries.sumOf { it.drinkMl }, english)} ${displayUnit("ml", english)}"
-                    Text(if (english) "Total: $total" else "Всего: $total", style = MaterialTheme.typography.bodyMedium)
-                }
+            val volume = entries.takeIf { it.isNotEmpty() }?.let {
+                "${formatDecimal(it.sumOf { entry -> entry.drinkMl }, english)} ${displayUnit("ml", english)}"
             }
+            DiarySectionHeader(if (english) "Water" else "Вода", volume, if (english) "Add water" else "Добавить воду", onAdd)
             for (entry in entries) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("${formatDecimal(entry.drinkMl, english)} ${displayUnit("ml", english)}")
                     TextButton(onClick = { onDelete(entry.id) }) { Text(if (english) "Delete" else "Удалить") }
                 }
             }
-            OutlinedButton(onClick = onAdd, modifier = diaryActionSize) { Text(if (english) "Add water" else "Добавить воду") }
+        }
+    }
+}
+
+@Composable
+private fun DiarySectionHeader(title: String, total: String?, addLabel: String, onAdd: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (total == null) title else "$title · $total",
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        FilledTonalIconButton(onClick = onAdd, modifier = Modifier.size(48.dp)) {
+            Icon(painterResource(R.drawable.ic_diary_add), contentDescription = addLabel)
         }
     }
 }

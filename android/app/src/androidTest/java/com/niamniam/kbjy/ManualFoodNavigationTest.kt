@@ -7,6 +7,8 @@ import android.provider.MediaStore
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -42,7 +44,7 @@ class ManualFoodNavigationTest {
         instrumentation.addMonitor(cameraUnavailable)
         try {
             ActivityScenario.launch(MainActivity::class.java).use {
-                compose.onNodeWithText("Добавить на обед").performScrollTo().performClick()
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
                 compose.waitUntil(10_000) {
                     compose.onAllNodes(hasText("Базовые продукты")).fetchSemanticsNodes().isNotEmpty()
                 }
@@ -73,9 +75,9 @@ class ManualFoodNavigationTest {
                 compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("100")
                 compose.onNodeWithText("Сохранить").performScrollTo().performClick()
                 compose.waitUntil(10_000) {
-                    compose.onAllNodes(hasText("Добавить на обед")).fetchSemanticsNodes().isNotEmpty()
+                    compose.onAllNodes(hasContentDescription("Добавить на обед")).fetchSemanticsNodes().isNotEmpty()
                 }
-                compose.onNodeWithText("Добавить на обед").performScrollTo().performClick()
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
                 compose.onNodeWithText("Новый продукт").performClick()
                 compose.onNodeWithText("Проверка формы OCR").assertDoesNotExist()
             }

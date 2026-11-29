@@ -1,6 +1,7 @@
 package com.niamniam.kbjy.update
 
 import com.niamniam.kbjy.BackButton
+import com.niamniam.kbjy.data.DiaryDatabase
 
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -82,5 +83,8 @@ fun UpdatesScreen(english: Boolean, onBack: () -> Unit,
             null -> Unit
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        HorizontalDivider()
+        val catalog = remember(context) { CatalogUpdates(DiaryDatabase.get(context)) }
+        CatalogUpdateSection(english, catalog::check, catalog::download, ::hasNetwork)
     }
 }

@@ -114,6 +114,7 @@ class SettingsPreferencesTest {
         val preferences = context.getSharedPreferences("profile", 0)
         val previous = preferences.getString("state", null)
         try {
+            preferences.edit().remove("state").commit()
             verify(ProfileStore(context))
         } finally {
             preferences.edit().putString("state", previous).commit()
