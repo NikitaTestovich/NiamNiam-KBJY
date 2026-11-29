@@ -36,6 +36,9 @@ jobs:
     environment: release
     permissions:
       contents: write
+    env:
+      # Keep the apksigner report format consistent with release_signing.py.
+      RELEASE_BUILD_TOOLS_VERSION: '36.0.0'
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -73,8 +76,8 @@ jobs:
           fi
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases" > "$RUNNER_TEMP/releases.json"
           python3 scripts/ci/release_signing.py previous "$RUNNER_TEMP/releases.json" "$VERSION_CODE" > "$RUNNER_TEMP/previous-release.txt"
-      - name: Install compile SDK
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
+      - name: Install compile SDK and release build tools
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;${RELEASE_BUILD_TOOLS_VERSION}"'
       - name: Build release APK
         working-directory: android
         env:
@@ -94,7 +97,7 @@ jobs:
           KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
           trap 'rm -f "$KEYSTORE_PATH"' EXIT
           printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$RELEASE_BUILD_TOOLS_VERSION"
           mkdir -p release-artifacts
           "$BUILD_TOOLS/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
           APK="release-artifacts/niamniam-kbjy-vc$VERSION_CODE.apk"
@@ -107,7 +110,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BUILD_TOOLS=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/$RELEASE_BUILD_TOOLS_VERSION"
           APK="release-artifacts/niamniam-kbjy-vc$VERSION_CODE.apk"
           "$BUILD_TOOLS/zipalign" -c -P 16 4 "$APK"
           "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/current-signers.txt"
