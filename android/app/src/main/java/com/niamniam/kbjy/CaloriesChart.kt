@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -30,14 +31,17 @@ internal fun CaloriesChart(
     period: CaloriesPeriod,
     calories: Map<LocalDate, Double>?,
     english: Boolean,
-    onPeriodChange: (CaloriesPeriod) -> Unit,
+    highlightedDate: LocalDate? = null,
+    onDaySelected: ((LocalDate) -> Unit)? = null,
+    onPeriodChange: ((CaloriesPeriod) -> Unit)? = null,
 ) {
     val locale = if (english) Locale.ENGLISH else Locale.forLanguageTag("ru")
     val monthDayLabel = DateTimeFormatter.ofPattern(if (english) "M/d" else "d.MM", locale)
     val fullDate = DateTimeFormatter.ofPattern(if (english) "MMM d, yyyy" else "d MMM yyyy", locale)
     var choosePeriod by rememberSaveable { mutableStateOf(false) }
     var selectedDate by rememberSaveable(period.start.toString(), period.end.toString()) { mutableStateOf<String?>(null) }
-    Card(Modifier.fillMaxWidth().testTag("today-calories-chart")) {
+    val selectedDay = highlightedDate ?: selectedDate?.let(LocalDate::parse)
+    Card(Modifier.fillMaxWidth().testTag(if (highlightedDate == null) "today-calories-chart" else "history-calories-chart")) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -45,7 +49,7 @@ internal fun CaloriesChart(
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                FilledTonalButton(onClick = { choosePeriod = true }) {
+                if (onPeriodChange != null) FilledTonalButton(onClick = { choosePeriod = true }) {
                     val defaultPeriod = period == CaloriesPeriod.lastWeek(today)
                     Text(if (defaultPeriod) {
                         if (english) "7 days ▾" else "7 дней ▾"
@@ -56,7 +60,7 @@ internal fun CaloriesChart(
             }
             if (calories == null) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-            } else if (calories.isEmpty()) {
+            } else if (calories.isEmpty() && highlightedDate == null) {
                 Text(
                     if (english) "No meals logged for this period" else "За этот период нет записей о еде",
                     Modifier.fillMaxWidth().padding(vertical = 24.dp),
@@ -64,7 +68,7 @@ internal fun CaloriesChart(
                 )
             } else {
                 val dates = remember(period) { period.dates() }
-                val ticks = remember(calories) { calorieChartTicks(calories.values.maxOrNull() ?: 0.0) }
+                val ticks = remember(calories) { calorieChartTicks(calories.values.maxOrNull() ?: 2000.0) }
                 val tickNumber = remember(locale) {
                     NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 }
                 }
@@ -95,17 +99,27 @@ internal fun CaloriesChart(
                                 drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
                             }
                         }
-                        Row(Modifier.horizontalScroll(rememberScrollState())) {
+                        val scroll = rememberScrollState()
+                        LaunchedEffect(highlightedDate, scroll.maxValue) {
+                            if (highlightedDate != null && scroll.maxValue in 1 until Int.MAX_VALUE) {
+                                scroll.scrollTo(scroll.maxValue)
+                            }
+                        }
+                        Row(Modifier.horizontalScroll(scroll)) {
                             for ((index, day) in dates.withIndex()) {
                                 val value = calories[day]
+                                val isSelected = day == selectedDay
                                 val valueLabel = value?.let { "${formatDecimal(it, english)} ${if (english) "kcal" else "ккал"}" }
                                     ?: if (english) "No entries" else "Нет записей"
                                 Surface(
-                                    onClick = { selectedDate = day.toString() },
+                                    onClick = {
+                                        if (onDaySelected != null) onDaySelected(day) else selectedDate = day.toString()
+                                    },
                                     modifier = Modifier.width(columnWidth).semantics {
                                         contentDescription = "${day.format(fullDate)} · $valueLabel"
+                                        selected = isSelected
                                     },
-                                    color = if (day.toString() == selectedDate) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                                         else MaterialTheme.colorScheme.surface.copy(alpha = 0f),
                                     shape = MaterialTheme.shapes.small,
                                 ) {
@@ -121,14 +135,21 @@ internal fun CaloriesChart(
                                                 Surface(
                                                     Modifier.width(22.dp).height((plotHeight * ratio).coerceAtLeast(3.dp)),
                                                     shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp),
-                                                    color = MaterialTheme.colorScheme.primary,
+                                                    color = MaterialTheme.colorScheme.primary.copy(
+                                                        alpha = if (highlightedDate == null || isSelected) 1f else 0.55f,
+                                                    ),
                                                 ) {}
                                             }
                                         }
                                         Spacer(Modifier.height(labelHeight / 2))
                                         val dateLabel = if (index == 0 || day.dayOfMonth == 1) day.format(monthDayLabel)
                                             else day.dayOfMonth.toString()
-                                        Text(dateLabel, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 1)
+                                        Text(
+                                            dateLabel,
+                                            style = if (isSelected) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 1,
+                                        )
                                     }
                                 }
                             }
@@ -136,19 +157,22 @@ internal fun CaloriesChart(
                     }
                 }
             }
-            val selected = selectedDate?.let(LocalDate::parse)
-            val detail = if (selected == null) {
+            val detail = if (selectedDay == null) {
                 "${period.start.format(fullDate)} – ${period.end.format(fullDate)}"
             } else {
-                val value = calories?.get(selected)
+                val value = calories?.get(selectedDay)
                 val amount = value?.let { "${formatDecimal(it, english)} ${if (english) "kcal" else "ккал"}" }
                     ?: if (english) "No entries" else "Нет записей"
-                "${selected.format(fullDate)} · $amount"
+                "${selectedDay.format(fullDate)} · $amount"
             }
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                detail,
+                style = if (highlightedDate == null) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelLarge,
+                color = if (highlightedDate == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+            )
         }
     }
-    if (choosePeriod) {
+    if (choosePeriod && onPeriodChange != null) {
         CaloriesPeriodDialog(period, today, english, fullDate, { choosePeriod = false }) {
             onPeriodChange(it)
             choosePeriod = false

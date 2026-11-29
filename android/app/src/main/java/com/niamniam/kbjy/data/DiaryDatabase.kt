@@ -9,6 +9,7 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.withTransaction
 import android.content.Context
 import androidx.room.Room
 import androidx.room.migration.Migration
@@ -100,6 +101,15 @@ interface DiaryDao {
     @Update
     suspend fun updateFood(food: Food)
 
+    @Query("""
+        DELETE FROM foods WHERE id = :id AND id > 0 AND source != 'SHARED_CATALOG'
+          AND NOT EXISTS (SELECT 1 FROM downloaded_catalog_foods WHERE foodId = :id)
+    """)
+    suspend fun deletePersonalFoodRow(id: Long): Int
+
+    @Query("DELETE FROM food_barcodes WHERE foodId = :id")
+    suspend fun deleteFoodBarcodes(id: Long)
+
     @Transaction
     suspend fun saveNewFoodAndEntry(food: Food, entry: DiaryEntry, code: String? = null) {
         val id = insertFood(food)
@@ -125,6 +135,16 @@ abstract class DiaryDatabase : RoomDatabase() {
     abstract fun diaryDao(): DiaryDao
     abstract fun recipeDao(): RecipeDao
     internal abstract fun downloadedCatalogDao(): DownloadedCatalogDao
+
+    internal suspend fun deletePersonalFood(id: Long): Boolean = withTransaction {
+        val diary = diaryDao()
+        if (diary.deletePersonalFoodRow(id) == 0) return@withTransaction false
+        diary.deleteFoodBarcodes(id)
+        val recipes = recipeDao()
+        recipes.deleteIngredients(id)
+        recipes.deleteRecipe(id)
+        true
+    }
 
     companion object {
         @Volatile private var instance: DiaryDatabase? = null

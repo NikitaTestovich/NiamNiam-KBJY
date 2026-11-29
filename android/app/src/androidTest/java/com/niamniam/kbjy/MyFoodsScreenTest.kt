@@ -1,6 +1,7 @@
 package com.niamniam.kbjy
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -12,6 +13,29 @@ import org.junit.Test
 
 class MyFoodsScreenTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun deletionAsksForConfirmationAndCancellingLeavesTheCard() {
+        val soup = Food(1, "Домашний суп", "г", 56.0, 2.0, 3.0, 6.0)
+        val selected = androidx.compose.runtime.mutableStateOf<Food?>(null)
+        val foods = androidx.compose.runtime.mutableStateOf(listOf(soup))
+        compose.setContent {
+            MyFoodsScreen(foods.value, english = false, onBack = {}, onNewFood = {}, onNewRecipe = {},
+                onSuggest = {}, onDelete = { selected.value = it })
+            selected.value?.let {
+                DeleteSavedFoodDialog(it, english = false, onDismiss = { selected.value = null },
+                    delete = { foods.value = emptyList() }, onDeleted = { selected.value = null })
+            }
+        }
+
+        compose.onNodeWithText(soup.name).performClick()
+        compose.onNodeWithContentDescription("Удалить карточку").performScrollTo().performClick()
+        compose.onNodeWithText("Удалить карточку?").assertExists()
+        compose.onNodeWithText("Отмена").performClick()
+        compose.onNodeWithText(soup.name).assertExists()
+        compose.onNodeWithContentDescription("Удалить карточку").performClick()
+        compose.onNodeWithText("Удалить").performClick()
+        compose.onNodeWithText("Здесь появятся сохранённые продукты и рецепты.").assertExists()
+    }
 
     @Test fun offersTheSavedCardForModerationWithoutEnteringAPortion() {
         val soup = Food(1, "Домашний суп", "г", 56.0, 2.0, 3.0, 6.0)

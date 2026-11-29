@@ -50,9 +50,9 @@ fun DailyReport.summary(): ReportSummary {
     }
     return ReportSummary(
         average({ it.calories }, { it.goal?.calories }),
-        average({ it.protein }, { it.goal?.protein }),
-        average({ it.fat }, { it.goal?.fat }),
-        average({ it.carbohydrate }, { it.goal?.carbohydrate }),
+        average({ it.protein }, { it.goal?.proteinTarget }),
+        average({ it.fat }, { it.goal?.fatTarget }),
+        average({ it.carbohydrate }, { it.goal?.carbohydrateTarget }),
         average({ it.drinkMl }, { it.goal?.waterMl }),
         if (weights.size >= 2) weights.last().kilograms - weights.first().kilograms else null,
     )

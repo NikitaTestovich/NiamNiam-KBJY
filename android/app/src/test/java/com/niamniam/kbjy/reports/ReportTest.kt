@@ -20,6 +20,23 @@ class ReportTest {
         DiaryEntry(date = date, meal = "Обед", name = name, amount = 250.0, unit = "мл",
             calories = calories, protein = 0.0, fat = 0.0, carbohydrate = 0.0, drinkMl = drinkMl)
 
+    @Test fun calorieOnlyGoalLeavesMacroTargetsBlankInSummaryAndWorkbook() {
+        val goal = DailyGoal(2000.0, 0.0, 0.0, 0.0, null, hasMacroGoals = false)
+        val report = DailyReports.create(first, first, listOf(entry(first.toString(), "Обед", 450.0)),
+            listOf(DatedGoal(first, goal)))
+        val summary = report.summary()
+        assertEquals(2000.0, summary.calories.goal!!, 0.0)
+        assertTrue(listOf(summary.protein, summary.fat, summary.carbohydrate).all { it.goal == null && it.goalDays == 0 })
+        val output = ByteArrayOutputStream()
+        XlsxExporter.write(report, output)
+        val daily = ZipInputStream(ByteArrayInputStream(output.toByteArray())).use { zip ->
+            check(generateSequence { zip.nextEntry }.any { it.name == "xl/worksheets/sheet1.xml" })
+            zip.readBytes().toString(Charsets.UTF_8)
+        }
+        assertTrue(daily.contains("r=\"C2\""))
+        assertTrue(listOf("E2", "G2", "I2").none { daily.contains("r=\"$it\"") })
+    }
+
     @Test fun aggregatesOnlyPresentObservations() {
         val report = DailyReports.create(first, first.plusDays(2), listOf(
             entry("2026-11-01", "Вода", 0.0, 250.0),

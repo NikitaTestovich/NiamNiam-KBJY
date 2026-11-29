@@ -1,38 +1,27 @@
 package com.niamniam.kbjy.diary
 
-import com.niamniam.kbjy.formatDecimal
-import com.niamniam.kbjy.R
-import com.niamniam.kbjy.data.StarterCatalog
-import com.niamniam.kbjy.data.hasNoNutrition
-import com.niamniam.kbjy.data.isWaterEntry
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
-
 import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Button
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,19 +29,28 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.niamniam.kbjy.data.DiaryEntry
-import com.niamniam.kbjy.macroColors
+import com.niamniam.kbjy.data.StarterCatalog
+import com.niamniam.kbjy.data.isWaterEntry
+import com.niamniam.kbjy.CaloriesChart
+import com.niamniam.kbjy.CaloriesPeriod
+import com.niamniam.kbjy.DEFAULT_WATER_GOAL_ML
+import com.niamniam.kbjy.formatDecimal
+import com.niamniam.kbjy.profile.DailyGoal
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 @Composable
 fun HistoryScreen(
@@ -64,6 +62,8 @@ fun HistoryScreen(
     onUpdate: suspend (DiaryEntry) -> Unit,
     modifier: Modifier = Modifier,
     english: Boolean = false,
+    chartCalories: Map<LocalDate, Double>? = emptyMap(),
+    goal: DailyGoal? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -75,51 +75,74 @@ fun HistoryScreen(
     val (waterEntries, mealEntries) = dayEntries.partition(DiaryEntry::isWaterEntry)
     val locale = if (english) Locale.ENGLISH else Locale.forLanguageTag("ru")
     fun number(value: Double) = "%.2f".format(locale, value)
-    val formatter = DateTimeFormatter.ofPattern(if (english) "MMM d, yyyy" else "d MMM yyyy", locale)
+    val formatter = DateTimeFormatter.ofPattern(if (english) "MMMM d, yyyy" else "d MMMM yyyy", locale)
+    val listState = rememberLazyListState()
+    LaunchedEffect(date) { listState.scrollToItem(0) }
 
     Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
         Text(if (english) "History" else "История", style = MaterialTheme.typography.headlineSmall)
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        Surface(
+            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            FilledTonalButton(onClick = {
-                DatePickerDialog(
-                    context,
-                    { _, year, month, day -> onDateSelected(LocalDate.of(year, month + 1, day)) },
-                    date.year,
-                    date.monthValue - 1,
-                    date.dayOfMonth,
-                ).show()
-            }) { Text(date.format(formatter), style = MaterialTheme.typography.titleMedium) }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { onDateSelected(date.minusDays(1)) }, modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (english) "← Previous day" else "← День назад") }
-                OutlinedButton(onClick = { onDateSelected(date.plusDays(1)) }, modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (english) "Next day →" else "День вперёд →") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                HistoryDayButton("‹", if (english) "Previous day" else "День назад") { onDateSelected(date.minusDays(1)) }
+                TextButton(
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        DatePickerDialog(
+                            context,
+                            { _, year, month, day -> onDateSelected(LocalDate.of(year, month + 1, day)) },
+                            date.year,
+                            date.monthValue - 1,
+                            date.dayOfMonth,
+                        ).show()
+                    },
+                ) { Text(date.format(formatter), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
+                HistoryDayButton("›", if (english) "Next day" else "День вперёд") { onDateSelected(date.plusDays(1)) }
             }
         }
-        LazyColumn(Modifier.testTag("history-list"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-          item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (english) "Daily totals" else "Итоги за день", style = MaterialTheme.typography.titleMedium)
-                val (proteinColor, fatColor, carbColor) = macroColors()
-                val grams = if (english) "g" else "г"
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HistoryMetric(if (english) "Calories" else "Калории", number(dayEntries.sumOf { it.calories }) + if (english) " kcal" else " ккал",
-                        MaterialTheme.colorScheme.primary, Modifier.weight(1f))
-                    HistoryMetric(if (english) "Fluid" else "Жидкость", number(dayEntries.sumOf { it.drinkMl }) + if (english) " ml" else " мл",
-                        MaterialTheme.colorScheme.tertiary, Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HistoryMetric(if (english) "Protein" else "Белки", "${number(dayEntries.sumOf { it.protein })} $grams", proteinColor, Modifier.weight(1f))
-                    HistoryMetric(if (english) "Fat" else "Жиры", "${number(dayEntries.sumOf { it.fat })} $grams", fatColor, Modifier.weight(1f))
-                    HistoryMetric(if (english) "Carbs" else "Углеводы", "${number(dayEntries.sumOf { it.carbohydrate })} $grams", carbColor, Modifier.weight(1f))
-                }
+        val grams = if (english) "g" else "г"
+        val plannedWater = goal?.waterMl?.takeIf { it.isFinite() && it > 0.0 }
+        LazyColumn(
+            Modifier.testTag("history-list"),
+            state = listState,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                CaloriesChart(
+                    today = date,
+                    period = CaloriesPeriod.lastWeek(date),
+                    calories = chartCalories,
+                    english = english,
+                    highlightedDate = date,
+                    onDaySelected = onDateSelected,
+                )
+            }
+            item {
+                Text(if (english) "Day and goals" else "За день и по плану", style = MaterialTheme.typography.titleMedium)
+            }
+            item {
+                HistoryMetric(if (english) "Calories" else "Калории", dayEntries.sumOf { it.calories }, goal?.calories,
+                    if (english) "kcal" else "ккал", english)
+            }
+            item {
+                HistoryMetric(if (english) "Protein" else "Белки", dayEntries.sumOf { it.protein }, goal?.proteinTarget, grams, english)
+            }
+            item {
+                HistoryMetric(if (english) "Fat" else "Жиры", dayEntries.sumOf { it.fat }, goal?.fatTarget, grams, english)
+            }
+            item {
+                HistoryMetric(if (english) "Carbs" else "Углеводы", dayEntries.sumOf { it.carbohydrate }, goal?.carbohydrateTarget, grams, english)
+            }
+            item {
+                HistoryMetric(if (english) "Fluid" else "Жидкость", dayEntries.sumOf { it.drinkMl },
+                    plannedWater ?: DEFAULT_WATER_GOAL_ML, if (english) "ml" else "мл", english, usingDefault = plannedWater == null)
+            }
+            item {
                 Button(onClick = { onAdd(date) }, modifier = Modifier.fillMaxWidth()) { Text(if (english) "Add entry" else "Добавить запись") }
             }
-          }
             if (dayEntries.isEmpty()) {
                 item { Text(if (english) "No entries for this day" else "За этот день нет записей") }
             } else {
@@ -139,26 +162,7 @@ fun HistoryScreen(
         }
     }
     dayEntries.find { it.id == editingId }?.let { entry ->
-        EditEntryDialog(entry = entry, english = english, busy = busy, error = error,
-            onDismiss = { if (!busy) { editingId = null; error = false } },
-            onSave = { updated ->
-                if (!busy) {
-                    busy = true
-                    error = false
-                    scope.launch {
-                        try {
-                            onUpdate(updated)
-                            editingId = null
-                        } catch (exception: CancellationException) {
-                            throw exception
-                        } catch (_: Exception) {
-                            error = true
-                        } finally {
-                            busy = false
-                        }
-                    }
-                }
-            })
+        DiaryEntryEditor(entry, english, onDismiss = { editingId = null }, onUpdate = onUpdate)
     }
     pendingDelete?.let { id ->
         AlertDialog(
@@ -203,11 +207,21 @@ private fun HistoryEntryCard(
     onDelete: () -> Unit,
 ) {
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (entry.isWaterEntry()) {
-                Text(if (english) "Water · ${number(entry.drinkMl)} ml" else "Вода · ${number(entry.drinkMl)} мл",
-                    style = MaterialTheme.typography.titleMedium)
-            } else {
+        if (entry.isWaterEntry()) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    if (english) "Water · ${number(entry.drinkMl)} ml" else "Вода · ${number(entry.drinkMl)} мл",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                DiaryEntryActions(english, onEdit, onDelete)
+            }
+        } else {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(StarterCatalog.displayName(entry.name, english), style = MaterialTheme.typography.titleMedium)
                 val meal = when (entry.meal) {
                     "breakfast" -> if (english) "Breakfast" else "Завтрак"
@@ -221,141 +235,77 @@ private fun HistoryEntryCard(
                     "мл", "ml" -> if (english) "ml" else "мл"
                     else -> entry.unit
                 }
-                Text("$meal · ${number(entry.amount)} $unit")
+                val calorieUnit = if (english) "kcal" else "ккал"
+                Text("$meal · ${number(entry.amount)} $unit · ${number(entry.calories)} $calorieUnit")
                 Text(
-                    if (english) "${number(entry.calories)} kcal · P ${number(entry.protein)} g · F ${number(entry.fat)} g · C ${number(entry.carbohydrate)} g"
-                    else "${number(entry.calories)} ккал · Б ${number(entry.protein)} г · Ж ${number(entry.fat)} г · У ${number(entry.carbohydrate)} г"
+                    if (english) "P ${number(entry.protein)} g · F ${number(entry.fat)} g · C ${number(entry.carbohydrate)} g"
+                    else "Б ${number(entry.protein)} г · Ж ${number(entry.fat)} г · У ${number(entry.carbohydrate)} г"
                 )
                 if (entry.drinkMl > 0) {
                     Text(if (english) "Fluid: ${number(entry.drinkMl)} ml" else "Жидкость: ${number(entry.drinkMl)} мл")
                 }
-            }
-            Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconButton(onClick = onEdit) {
-                    Icon(painterResource(R.drawable.ic_edit_weight), contentDescription = if (english) "Edit" else "Изменить")
-                }
-                DiaryDeleteButton(english, onDelete)
+                DiaryEntryActions(english, onEdit, onDelete, Modifier.align(Alignment.End))
             }
         }
     }
 }
 
 @Composable
-private fun HistoryMetric(label: String, value: String, color: Color, modifier: Modifier) {
-    Card(modifier, colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.12f))) {
-        Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = color)
-            Text(value, style = MaterialTheme.typography.titleMedium)
-        }
+private fun HistoryDayButton(glyph: String, label: String, onClick: () -> Unit) {
+    IconButton(onClick, modifier = Modifier.semantics { contentDescription = label }) {
+        Text(glyph, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
     }
 }
 
 @Composable
-private fun EditEntryDialog(entry: DiaryEntry, english: Boolean, busy: Boolean, error: Boolean, onDismiss: () -> Unit, onSave: (DiaryEntry) -> Unit) {
-    if (entry.isWaterEntry() && entry.drinkMl > 0 && entry.hasNoNutrition()) {
-        EditWaterDialog(entry, english, busy, error, onDismiss, onSave)
-        return
+private fun HistoryMetric(label: String, actual: Double, goal: Double?, unit: String, english: Boolean, usingDefault: Boolean = false) {
+    val difference = goal?.minus(actual)
+    val gap = difference?.let { formatDecimal(abs(it), english) }
+    val excess = difference != null && difference < 0.0 && gap != "0"
+    val color = if (excess) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val result = when {
+        difference == null -> if (english) "No goal set" else "Цель не задана"
+        gap == "0" -> if (english) "Goal reached" else "Цель достигнута"
+        excess -> if (english) "$gap $unit over goal" else "Выше цели на $gap $unit"
+        else -> if (english) "$gap $unit left" else "Осталось $gap $unit"
     }
-    val displayedName = StarterCatalog.displayName(entry.name, english)
-    val displayedAmount = formatDecimal(entry.amount, english)
-    var name by rememberSaveable(entry.id) { mutableStateOf(displayedName) }
-    var amount by rememberSaveable(entry.id) { mutableStateOf(displayedAmount) }
-    fun per100(value: Double): String = if (entry.amount > 0) formatDecimal(value / entry.amount * 100, english) else ""
-    var calories by rememberSaveable(entry.id) { mutableStateOf(per100(entry.calories)) }
-    var protein by rememberSaveable(entry.id) { mutableStateOf(per100(entry.protein)) }
-    var fat by rememberSaveable(entry.id) { mutableStateOf(per100(entry.fat)) }
-    var carbs by rememberSaveable(entry.id) { mutableStateOf(per100(entry.carbohydrate)) }
-    fun number(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0 }
-    val quantity = (if (amount == displayedAmount) entry.amount else number(amount))?.takeIf { it > 0 }
-    fun scaled(text: String, original: Double): Double? {
-        val portion = quantity ?: return null
-        if (text == per100(original) && entry.amount > 0) return (original * (portion / entry.amount)).takeIf { it.isFinite() }
-        val value = number(text) ?: return null
-        return (value / 100 * portion).takeIf { it.isFinite() }
+    val amount = formatDecimal(actual, english)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, Modifier.weight(0.9f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                if (goal == null) "$amount $unit" else "$amount / ${formatDecimal(goal, english)} $unit",
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                result,
+                Modifier.weight(1.1f),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (goal == null) MaterialTheme.colorScheme.onSurfaceVariant else color,
+            )
+        }
+        if (goal != null) {
+            val progress = if (goal > 0.0) (actual / goal).coerceIn(0.0, 1.0).toFloat() else 1f
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().height(6.dp),
+                color = color,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
+            )
+        }
+        if (usingDefault) {
+            Text(
+                if (english) "Default target" else "Норма по умолчанию",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
-    val kcal = scaled(calories, entry.calories)
-    val proteins = scaled(protein, entry.protein)
-    val fats = scaled(fat, entry.fat)
-    val carbohydrates = scaled(carbs, entry.carbohydrate)
-    val volume = quantity?.let {
-        when {
-            entry.drinkMl == 0.0 -> 0.0
-            entry.unit == "мл" || entry.unit == "ml" -> it
-            entry.amount > 0 -> entry.drinkMl / entry.amount * it
-            else -> Double.NaN
-        }
-    }?.takeIf { it.isFinite() && it >= 0 }
-    val valid = name.isNotBlank() && quantity != null && kcal != null && proteins != null && fats != null && carbohydrates != null && volume != null
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (english) "Edit entry" else "Изменить запись") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (english) "Nutrition values per 100 ${entry.unit}." else "Пищевая ценность на 100 ${entry.unit}.")
-                OutlinedTextField(name, { name = it }, label = { Text(if (english) "Name" else "Название") })
-                OutlinedTextField(amount, { amount = it }, label = { Text((if (english) "Amount" else "Количество") + " (${entry.unit})") })
-                OutlinedTextField(calories, { calories = it }, label = { Text(if (english) "Calories, kcal" else "Калории, ккал") })
-                OutlinedTextField(protein, { protein = it }, label = { Text(if (english) "Protein, g" else "Белки, г") })
-                OutlinedTextField(fat, { fat = it }, label = { Text(if (english) "Fat, g" else "Жиры, г") })
-                OutlinedTextField(carbs, { carbs = it }, label = { Text(if (english) "Carbohydrates, g" else "Углеводы, г") })
-                if (entry.drinkMl > 0 && volume != null) {
-                    Text((if (english) "Fluid: %.2f ml" else "Жидкость: %.2f мл").format(volume))
-                }
-                if (error) Text(if (english) "Could not save. Try again." else "Не удалось сохранить. Попробуйте ещё раз.")
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = valid && !busy, onClick = {
-                onSave(entry.copy(name = if (name == displayedName) entry.name else name.trim(), amount = quantity!!, calories = kcal!!,
-                    protein = proteins!!, fat = fats!!, carbohydrate = carbohydrates!!, drinkMl = volume!!))
-            }) { Text(if (english) "Save" else "Сохранить") }
-        },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(if (english) "Cancel" else "Отмена") } },
-    )
-}
-
-@Composable
-private fun EditWaterDialog(
-    entry: DiaryEntry,
-    english: Boolean,
-    busy: Boolean,
-    error: Boolean,
-    onDismiss: () -> Unit,
-    onSave: (DiaryEntry) -> Unit,
-) {
-    val displayedVolume = formatDecimal(entry.drinkMl, english)
-    var text by rememberSaveable(entry.id) { mutableStateOf(displayedVolume) }
-    val volume = (if (text == displayedVolume) entry.drinkMl else text.trim().replace(',', '.').toDoubleOrNull())
-        ?.takeIf { it.isFinite() && it > 0 }
-    val amount = volume?.let {
-        when {
-            it == entry.drinkMl -> entry.amount
-            entry.unit == "мл" || entry.unit == "ml" -> it
-            else -> entry.amount * (it / entry.drinkMl)
-        }
-    }?.takeIf { it.isFinite() && it > 0 }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (english) "Edit water entry" else "Изменить запись воды") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    label = { Text(if (english) "Water volume, ml" else "Объём воды, мл") },
-                    singleLine = true,
-                    enabled = !busy,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
-                if (error) Text(if (english) "Could not save. Try again." else "Не удалось сохранить. Попробуйте ещё раз.",
-                    color = MaterialTheme.colorScheme.error)
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = !busy && volume != null && amount != null, onClick = {
-                onSave(entry.copy(drinkMl = checkNotNull(volume), amount = checkNotNull(amount)))
-            }) { Text(if (english) "Save" else "Сохранить") }
-        },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(if (english) "Cancel" else "Отмена") } },
-    )
 }

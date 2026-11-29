@@ -57,9 +57,9 @@ fun ProfileScreen(
         if (value == null || originalGoal == null) return null
         return if (originalGoal.macroMode == MacroMode.PERCENT) value * kcalPerGram * 100 / originalGoal.calories else value
     }
-    val originalProtein = initialMacro(originalGoal?.protein, 4)
-    val originalFat = initialMacro(originalGoal?.fat, 9)
-    val originalCarbs = initialMacro(originalGoal?.carbohydrate, 4)
+    val originalProtein = initialMacro(originalGoal?.proteinTarget, 4)
+    val originalFat = initialMacro(originalGoal?.fatTarget, 9)
+    val originalCarbs = initialMacro(originalGoal?.carbohydrateTarget, 4)
     var protein by rememberSaveable { mutableStateOf(display(originalProtein)) }
     var fat by rememberSaveable { mutableStateOf(display(originalFat)) }
     var carbs by rememberSaveable { mutableStateOf(display(originalCarbs)) }
@@ -192,9 +192,12 @@ fun ProfileScreen(
             val f = read(fat, originalFat.takeIf { sameMode })
             val b = read(carbs, originalCarbs.takeIf { sameMode })
             val waterValue = if (water.isBlank()) null else read(water, originalGoal?.waterMl)
-            if (c == null || c <= 0 || p == null || p < 0 ||
-                f == null || f < 0 || b == null || b < 0 ||
-                (water.isNotBlank() && (waterValue == null || waterValue <= 0)) ||
+            val skipMacros = originalGoal?.hasMacroGoals == false && listOf(protein, fat, carbs).all { it.isBlank() }
+            if (c == null || c <= 0 || (water.isNotBlank() && (waterValue == null || waterValue <= 0))) {
+                error = true
+            } else if (skipMacros) {
+                onSave(profile, DailyGoal(c, 0.0, 0.0, 0.0, waterValue, mode, hasMacroGoals = false))
+            } else if (p == null || p < 0 || f == null || f < 0 || b == null || b < 0 ||
                 (mode == MacroMode.PERCENT && kotlin.math.abs(p + f + b - 100.0) >= 0.0001)) {
                 error = true
             } else {
@@ -213,7 +216,7 @@ private fun ProfileField(label: String, value: String, onChange: (String) -> Uni
 }
 
 @Composable
-private fun ProfileChoice(label: String, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun ProfileChoice(label: String, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val marked = modifier.semantics { selected = chosen }
     if (chosen) Button(onClick = onClick, modifier = marked, colors = ButtonDefaults.buttonColors()) { Text(label) }
     else OutlinedButton(onClick = onClick, modifier = marked) { Text(label) }

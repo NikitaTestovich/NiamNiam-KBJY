@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.room.withTransaction
 import com.niamniam.kbjy.data.DiaryDatabase
 import com.niamniam.kbjy.data.DiaryEntry
+import com.niamniam.kbjy.data.DiaryDao
 import com.niamniam.kbjy.data.Food
 import com.niamniam.kbjy.data.FoodSource
 import com.niamniam.kbjy.data.StarterCatalog
@@ -44,6 +45,7 @@ import com.niamniam.kbjy.profile.NiamNiamTheme
 import com.niamniam.kbjy.profile.diaryColorScheme
 import com.niamniam.kbjy.profile.ProfileScreen
 import com.niamniam.kbjy.profile.ProfileStore
+import com.niamniam.kbjy.profile.WelcomeSetup
 import com.niamniam.kbjy.profile.ProfileDataException
 import com.niamniam.kbjy.profile.WeightDatabase
 import com.niamniam.kbjy.profile.WeightScreen
@@ -53,7 +55,8 @@ import com.niamniam.kbjy.profile.RecipeScreen
 import com.niamniam.kbjy.profile.ExistingRecipe
 import com.niamniam.kbjy.profile.goalForDate
 import com.niamniam.kbjy.diary.HistoryScreen
-import com.niamniam.kbjy.diary.DiaryDeleteButton
+import com.niamniam.kbjy.diary.DiaryEntryActions
+import com.niamniam.kbjy.diary.DiaryEntryEditor
 import com.niamniam.kbjy.reports.ReportScreen
 import com.niamniam.kbjy.update.UpdatesScreen
 import kotlinx.coroutines.launch
@@ -104,12 +107,13 @@ class MainActivity : ComponentActivity() {
                 val scope = rememberCoroutineScope()
                 val manualFoodState = rememberSaveableStateHolder()
                 val myFoodsState = rememberSaveableStateHolder()
-                var screen by rememberSaveable { mutableStateOf(if (loadedProfile.isFailure) "profile_error" else if (profileState == null) "profile" else "today") }
+                var screen by rememberSaveable { mutableStateOf(if (loadedProfile.isFailure) "profile_error" else if (profileState == null) "onboarding" else "today") }
                 var weightReturnScreen by rememberSaveable { mutableStateOf("today") }
                 var weightMeasurements by remember { mutableStateOf<List<WeightMeasurement>?>(null) }
                 LaunchedEffect(weightDao) { weightDao.observeAll().collect { weightMeasurements = it } }
                 var selected by rememberSaveable(stateSaver = selectedFoodSaver) { mutableStateOf<Food?>(null) }
                 var proposalFood by rememberSaveable(stateSaver = selectedFoodSaver) { mutableStateOf<Food?>(null) }
+                var foodPendingDelete by rememberSaveable(stateSaver = selectedFoodSaver) { mutableStateOf<Food?>(null) }
                 var meal by rememberSaveable { mutableStateOf("lunch") }
                 var editingRecipe by remember { mutableStateOf<ExistingRecipe?>(null) }
                 var editingRecipeId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -129,6 +133,7 @@ class MainActivity : ComponentActivity() {
                 var scannedCode by rememberSaveable { mutableStateOf<String?>(null) }
                 var scanError by remember { mutableStateOf(false) }
                 var waterDate by rememberSaveable { mutableStateOf<String?>(null) }
+                var todayEditingId by rememberSaveable { mutableStateOf<Long?>(null) }
                 var recognizedLabel by remember { mutableStateOf<ParsedLabel?>(null) }
                 var recognizing by remember { mutableStateOf(false) }
                 var saving by remember { mutableStateOf(false) }
@@ -261,6 +266,8 @@ class MainActivity : ComponentActivity() {
                                 onAdd = { selectedDate -> entryDate = selectedDate.toString(); screen = "choose-meal" },
                                 onUpdate = { entry -> dao.update(entry) },
                                 english = language == AppLanguage.ENGLISH,
+                                chartCalories = collectChartCalories(dao, CaloriesPeriod.lastWeek(historyDate)),
+                                goal = goalForDate(profileState?.goals.orEmpty(), historyDate),
                             )
                         }
                         "weight" -> WeightScreen(dao = weightDao, language = language, onBack = { screen = weightReturnScreen })
@@ -269,6 +276,9 @@ class MainActivity : ComponentActivity() {
                         } else RecipeScreen(dao = dao, date = saveDate, meal = meal, language = language,
                             initialRecipe = editingRecipe,
                             allowDiaryEntry = !savingToMyFoods,
+                            onDelete = editingRecipe?.food?.takeIf { savingToMyFoods }?.let { food ->
+                                { foodPendingDelete = food }
+                            },
                             starterFoods = starterFoods + regionalFoods.values.flatten().map { it.food } + packagedFoods.map { it.food },
                             onSaved = {
                                 editingRecipeId = null; editingRecipe = null
@@ -323,6 +333,7 @@ class MainActivity : ComponentActivity() {
                                     screen = "new"
                                 },
                                 onSuggest = { proposalFood = it },
+                                onDelete = { foodPendingDelete = it },
                             )
                         }
                         "settings" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -381,7 +392,14 @@ class MainActivity : ComponentActivity() {
                         "report" -> ReportScreen(dao = dao, language = language, onBack = { screen = "settings" })
                         "updates" -> UpdatesScreen(english = english, onBack = { screen = "settings" })
                         "licenses" -> ThirdPartyNoticesScreen(english = english, onBack = { screen = "settings" })
-                        "profile" -> if (profileState != null && weightMeasurements == null) {
+                        "profile", "onboarding" -> if (profileState == null) {
+                            WelcomeSetup(profileStore) { profile, goal ->
+                                profileStore.save(profile, goal)
+                                profileState = profileStore.load()
+                                theme = profile.theme
+                                screen = "today"
+                            }
+                        } else if (weightMeasurements == null) {
                             Text(if (english) "Loading weight…" else "Загрузка веса…")
                         } else Column {
                             if (profileState != null) BackButton(english, onClick = {
@@ -395,11 +413,10 @@ class MainActivity : ComponentActivity() {
                             onSave = { profile, goal ->
                                 val originalWeight = profileState?.profile?.weightKg
                                 val measured = profileState?.profile?.let { currentWeight(weightMeasurements.orEmpty(), it.weightKg, LocalDate.parse(date)).measurementDate != null } == true
-                                val nextScreen = if (profileState == null) "today" else "settings"
                                 profileStore.save(if (measured && originalWeight != null) profile.copy(weightKg = originalWeight) else profile, goal)
                                 profileState = profileStore.load()
                                 theme = profile.theme
-                                screen = nextScreen
+                                screen = "settings"
                             },
                             )
                         }
@@ -446,6 +463,9 @@ class MainActivity : ComponentActivity() {
                                     finally { saving = false }
                                 }
                             }, english = english, recognized = recognizedLabel, catalogOnly = savingToMyFoods, initialFood = editingFood,
+                                onDelete = editingFood?.takeIf { savingToMyFoods && !saving }?.let { food ->
+                                    { foodPendingDelete = food }
+                                },
                                 onRecognitionApplied = { recognizedLabel = null })
                         } }
                         "foods" -> Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -539,7 +559,13 @@ class MainActivity : ComponentActivity() {
                                     catch (_: Exception) { saveError = true }
                                 }
                             }
-                            WaterSection(waterEntries, english, onAdd = { waterDate = date }, onDelete = deleteEntry)
+                            WaterSection(
+                                waterEntries,
+                                english,
+                                onAdd = { waterDate = date },
+                                onEdit = { todayEditingId = it },
+                                onDelete = deleteEntry,
+                            )
                             OutlinedButton(onClick = { screen = "my-foods" }, modifier = diaryActionSize) { Text(if (english) "My foods" else "Мои блюда") }
                             diaryMeals.forEach { mealType ->
                                 val mealEntries = mealEntriesForDay.filter { it.meal == mealType || (mealType == "lunch" && it.meal == "Обед") }
@@ -570,7 +596,11 @@ class MainActivity : ComponentActivity() {
                                                         Text(StarterCatalog.displayName(entry.name, english))
                                                         Text("${formatDecimal(entry.amount, english)} ${displayUnit(entry.unit, english)} · ${formatDecimal(entry.calories, english)} $unit")
                                                     }
-                                                    DiaryDeleteButton(english) { deleteEntry(entry.id) }
+                                                    DiaryEntryActions(
+                                                        english,
+                                                        onEdit = { todayEditingId = entry.id },
+                                                        onDelete = { deleteEntry(entry.id) },
+                                                    )
                                                 }
                                             }
                                             DiaryAddButton(addLabel, addFood, Modifier.align(Alignment.End))
@@ -582,17 +612,13 @@ class MainActivity : ComponentActivity() {
                             val period = chartStart?.let {
                                 CaloriesPeriod(LocalDate.parse(it), LocalDate.parse(requireNotNull(chartEnd)))
                             } ?: CaloriesPeriod.lastWeek(today)
-                            val totalsFlow = remember(period) {
-                                dao.observeDailyCalories(period.start.toString(), period.end.toString())
-                            }
-                            val totals by key(period) { totalsFlow.collectAsState(initial = null) }
-                            val calories = remember(totals) {
-                                totals?.associate { LocalDate.parse(it.date) to it.calories }
-                            }
-                            CaloriesChart(today, period, calories, english) {
+                            CaloriesChart(today, period, collectChartCalories(dao, period), english) {
                                 val custom = it.takeUnless { selected -> selected == CaloriesPeriod.lastWeek(today) }
                                 chartStart = custom?.start?.toString()
                                 chartEnd = custom?.end?.toString()
+                            }
+                            entries.firstOrNull { it.id == todayEditingId }?.let { entry ->
+                                DiaryEntryEditor(entry, english, onDismiss = { todayEditingId = null }, onUpdate = dao::update)
                             }
                           }
                         }
@@ -642,6 +668,24 @@ class MainActivity : ComponentActivity() {
                             }) { Text(if (english) "Add" else "Добавить") }
                         },
                         dismissButton = { TextButton(enabled = !savingWater, onClick = { waterDate = null }) { Text(if (english) "Cancel" else "Отмена") } },
+                    )
+                }
+                foodPendingDelete?.let { food ->
+                    DeleteSavedFoodDialog(food, english,
+                        onDismiss = { foodPendingDelete = null },
+                        delete = { id -> check(database.deletePersonalFood(id)) },
+                        onDeleted = {
+                            foodPendingDelete = null
+                            if (screen == "new" || screen == "recipe") {
+                                manualFoodState.removeState("manual-food")
+                                recognizedLabel = null
+                                scannedCode = null
+                                scanError = false
+                                editingRecipeId = null
+                                editingRecipe = null
+                                screen = finishFoodForm("my-foods")
+                            }
+                        },
                     )
                 }
                 proposalFood?.let { food ->
@@ -745,7 +789,24 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun WaterSection(entries: List<DiaryEntry>, english: Boolean, onAdd: () -> Unit, onDelete: (Long) -> Unit) {
+private fun collectChartCalories(dao: DiaryDao, period: CaloriesPeriod): Map<LocalDate, Double>? {
+    val totalsFlow = remember(dao, period) {
+        dao.observeDailyCalories(period.start.toString(), period.end.toString())
+    }
+    val totals by key(period, dao) { totalsFlow.collectAsState(initial = null) }
+    return remember(totals) {
+        totals?.associate { LocalDate.parse(it.date) to it.calories }
+    }
+}
+
+@Composable
+private fun WaterSection(
+    entries: List<DiaryEntry>,
+    english: Boolean,
+    onAdd: () -> Unit,
+    onEdit: (Long) -> Unit,
+    onDelete: (Long) -> Unit,
+) {
     Card(Modifier.fillMaxWidth().testTag("today-water")) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val volume = entries.takeIf { it.isNotEmpty() }?.let {
@@ -753,9 +814,12 @@ private fun WaterSection(entries: List<DiaryEntry>, english: Boolean, onAdd: () 
             }
             DiarySectionHeader(if (english) "Water" else "Вода", volume, if (english) "Add water" else "Добавить воду", onAdd)
             for (entry in entries) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("${formatDecimal(entry.drinkMl, english)} ${displayUnit("ml", english)}")
-                    DiaryDeleteButton(english) { onDelete(entry.id) }
+                Row(
+                    Modifier.fillMaxWidth().testTag("today-water-entry-${entry.id}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("${formatDecimal(entry.drinkMl, english)} ${displayUnit("ml", english)}", Modifier.weight(1f))
+                    DiaryEntryActions(english, onEdit = { onEdit(entry.id) }, onDelete = { onDelete(entry.id) })
                 }
             }
         }

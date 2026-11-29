@@ -48,6 +48,9 @@ interface RecipeDao {
     @Query("DELETE FROM recipe_ingredients WHERE recipeFoodId = :foodId")
     suspend fun deleteIngredients(foodId: Long)
 
+    @Query("DELETE FROM recipes WHERE foodId = :foodId")
+    suspend fun deleteRecipe(foodId: Long)
+
     @Transaction
     suspend fun replaceComposition(foodId: Long, cookedWeight: Double, ingredients: List<RecipeIngredient>) {
         insertRecipe(RecipeRecord(foodId, cookedWeight))

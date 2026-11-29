@@ -52,6 +52,7 @@ fun ManualFoodScreen(
     recognized: ParsedLabel? = null,
     catalogOnly: Boolean = false,
     initialFood: Food? = null,
+    onDelete: (() -> Unit)? = null,
     onRecognitionApplied: () -> Unit = {},
 ) {
     val initialName = initialFood?.let { StarterCatalog.displayName(it.name, english) }.orEmpty()
@@ -120,7 +121,10 @@ fun ManualFoodScreen(
         val title = if (initialFood == null) {
             if (english) "Add food" else "Добавить продукт"
         } else if (english) "Edit food" else "Изменить продукт"
-        Text(title, style = MaterialTheme.typography.headlineSmall)
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+            onDelete?.let { com.niamniam.kbjy.DeleteSavedFoodButton(english, it) }
+        }
         if (showRecognitionNotice) Text(if (english) "Check every recognized value against the label." else "Проверьте все распознанные значения по этикетке.")
         OutlinedTextField(
             value = name,
