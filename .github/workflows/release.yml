@@ -108,6 +108,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION_NAME: ${{ inputs.version_name }}
           VERSION_CODE: ${{ inputs.version_code }}
+          CATALOG_INTAKE_URL: ${{ vars.CATALOG_INTAKE_URL }}
         shell: bash
         run: |
           set -euo pipefail

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -13,6 +14,8 @@ from verify_public_files import LOCAL_FILE, inspect_content
 APPLICATION_ID = "com.niamniam.kbjy"
 TEST_ASSETS = {"assets/basic-products-ru.tsv", "assets/prepared-dishes-ru.tsv"}
 RELEASE_ABIS = {"arm64-v8a", "armeabi-v7a"}
+CATALOG_INTAKE_URL = re.compile(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]{35,}/exec")
+DEX_ENTRY = re.compile(r"classes(?:[0-9]+)?\.dex")
 
 
 def verify_badging(badging: str, version_name: str, version_code: int) -> None:
@@ -28,7 +31,13 @@ def verify_badging(badging: str, version_name: str, version_code: int) -> None:
         raise ValueError("Release APK is debuggable")
 
 
-def verify_archive(path: Path) -> None:
+def verify_archive(path: Path, *, catalog_intake_url: str = "") -> None:
+    if catalog_intake_url and not CATALOG_INTAKE_URL.fullmatch(catalog_intake_url):
+        raise ValueError("Invalid catalog intake URL configuration")
+    # DEX strings end in a zero byte. Match the configured string through its
+    # terminator so a different path or a query string is still flagged.
+    configured_string = catalog_intake_url.encode("ascii") + b"\x00" if catalog_intake_url else None
+    found_catalog_intake = False
     with ZipFile(path) as archive:
         damaged = archive.testzip()
         if damaged is not None:
@@ -42,12 +51,18 @@ def verify_archive(path: Path) -> None:
             if name.startswith("assets/ocr/") or name in TEST_ASSETS or LOCAL_FILE.search(name):
                 raise ValueError(f"Unexpected APK entry: {json.dumps(name)}")
             if not entry.is_dir() and (name.startswith("assets/") or name.endswith(".dex")):
-                findings = inspect_content(archive.read(entry))
+                payload = archive.read(entry)
+                if configured_string and DEX_ENTRY.fullmatch(name) and configured_string in payload:
+                    found_catalog_intake = True
+                    payload = payload.replace(configured_string, b"\x00")
+                findings = inspect_content(payload)
                 if findings:
                     rules = ", ".join(rule for rule, _ in findings)
                     raise ValueError(f"Unexpected {rules} in APK entry {json.dumps(name)}")
         if abis != RELEASE_ABIS:
             raise ValueError(f"APK native ABIs must be {sorted(RELEASE_ABIS)}, found {sorted(abis)}")
+    if configured_string and not found_catalog_intake:
+        raise ValueError("APK is missing the configured catalog intake URL")
 
 
 def main() -> None:
@@ -64,7 +79,7 @@ def main() -> None:
             [str(args.aapt2), "dump", "badging", str(args.apk)], encoding="utf-8"
         )
         verify_badging(badging, args.version_name, args.version_code)
-        verify_archive(args.apk)
+        verify_archive(args.apk, catalog_intake_url=os.environ.get("CATALOG_INTAKE_URL", ""))
     except (OSError, ValueError, BadZipFile, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Release APK verification failed: {error}\n")
     print(f"Verified {APPLICATION_ID} {args.version_name} (versionCode {args.version_code}).")

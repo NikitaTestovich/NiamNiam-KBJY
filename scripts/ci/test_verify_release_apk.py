@@ -64,6 +64,37 @@ class VerifyReleaseApkTest(unittest.TestCase):
             verify_archive(self.apk({"classes2.dex": b"\x00" + endpoint}))
         self.assertNotIn(endpoint.decode(), str(failed.exception))
 
+    def test_archive_allows_configured_catalog_endpoint_in_dex(self):
+        endpoint = "https://script.google.com/macros/s/" + "x" * 40 + "/exec"
+        dex = b"\x00" + endpoint.encode() + b"\x00"
+        verify_archive(self.apk({"classes2.dex": dex}), catalog_intake_url=endpoint)
+
+    def test_archive_rejects_other_endpoints_and_secrets_alongside_configured_endpoint(self):
+        endpoint = "https://script.google.com/macros/s/" + "x" * 40 + "/exec"
+        approved_dex = b"\x00" + endpoint.encode() + b"\x00"
+        for payload, rule in (
+            (endpoint.encode().replace(b"x" * 40, b"y" * 40), "apps-script-deployment"),
+            (endpoint.encode() + b"?unknown=query", "apps-script-deployment"),
+            (b"-----BEGIN " + b"PRIVATE KEY-----", "private-key"),
+        ):
+            with self.subTest(rule=rule), self.assertRaisesRegex(ValueError, rule):
+                verify_archive(
+                    self.apk({"classes2.dex": approved_dex + payload + b"\x00"}),
+                    catalog_intake_url=endpoint,
+                )
+        with self.assertRaisesRegex(ValueError, "apps-script-deployment"):
+            verify_archive(
+                self.apk({"classes2.dex": approved_dex, "assets/other.txt": endpoint.encode()}),
+                catalog_intake_url=endpoint,
+            )
+
+    def test_archive_requires_the_configured_endpoint_in_dex(self):
+        endpoint = "https://script.google.com/macros/s/" + "x" * 40 + "/exec"
+        with self.assertRaisesRegex(ValueError, "missing the configured catalog intake"):
+            verify_archive(self.apk({}), catalog_intake_url=endpoint)
+        with self.assertRaisesRegex(ValueError, "Invalid catalog intake URL"):
+            verify_archive(self.apk({}), catalog_intake_url="https://elsewhere.example/exec")
+
     def test_archive_rejects_damaged_payload(self):
         path = self.apk({})
         path.write_bytes(path.read_bytes().replace(b"code", b"fail", 1))
