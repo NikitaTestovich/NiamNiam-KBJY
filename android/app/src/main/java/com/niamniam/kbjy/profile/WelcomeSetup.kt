@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.niamniam.kbjy.DEFAULT_WATER_GOAL_ML
@@ -39,11 +40,13 @@ import kotlin.math.round
 
 @Composable
 internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) -> Unit) {
+    val focusManager = LocalFocusManager.current
     var draft by remember(store) { mutableStateOf(store.loadWelcomeDraft()) }
     var error by remember { mutableStateOf(false) }
     val english = draft.language == AppLanguage.ENGLISH
     fun label(ru: String, en: String) = if (english) en else ru
     fun update(next: WelcomeDraft) {
+        if (next.step != draft.step) focusManager.clearFocus()
         draft = next
         store.saveWelcomeDraft(next)
         error = false
