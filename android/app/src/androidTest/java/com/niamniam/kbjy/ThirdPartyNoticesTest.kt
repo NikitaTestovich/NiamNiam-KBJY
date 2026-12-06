@@ -1,7 +1,8 @@
 package com.niamniam.kbjy
 
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -53,8 +54,14 @@ class ThirdPartyNoticesTest {
             compose.onNodeWithText("Settings").performClick()
             compose.onNodeWithText("Sources and licenses").performScrollTo().performClick()
             compose.onNodeWithText("Database Contents License 1.0").performClick()
-            waitForNoticeText("worldwide, royalty-free")
-            waitForNoticeText("2.2 Conditions of Use. You must comply with the ODbL.")
+            waitForNoticeText("Database Contents License (DbCL)")
+            val document = compose.onNode(hasScrollAction())
+            val prose = hasText("worldwide, royalty-free", substring = true)
+            val nextSection = hasText("2.2 Conditions of Use. You must comply with the ODbL.")
+            document.performScrollToNode(prose)
+            compose.onNode(prose).assertIsDisplayed()
+            document.performScrollToNode(nextSection)
+            compose.onNode(nextSection).assertIsDisplayed()
         }
     }
 
