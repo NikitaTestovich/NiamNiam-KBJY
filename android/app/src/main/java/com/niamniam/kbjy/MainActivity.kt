@@ -920,24 +920,23 @@ class MainActivity : ComponentActivity() {
                             }) { Text(if (english) "Add" else "Добавить") }
                         },
                         dismissButton = {
-                          Column(horizontalAlignment = Alignment.End) {
                             if (food.id > 0L && food.id !in sharedFoodIds) {
                                 TextButton(onClick = { proposalFood = food }, enabled = !saving) {
                                     Text(catalogProposalLabel(english))
                                 }
                             }
-                            Row {
-                                if (recipe != null && ingredients.isNotEmpty()) {
-                                    TextButton(onClick = {
-                                        editingRecipe = ExistingRecipe(food, recipe!!.cookedWeight, ingredients.map { it.toIngredient() })
-                                        editingRecipeId = food.id
-                                        selected = null
-                                        screen = "recipe"
-                                    }) { Text(if (english) "Edit recipe" else "Изменить рецепт") }
-                                }
-                                TextButton(enabled = !saving, onClick = { selected = null; scannedCode = null }) { Text(if (english) "Cancel" else "Отмена") }
+                            if (recipe != null && ingredients.isNotEmpty()) {
+                                TextButton(enabled = !saving, onClick = {
+                                    editingRecipe = ExistingRecipe(food, recipe!!.cookedWeight, ingredients.map { it.toIngredient() })
+                                    editingRecipeId = food.id
+                                    selected = null
+                                    screen = "recipe"
+                                }) { Text(if (english) "Edit recipe" else "Изменить рецепт") }
                             }
-                          }
+                            DiaryAction(enabled = !saving, secondary = true,
+                                onClick = { selected = null; scannedCode = null }) {
+                                Text(if (english) "Cancel" else "Отмена")
+                            }
                         },
                     )
                 }

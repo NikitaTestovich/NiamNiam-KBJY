@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.niamniam.kbjy.data.DiaryDao
 import com.niamniam.kbjy.profile.AppLanguage
@@ -138,13 +140,24 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
                 if (period != ReportPeriod.ALL) {
                     Text("${formatDiaryDate(bounds.first, english)} – ${formatDiaryDate(bounds.second, english)}",
                         style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = {
-                            anchorText = (if (period == ReportPeriod.WEEK) anchor.minusWeeks(1) else anchor.minusMonths(1)).toString()
-                        }, enabled = !busy, shape = MaterialTheme.shapes.medium) { Text(if (english) "Previous period" else "Предыдущий период") }
-                        OutlinedButton(onClick = {
-                            anchorText = (if (period == ReportPeriod.WEEK) anchor.plusWeeks(1) else anchor.plusMonths(1)).toString()
-                        }, enabled = !busy, shape = MaterialTheme.shapes.medium) { Text(if (english) "Next period" else "Следующий период") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (offset in listOf(-1L, 1L)) {
+                            val label = if (offset < 0) {
+                                if (english) "Previous period" else "Предыдущий период"
+                            } else if (english) "Next period" else "Следующий период"
+                            OutlinedButton(
+                                onClick = {
+                                    anchorText = (if (period == ReportPeriod.WEEK) anchor.plusWeeks(offset)
+                                        else anchor.plusMonths(offset)).toString()
+                                },
+                                modifier = Modifier.weight(1f),
+                                enabled = !busy,
+                                shape = MaterialTheme.shapes.medium,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            ) {
+                                Text(label, textAlign = TextAlign.Center)
+                            }
+                        }
                     }
                 } else {
                     Text(if (english) "All recorded dates" else "Все даты с записями")
