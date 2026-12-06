@@ -50,6 +50,8 @@ import com.niamniam.kbjy.profile.AppTheme
 import com.niamniam.kbjy.profile.AppLanguage
 import com.niamniam.kbjy.profile.NiamNiamTheme
 import com.niamniam.kbjy.profile.diaryColorScheme
+import com.niamniam.kbjy.profile.ProfileOverview
+import com.niamniam.kbjy.profile.ProfileSection
 import com.niamniam.kbjy.profile.ProfileScreen
 import com.niamniam.kbjy.profile.ProfileStore
 import com.niamniam.kbjy.profile.WelcomeSetup
@@ -401,18 +403,26 @@ class MainActivity : ComponentActivity() {
                                     border = BorderStroke(1.dp, if (theme == option) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
                                     color = if (theme == option) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                                 ) { Row(
-                                    Modifier.heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                                    Modifier.heightIn(min = 76.dp).padding(horizontal = 16.dp, vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     val preview = diaryColorScheme(option)
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         for (color in listOf(preview.background, preview.primary, preview.secondary)) {
-                                            Surface(color = color, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.size(14.dp),
+                                            Surface(color = color, shape = MaterialTheme.shapes.extraSmall, modifier = Modifier.size(20.dp),
                                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {}
                                         }
                                     }
                                     Spacer(Modifier.width(12.dp))
-                                    Text(title, Modifier.weight(1f))
+                                    val detail = when (option) {
+                                        AppTheme.LIGHT -> if (english) "Light background, green accents" else "Светлый фон и зелёные акценты"
+                                        AppTheme.DARK -> if (english) "Dark background, lavender accents" else "Тёмный фон и лавандовые акценты"
+                                        AppTheme.FOREST -> if (english) "Soft greens" else "Мягкие зелёные оттенки"
+                                    }
+                                    Column(Modifier.weight(1f)) {
+                                        Text(title, style = MaterialTheme.typography.titleMedium)
+                                        Text(detail, style = MaterialTheme.typography.bodySmall)
+                                    }
                                     RadioButton(selected = theme == option, onClick = null)
                                 } }
                             }
@@ -443,14 +453,20 @@ class MainActivity : ComponentActivity() {
                         } else if (weightMeasurements == null) {
                             Text(if (english) "Loading weight…" else "Загрузка веса…")
                         } else profileFormState.SaveableStateProvider("profile-form") {
-                            ProfileScreen(
-                            initial = profileState,
-                            currentWeight = profileState?.profile?.let { currentWeight(weightMeasurements.orEmpty(), it.weightKg, LocalDate.parse(date)) },
+                            val savedProfile = checkNotNull(profileState)
+                            var section by rememberSaveable { mutableStateOf<ProfileSection?>(null) }
+                            val weight = currentWeight(weightMeasurements.orEmpty(), savedProfile.profile.weightKg, LocalDate.parse(date))
+                            if (section == null) {
+                                ProfileOverview(savedProfile, weight, onEdit = { section = it },
+                                    onManageWeight = { weightReturnScreen = "profile"; screen = "weight" },
+                                    onBack = { screen = "settings" })
+                            } else key(section) { ProfileScreen(
+                            initial = savedProfile,
+                            currentWeight = weight,
+                            section = section,
                             onManageWeight = { weightReturnScreen = "profile"; screen = "weight" },
                             onBack = {
-                                profileFormState.removeState("profile-form")
-                                theme = profileState?.profile?.theme ?: AppTheme.LIGHT
-                                screen = "settings"
+                                section = null
                             },
                             onSave = { profile, goal ->
                                 val originalWeight = profileState?.profile?.weightKg
@@ -458,16 +474,14 @@ class MainActivity : ComponentActivity() {
                                 profileStore.save(if (measured && originalWeight != null) profile.copy(weightKg = originalWeight) else profile, goal)
                                 profileState = profileStore.load()
                                 theme = profile.theme
-                                profileFormState.removeState("profile-form")
-                                screen = "settings"
+                                section = null
                             },
-                            )
+                            ) }
                         }
                         "new" -> manualFoodState.SaveableStateProvider("manual-food") { Column {
                             BackButton(english, onClick = { screen = closeManualFood() })
-                            TextButton(onClick = { screen = "label" }) { Text(if (english) "Read nutrition label" else "Считать этикетку") }
                             if (scanError) Text(if (english) "Recognition failed. Enter values manually." else "Распознать не удалось. Введите значения вручную.")
-                            ManualFoodScreen(onSave = { input ->
+                            ManualFoodScreen(onReadLabel = { screen = "label" }, onSave = { input ->
                                 if (saving) return@ManualFoodScreen
                                 saving = true
                                 val unit = if (input.unit == ManualFoodUnit.GRAMS) "г" else "мл"
@@ -525,13 +539,16 @@ class MainActivity : ComponentActivity() {
                             })
                             Text(if (english) "Add to diary" else "Добавить в дневник", style = MaterialTheme.typography.headlineSmall)
                             Text(mealName(meal, english) + (entryDate?.let { " · ${formatDiaryDate(LocalDate.parse(it), english)}" } ?: ""), style = MaterialTheme.typography.titleMedium)
-                            OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (english) "Search" else "Поиск") })
+                            DiaryField(query, { query = it }, if (english) "Search" else "Поиск")
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { scannedCode = null; recognizedLabel = null; scanError = false; screen = "new" }, modifier = Modifier.weight(1f)) { Text(if (english) "New food" else "Новый продукт") }
-                                OutlinedButton(onClick = { scanError = false; scannedCode = null; screen = "scan" }, modifier = Modifier.weight(1f)) { Text(if (english) "Scan" else "Сканировать") }
+                                OutlinedButton(onClick = { scannedCode = null; recognizedLabel = null; scanError = false; screen = "new" }, modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) { Text(if (english) "New food" else "Новый продукт") }
+                                OutlinedButton(onClick = { scanError = false; scannedCode = null; screen = "scan" }, modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium,
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) { Text(if (english) "Scan" else "Сканировать") }
                                 OutlinedButton(
                                     onClick = { editingRecipe = null; editingRecipeId = null; screen = "recipe" },
                                     modifier = Modifier.weight(1f),
+                                    shape = MaterialTheme.shapes.medium,
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                                 ) { Text(if (english) "Recipe" else "Рецепт") }
                             }
@@ -562,8 +579,12 @@ class MainActivity : ComponentActivity() {
                             }
                             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (query.isBlank()) item {
-                                    FilterChip(selected = browseDishes, onClick = { browseDishes = !browseDishes },
-                                        label = { Text(if (english) "Prepared dishes" else "Готовые блюда") })
+                                    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        DiaryChoice(if (english) "Products" else "Продукты", !browseDishes,
+                                            modifier = Modifier.weight(1f)) { browseDishes = false }
+                                        DiaryChoice(if (english) "Prepared dishes" else "Готовые блюда", browseDishes,
+                                            modifier = Modifier.weight(1f)) { browseDishes = true }
+                                    }
                                 }
                                 if (query.isNotBlank() && savedMatches.isEmpty() && packagedMatches.isEmpty() &&
                                     available.isEmpty() && regionalMatches.values.all { it.isEmpty() }) item {
@@ -610,30 +631,26 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         else -> {
-                          Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                          Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                          Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             val dateLocale = if (english) java.util.Locale.ENGLISH else java.util.Locale.forLanguageTag("ru")
                             val displayDate = LocalDate.parse(date).format(java.time.format.DateTimeFormatter.ofPattern(if (english) "EEEE, MMMM d" else "EEEE, d MMMM", dateLocale))
                             Text(if (english) "Today" else "Сегодня", style = MaterialTheme.typography.headlineLarge)
                             Text(displayDate.replaceFirstChar { it.titlecase(dateLocale) }, style = MaterialTheme.typography.bodyMedium)
                             val goal = goalForDate(profileState?.goals.orEmpty(), LocalDate.parse(date))
-                            Button(onClick = {
-                                entryDate = null
-                                choosingMeal = true
-                                screen = "choose-meal"
-                            }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                                Text(if (english) "Add entry" else "Добавить запись")
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilledTonalButton(onClick = { waterDate = date }, modifier = Modifier.weight(1f).testTag("quick-add-water")) {
-                                    Text(if (english) "Add water" else "Добавить воду")
-                                }
-                                OutlinedButton(onClick = { screen = "my-foods" }, modifier = Modifier.weight(1f)) {
-                                    Text(if (english) "My foods" else "Мои блюда")
-                                }
-                            }
                             TodaySummary(DiaryItem(entries.sumOf { it.calories }, entries.sumOf { it.protein },
                                 entries.sumOf { it.fat }, entries.sumOf { it.carbohydrate }, entries.sumOf { it.drinkMl }), goal, english)
                             FluidRiver(entries.sumOf { it.drinkMl }, goal?.waterMl, english, compact = true)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilledTonalButton(onClick = { waterDate = date }, modifier = Modifier.weight(1f).testTag("quick-add-water"), shape = MaterialTheme.shapes.medium) {
+                                    Text(if (english) "Add water" else "Добавить воду")
+                                }
+                                OutlinedButton(onClick = { screen = "my-foods" }, modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium) {
+                                    Text(if (english) "My foods" else "Мои блюда")
+                                }
+                            }
                             val (waterEntries, mealEntriesForDay) = entries.partition(DiaryEntry::isWaterEntry)
                             if (waterEntries.isNotEmpty()) WaterSection(
                                 waterEntries,
@@ -696,25 +713,32 @@ class MainActivity : ComponentActivity() {
                                 DiaryEntryEditor(entry, english, onDismiss = { todayEditingId = null }, onUpdate = dao::update)
                             }
                             entries.firstOrNull { it.id == todayDeleteId }?.let { entry ->
-                                AlertDialog(
+                                DiarySheet(
                                     onDismissRequest = { todayDeleteId = null },
                                     title = { Text(if (english) "Delete entry?" else "Удалить запись?") },
                                     text = { Text(StarterCatalog.displayName(entry.name, english)) },
-                                    dismissButton = { TextButton(onClick = { todayDeleteId = null }) { Text(if (english) "Cancel" else "Отмена") } },
+                                    dismissButton = { DiaryAction(secondary = true, onClick = { todayDeleteId = null }) { Text(if (english) "Cancel" else "Отмена") } },
                                     confirmButton = {
-                                        Button(onClick = {
+                                        DiaryAction(destructive = true, onClick = {
                                             todayDeleteId = null
                                             scope.launch {
                                                 try { dao.delete(entry.id) }
                                                 catch (exception: CancellationException) { throw exception }
                                                 catch (_: Exception) { saveError = true }
                                             }
-                                        }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error,
-                                            contentColor = MaterialTheme.colorScheme.onError)) {
+                                        }) {
                                             Text(if (english) "Delete entry" else "Удалить запись")
                                         }
                                     },
                                 )
+                            }
+                          }
+                            DiaryAction(onClick = {
+                                entryDate = null
+                                choosingMeal = true
+                                screen = "choose-meal"
+                            }) {
+                                Text(if (english) "Add entry" else "Добавить запись")
                             }
                           }
                         }
@@ -722,14 +746,14 @@ class MainActivity : ComponentActivity() {
                   }
                 }
                 if (screen == "new" && confirmManualExit) {
-                    AlertDialog(
+                    DiarySheet(
                         onDismissRequest = { confirmManualExit = false },
                         title = { Text(if (english) "Discard your changes?" else "Выйти без сохранения?") },
                         text = { Text(if (english) "The values you entered will be lost." else "Введённые значения будут потеряны.") },
-                        dismissButton = { TextButton(onClick = { confirmManualExit = false }) {
+                        dismissButton = { DiaryAction(secondary = true, onClick = { confirmManualExit = false }) {
                             Text(if (english) "Keep editing" else "Продолжить ввод")
                         } },
-                        confirmButton = { TextButton(onClick = {
+                        confirmButton = { DiaryAction(destructive = true, onClick = {
                             confirmManualExit = false
                             manualFoodChanged = false
                             screen = closeManualFood()
@@ -750,26 +774,29 @@ class MainActivity : ComponentActivity() {
                     var waterError by remember { mutableStateOf(false) }
                     val water = waterAmount.trim().replace(',', '.').toDoubleOrNull()
                         ?.takeIf { it.isFinite() && it > 0 }
-                    AlertDialog(
+                    DiarySheet(
+                        busy = savingWater,
                         onDismissRequest = { if (!savingWater) waterDate = null },
                         title = { Text(if (english) "Add water" else "Добавить воду") },
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(waterAmount, { waterAmount = it }, enabled = !savingWater,
-                                    label = { Text(if (english) "Amount, ml" else "Объём, мл") }, singleLine = true,
+                                DiaryField(waterAmount, { waterAmount = it }, enabled = !savingWater,
+                                    label = if (english) "Amount, ml" else "Объём, мл",
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     for (preset in listOf(150, 250, 500)) {
-                                        FilterChip(selected = water == preset.toDouble(), onClick = { waterAmount = preset.toString() },
-                                            enabled = !savingWater, label = { Text("$preset ${displayUnit("ml", english)}") })
+                                        DiaryChoice("$preset ${displayUnit("ml", english)}", selected = water == preset.toDouble(),
+                                            enabled = !savingWater, modifier = Modifier.weight(1f)) { waterAmount = preset.toString() }
                                     }
                                 }
+                                Text(if (english) "Water will be logged for this day." else "Запись появится в дневнике за этот день.",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 if (waterError) Text(if (english) "Could not save the water entry. Try again." else "Не удалось записать воду. Попробуйте ещё раз.",
                                     color = MaterialTheme.colorScheme.error)
                             }
                         },
                         confirmButton = {
-                            TextButton(enabled = water != null && !savingWater, onClick = {
+                            DiaryAction(enabled = water != null && !savingWater, onClick = {
                                 val volume = checkNotNull(water)
                                 savingWater = true
                                 waterError = false
@@ -785,7 +812,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }) { Text(if (english) "Log water" else "Записать воду") }
                         },
-                        dismissButton = { TextButton(enabled = !savingWater, onClick = { waterDate = null }) { Text(if (english) "Cancel" else "Отмена") } },
+                        dismissButton = { DiaryAction(secondary = true, enabled = !savingWater, onClick = { waterDate = null }) { Text(if (english) "Cancel" else "Отмена") } },
                     )
                 }
                 foodPendingDelete?.let { food ->
@@ -824,14 +851,15 @@ class MainActivity : ComponentActivity() {
                         else drinkVolume.replace(',', '.').toDoubleOrNull()
                     val recipe by database.recipeDao().observeRecipe(food.id).collectAsState(initial = null)
                     val ingredients by database.recipeDao().observeIngredients(food.id).collectAsState(initial = emptyList())
-                    if (proposalFood == null) AlertDialog(
+                    if (proposalFood == null) DiarySheet(
+                        busy = saving,
                         onDismissRequest = { selected = null; scannedCode = null },
                         title = { Text(StarterCatalog.displayName(food.name, english)) },
                         text = {
-                            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                OutlinedTextField(portions, { portions = it }, label = { Text(if (english) "Number of portions" else "Количество порций") },
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                DiaryField(portions, { portions = it }, label = if (english) "Number of portions" else "Количество порций",
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                                OutlinedTextField(amount, { amount = it }, label = { Text((if (english) "Size of one portion" else "Размер одной порции") + ", " + displayUnit(food.unit, english)) },
+                                DiaryField(amount, { amount = it }, label = (if (english) "Size of one portion" else "Размер одной порции") + ", " + displayUnit(food.unit, english),
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                                 if (value != null && value.isFinite() && value > 0) {
                                     val total = formatDecimal(value, english)
@@ -852,13 +880,13 @@ class MainActivity : ComponentActivity() {
                                     Text(if (english) "Count as a drink" else "Учесть как напиток")
                                 }
                                 if (countAsDrink && food.unit != "мл" && food.unit != "ml") {
-                                    OutlinedTextField(drinkVolume, { drinkVolume = it },
-                                        label = { Text(if (english) "Total volume, ml" else "Общий объём, мл") })
+                                    DiaryField(drinkVolume, { drinkVolume = it },
+                                        label = if (english) "Total volume, ml" else "Общий объём, мл")
                                 }
                             }
                         },
                         confirmButton = {
-                            TextButton(enabled = !saving && unitWeight != null && unitWeight.isFinite() && unitWeight > 0 &&
+                            DiaryAction(enabled = !saving && unitWeight != null && unitWeight.isFinite() && unitWeight > 0 &&
                                 count != null && count.isFinite() && count > 0 && value != null && value.isFinite() && value > 0 &&
                                 volume != null && volume.isFinite() && (if (countAsDrink) volume > 0 else volume == 0.0), onClick = {
                                 saving = true
@@ -907,7 +935,7 @@ class MainActivity : ComponentActivity() {
                                         screen = "recipe"
                                     }) { Text(if (english) "Edit recipe" else "Изменить рецепт") }
                                 }
-                                TextButton(onClick = { selected = null; scannedCode = null }) { Text(if (english) "Cancel" else "Отмена") }
+                                TextButton(enabled = !saving, onClick = { selected = null; scannedCode = null }) { Text(if (english) "Cancel" else "Отмена") }
                             }
                           }
                         },

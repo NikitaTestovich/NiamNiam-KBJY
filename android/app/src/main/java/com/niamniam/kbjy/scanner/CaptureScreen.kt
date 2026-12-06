@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
+import com.niamniam.kbjy.DiaryAction
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import java.io.File
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,37 +74,43 @@ fun CaptureScreen(
         }
     }
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        modifier = modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(
-            if (forBarcode) {
-                if (english) "Scan a barcode or QR code" else "Сканировать штрихкод или QR-код"
-            } else if (english) "Read nutrition label" else "Считать этикетку",
-            style = MaterialTheme.typography.headlineSmall,
-        )
-        Text(
-            if (forBarcode) {
-                if (english) "Keep the whole code in the frame and move closer if needed."
-                else "Поместите код целиком в кадр. Поднесите упаковку ближе, если код мелкий."
-            } else {
-                if (english) "Include the table headings, numbers and units. Review the results before saving."
-                else "Захватите заголовок таблицы, значения и единицы. Проверьте результат перед сохранением."
-            },
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        failure?.let {
-            val message = when (it) {
-                CaptureFailure.NO_PHOTO -> if (english) "No photo was captured. Try again or enter the details manually."
-                    else "Снимок не получен. Повторите попытку или введите данные вручную."
-                CaptureFailure.NO_CAMERA_APP -> if (english) "No camera app is available. Enter the details manually."
-                    else "Приложение камеры недоступно. Введите данные вручную."
-                CaptureFailure.ACCESS_DENIED -> if (english) "Could not access the camera. Enter the details manually."
-                    else "Не удалось получить доступ к камере. Введите данные вручную."
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                if (forBarcode) {
+                    if (english) "Scan a barcode or QR code" else "Сканировать штрихкод или QR-код"
+                } else if (english) "Read nutrition label" else "Считать этикетку",
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Text(
+                if (forBarcode) {
+                    if (english) "Keep the whole code in the frame and move closer if needed."
+                    else "Поместите код целиком в кадр. Поднесите упаковку ближе, если код мелкий."
+                } else {
+                    if (english) "Include the table headings, numbers and units. Review the results before saving."
+                    else "Захватите заголовок таблицы, значения и единицы. Проверьте результат перед сохранением."
+                },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            failure?.let {
+                val message = when (it) {
+                    CaptureFailure.NO_PHOTO -> if (english) "No photo was captured. Try again or enter the details manually."
+                        else "Снимок не получен. Повторите попытку или введите данные вручную."
+                    CaptureFailure.NO_CAMERA_APP -> if (english) "No camera app is available. Enter the details manually."
+                        else "Приложение камеры недоступно. Введите данные вручную."
+                    CaptureFailure.ACCESS_DENIED -> if (english) "Could not access the camera. Enter the details manually."
+                        else "Не удалось получить доступ к камере. Введите данные вручную."
+                }
+                Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-            Text(message, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            DiaryAction(onClick = onManualEntry, secondary = true) {
+                Text(if (english) "Enter manually" else "Ввести вручную")
+            }
         }
-        Button(onClick = {
+        DiaryAction(onClick = {
             failure = null
             try {
                 photo.parentFile?.mkdirs()
@@ -116,9 +122,6 @@ fun CaptureScreen(
             }
         }) {
             Text(if (english) "Open camera" else "Открыть камеру")
-        }
-        Button(onClick = onManualEntry) {
-            Text(if (english) "Enter manually" else "Ввести вручную")
         }
     }
 }

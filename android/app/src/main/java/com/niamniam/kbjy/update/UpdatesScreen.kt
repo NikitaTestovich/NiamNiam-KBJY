@@ -1,6 +1,7 @@
 package com.niamniam.kbjy.update
 
 import com.niamniam.kbjy.BackButton
+import com.niamniam.kbjy.DiaryAction
 import com.niamniam.kbjy.data.DiaryDatabase
 
 import android.content.Intent
@@ -42,56 +43,65 @@ fun UpdatesScreen(english: Boolean, onBack: () -> Unit,
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BackButton(english, enabled = !busy, onClick = onBack)
         Text(label("Обновления", "Updates"), style = MaterialTheme.typography.headlineMedium)
-        Text(label("Приложение", "App"), style = MaterialTheme.typography.titleLarge)
-        Text(label("Установлена версия ", "Installed version ") + packageInfo.versionName)
-        Text(label("Проверка и загрузка требуют интернета. Дневник работает без сети.", "Checking and downloading require internet. The diary works offline."))
-        Button(enabled = !busy, onClick = {
-            scope.launch {
-                busy = true
-                error = null
-                try {
-                    result = check?.invoke(currentCode)
-                        ?: if (hasNetwork()) GitHubReleaseChecker().check(currentCode) else ReleaseCheckResult.Offline
-                }
-                catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { result = ReleaseCheckResult.Failed }
-                finally { busy = false }
-            }
-        }) { Text(label("Проверить обновления", "Check for updates")) }
-        if (busy) Text(label("Выполняется обновление приложения…", "Working on the app update…"),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        val announce = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-        when (val state = result) {
-            ReleaseCheckResult.NoRelease -> Text(label("Опубликованный релиз пока недоступен.", "A published release is not available yet."), announce)
-            ReleaseCheckResult.NoCompatibleUpdate -> Text(label("Подходящих обновлений нет.", "No compatible updates available."), announce)
-            ReleaseCheckResult.Offline -> Text(offlineMessage, announce, color = MaterialTheme.colorScheme.error)
-            ReleaseCheckResult.Failed -> Text(label("Не удалось связаться с GitHub. Проверьте интернет и повторите попытку.", "Couldn't reach GitHub. Check your connection and try again."), announce, color = MaterialTheme.colorScheme.error)
-            is ReleaseCheckResult.Available -> {
-                Text(label("Доступна версия ", "Available version ") + state.versionName, announce)
-                if (state.releaseNotes.isNotBlank()) Text(state.releaseNotes)
-                Button(enabled = !busy, onClick = {
+        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(label("Приложение", "App"), style = MaterialTheme.typography.titleLarge)
+                Text(label("Установлена версия ", "Installed version ") + packageInfo.versionName)
+                Text(label("Проверка и загрузка требуют интернета. Дневник работает без сети.", "Checking and downloading require internet. The diary works offline."))
+                DiaryAction(enabled = !busy, onClick = {
                     scope.launch {
                         busy = true
                         error = null
                         try {
-                            if (!hasNetwork()) {
-                                error = offlineMessage
-                            } else if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
-                                error = label("В настройках Android разрешите установку приложений из этого источника. Затем снова нажмите «Скачать и установить».", "In Android settings, allow installs from this source. Then tap Download and install again.")
-                                context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
-                            } else context.startActivity(UpdateInstaller(context.applicationContext).prepare(state.asset))
-                        } catch (cancelled: CancellationException) { throw cancelled }
-                        catch (_: Exception) { error = if (!hasNetwork()) offlineMessage else label("Не удалось загрузить или проверить APK. Повторите попытку.", "Couldn't download or verify the APK. Try again.") }
+                            result = check?.invoke(currentCode)
+                                ?: if (hasNetwork()) GitHubReleaseChecker().check(currentCode) else ReleaseCheckResult.Offline
+                        }
+                        catch (cancelled: CancellationException) { throw cancelled }
+                        catch (_: Exception) { result = ReleaseCheckResult.Failed }
                         finally { busy = false }
                     }
-                }) { Text(label("Скачать и установить", "Download and install")) }
+                }) { Text(label("Проверить обновления", "Check for updates")) }
+                if (busy) Text(label("Выполняется обновление приложения…", "Working on the app update…"),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                val announce = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                when (val state = result) {
+                    ReleaseCheckResult.NoRelease -> Text(label("Опубликованный релиз пока недоступен.", "A published release is not available yet."), announce)
+                    ReleaseCheckResult.NoCompatibleUpdate -> Text(label("Подходящих обновлений нет.", "No compatible updates available."), announce)
+                    ReleaseCheckResult.Offline -> Text(offlineMessage, announce, color = MaterialTheme.colorScheme.error)
+                    ReleaseCheckResult.Failed -> Text(label("Не удалось связаться с GitHub. Проверьте интернет и повторите попытку.", "Couldn't reach GitHub. Check your connection and try again."), announce, color = MaterialTheme.colorScheme.error)
+                    is ReleaseCheckResult.Available -> {
+                        Text(label("Доступна версия ", "Available version ") + state.versionName, announce)
+                        if (state.releaseNotes.isNotBlank()) Text(state.releaseNotes)
+                        DiaryAction(enabled = !busy, onClick = {
+                            scope.launch {
+                                busy = true
+                                error = null
+                                try {
+                                    if (!hasNetwork()) {
+                                        error = offlineMessage
+                                    } else if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
+                                        error = label("В настройках Android разрешите установку приложений из этого источника. Затем снова нажмите «Скачать и установить».", "In Android settings, allow installs from this source. Then tap Download and install again.")
+                                        context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
+                                    } else context.startActivity(UpdateInstaller(context.applicationContext).prepare(state.asset))
+                                } catch (cancelled: CancellationException) { throw cancelled }
+                                catch (_: Exception) { error = if (!hasNetwork()) offlineMessage else label("Не удалось загрузить или проверить APK. Повторите попытку.", "Couldn't download or verify the APK. Try again.") }
+                                finally { busy = false }
+                            }
+                        }) { Text(label("Скачать и установить", "Download and install")) }
+                    }
+                    null -> Unit
+                }
+                error?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = MaterialTheme.colorScheme.error) }
             }
-            null -> Unit
         }
-        error?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            color = MaterialTheme.colorScheme.error) }
-        HorizontalDivider()
         val catalog = remember(context) { CatalogUpdates(DiaryDatabase.get(context)) }
-        CatalogUpdateSection(english, catalog::check, catalog::download, ::hasNetwork)
+        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CatalogUpdateSection(english, catalog::check, catalog::download, ::hasNetwork)
+            }
+        }
     }
 }

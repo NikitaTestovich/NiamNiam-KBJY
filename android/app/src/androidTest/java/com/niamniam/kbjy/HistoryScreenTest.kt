@@ -8,6 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -198,7 +200,7 @@ class HistoryScreenTest {
         compose.onNodeWithContentDescription("Удалить").performScrollTo().performClick()
         compose.onNodeWithText("Удалить запись?").assertExists()
         assertEquals(null, deleted.get())
-        compose.onNodeWithText("Удалить").performClick()
+        compose.onNode(hasText("Удалить") and hasAnyAncestor(hasTestTag("diary-sheet"))).performClick()
         compose.waitUntil(10_000) { deleted.get() == entry.id }
     }
 }

@@ -61,7 +61,7 @@ class ManualFoodNavigationTest {
                 compose.onNodeWithText("Новый продукт").performClick()
                 compose.onNodeWithText("Название").performTextInput("Рыба тест")
                 compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("250")
-                compose.onNodeWithText("Считать этикетку").performClick()
+                compose.onNodeWithText("Считать этикетку").performScrollTo().performClick()
                 compose.onNodeWithText("Открыть камеру").performClick()
                 compose.onNodeWithText("Приложение камеры недоступно. Введите данные вручную.").assertExists()
                 compose.onNodeWithText("Ввести вручную").performClick()
@@ -81,7 +81,7 @@ class ManualFoodNavigationTest {
                 compose.onNodeWithText("Жиры, г").performScrollTo().performTextInput("5")
                 compose.onNodeWithText("Углеводы, г").performScrollTo().performTextInput("20")
                 compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("100")
-                compose.onNodeWithText("Сохранить").performScrollTo().performClick()
+                compose.onNodeWithText("Сохранить").performClick()
                 compose.waitUntil(10_000) {
                     compose.onAllNodes(hasContentDescription("Добавить на обед")).fetchSemanticsNodes().isNotEmpty()
                 }

@@ -86,12 +86,13 @@ class SettingsPreferencesTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithText("Настройки").performClick()
             compose.onNodeWithText("Профиль").performClick()
+            compose.onNodeWithText("Изменить параметры").performScrollTo().performClick()
             compose.waitUntil(5_000) {
                 compose.onAllNodes(hasText("English")).fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText("English").performClick().assertIsSelected()
-            compose.onNodeWithText("Save").performScrollTo().performClick()
-            compose.onNodeWithTag("navigation-settings").assertIsSelected()
+            compose.onNodeWithText("Save").performClick()
+            compose.onNodeWithText("Edit details").assertExists()
         }
         assertEquals(profile.copy(language = AppLanguage.ENGLISH), store.load()?.profile)
         assertEquals(emptyList<DatedGoal>(), store.load()?.goals)
@@ -99,13 +100,14 @@ class SettingsPreferencesTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithText("Settings").performClick()
             compose.onNodeWithText("Profile").performClick()
+            compose.onNodeWithText("Edit details").performScrollTo().performClick()
             compose.waitUntil(5_000) {
                 compose.onAllNodes(hasText("Русский")).fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText("English").assertIsSelected()
             compose.onNodeWithText("Русский").performClick().assertIsSelected()
-            compose.onNodeWithText("Сохранить").performScrollTo().performClick()
-            compose.onNodeWithTag("navigation-settings").assertIsSelected()
+            compose.onNodeWithText("Сохранить").performClick()
+            compose.onNodeWithText("Изменить параметры").assertExists()
         }
         assertEquals(profile, store.load()?.profile)
     }
@@ -118,9 +120,10 @@ class SettingsPreferencesTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithTag("navigation-settings").performClick()
             compose.onNodeWithText("Профиль").performClick()
+            compose.onNodeWithText("Изменить параметры").performScrollTo().performClick()
             compose.onNodeWithText("English").performScrollTo().performClick()
-            compose.onNodeWithText("Save").performScrollTo().performClick()
-            compose.onNodeWithTag("navigation-settings").assertIsSelected()
+            compose.onNodeWithText("Save").performClick()
+            compose.onNodeWithText("Edit details").assertExists()
         }
         assertEquals(AppLanguage.ENGLISH, store.load()?.profile?.language)
         assertEquals(listOf(DatedGoal(date, goal)), store.load()?.goals)

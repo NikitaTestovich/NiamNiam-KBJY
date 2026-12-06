@@ -1,5 +1,7 @@
 package com.niamniam.kbjy.diary
 
+import com.niamniam.kbjy.DiarySheet
+import com.niamniam.kbjy.DiaryAction
 import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,9 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -109,7 +109,7 @@ fun HistoryScreen(
         val grams = if (english) "g" else "г"
         val plannedWater = goal?.waterMl?.takeIf { it.isFinite() && it > 0.0 }
         LazyColumn(
-            Modifier.testTag("history-list"),
+            Modifier.weight(1f).testTag("history-list"),
             state = listState,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -143,9 +143,6 @@ fun HistoryScreen(
                 HistoryMetric(if (english) "Fluid" else "Жидкость", dayEntries.sumOf { it.drinkMl },
                     plannedWater ?: DEFAULT_WATER_GOAL_ML, if (english) "ml" else "мл", english, usingDefault = plannedWater == null)
             }
-            item {
-                Button(onClick = { onAdd(date) }, modifier = Modifier.fillMaxWidth()) { Text(if (english) "Add entry" else "Добавить запись") }
-            }
             if (dayEntries.isEmpty()) {
                 item { Text(if (english) "No entries for this day" else "За этот день нет записей") }
             } else {
@@ -163,12 +160,16 @@ fun HistoryScreen(
                 }
             }
         }
+        DiaryAction(onClick = { onAdd(date) }) {
+            Text(if (english) "Add entry" else "Добавить запись")
+        }
     }
     dayEntries.find { it.id == editingId }?.let { entry ->
         DiaryEntryEditor(entry, english, onDismiss = { editingId = null }, onUpdate = onUpdate)
     }
     pendingDelete?.let { id ->
-        AlertDialog(
+        DiarySheet(
+            busy = busy,
             onDismissRequest = { if (!busy) { pendingDelete = null; error = false } },
             title = { Text(if (english) "Delete entry?" else "Удалить запись?") },
             text = {
@@ -180,7 +181,7 @@ fun HistoryScreen(
                 }
             },
             confirmButton = {
-                Button(enabled = !busy, onClick = {
+                DiaryAction(destructive = true, enabled = !busy, onClick = {
                     busy = true
                     error = false
                     scope.launch {
@@ -200,7 +201,7 @@ fun HistoryScreen(
                 }
             },
             dismissButton = {
-                TextButton(enabled = !busy, onClick = { pendingDelete = null; error = false }) {
+                DiaryAction(secondary = true, enabled = !busy, onClick = { pendingDelete = null; error = false }) {
                     Text(if (english) "Cancel" else "Отмена")
                 }
             },
@@ -254,7 +255,7 @@ private fun HistoryEntryCard(
                 if (entry.drinkMl > 0) {
                     Text(if (english) "Fluid: ${number(entry.drinkMl)} ml" else "Жидкость: ${number(entry.drinkMl)} мл")
                 }
-                DiaryEntryActions(english, onEdit, onDelete, Modifier.align(Alignment.End))
+                DiaryEntryActions(english, onEdit, onDelete, Modifier.fillMaxWidth(), showLabels = true)
             }
         }
     }

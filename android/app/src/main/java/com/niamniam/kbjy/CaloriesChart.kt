@@ -2,9 +2,9 @@ package com.niamniam.kbjy
 
 import android.app.DatePickerDialog
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -204,7 +204,7 @@ private fun CaloriesPeriodDialog(
             show()
         }
     }
-    AlertDialog(
+    DiarySheet(
         onDismissRequest = onClose,
         title = { Text(if (english) "Calorie chart period" else "Период графика") },
         text = {
@@ -228,10 +228,10 @@ private fun CaloriesPeriodDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onApply(period) }, enabled = period.isValid(today)) {
+            DiaryAction(onClick = { onApply(period) }, enabled = period.isValid(today)) {
                 Text(if (english) "Apply" else "Применить")
             }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text(if (english) "Cancel" else "Отмена") } },
+        dismissButton = { DiaryAction(secondary = true, onClick = onClose) { Text(if (english) "Cancel" else "Отмена") } },
     )
 }

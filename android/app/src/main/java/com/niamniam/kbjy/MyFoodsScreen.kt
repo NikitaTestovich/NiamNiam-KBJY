@@ -1,6 +1,7 @@
 package com.niamniam.kbjy
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,17 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Surface
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,21 +74,24 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
             )
         } else {
             Text(if (english) "My foods" else "Мои блюда", style = MaterialTheme.typography.headlineLarge)
+            if (foods.isEmpty()) {
+                Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Text(if (english) "Save a food from its label or create a recipe from ingredients."
+                        else "Добавьте продукт с этикетки или соберите рецепт из ингредиентов.",
+                        modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onNewFood, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = onNewFood, modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium) {
                     Text(if (english) "New food" else "Новый продукт")
                 }
-                OutlinedButton(onClick = onNewRecipe, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = onNewRecipe, modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium) {
                     Text(if (english) "New recipe" else "Новый рецепт")
                 }
             }
-            if (foods.isEmpty()) {
-                Text(if (english) "Save a food from its label or create a recipe from ingredients."
-                    else "Добавьте продукт с этикетки или соберите рецепт из ингредиентов.",
-                    style = MaterialTheme.typography.bodyLarge)
-            } else {
-                OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text(if (english) "Search" else "Поиск") })
+            if (foods.isNotEmpty()) {
+                DiaryField(query, { query = it }, if (english) "Search" else "Поиск")
                 if (recipeIds != null) {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MyFoodsFilter.entries.forEach { option ->
@@ -138,32 +139,34 @@ private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, 
         .apply { maximumFractionDigits = 2 }
     val unit = displayUnit(food.unit, english)
     val grams = if (english) "g" else "г"
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(StarterCatalog.displayName(food.name, english), Modifier.weight(1f),
-                    style = MaterialTheme.typography.headlineLarge)
-                onDelete?.let { DeleteSavedFoodButton(english, it) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { Text(StarterCatalog.displayName(food.name, english), style = MaterialTheme.typography.headlineLarge) }
+            item {
+                Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (english) "Nutrition per 100 $unit" else "Пищевая ценность на 100 $unit")
+                        val calories = formatter.format(food.caloriesPer100)
+                        Text(if (english) "$calories kcal" else "$calories ккал", style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.primary)
+                        listOf(
+                            (if (english) "Protein" else "Белки") to food.proteinPer100,
+                            (if (english) "Fat" else "Жиры") to food.fatPer100,
+                            (if (english) "Carbohydrates" else "Углеводы") to food.carbohydratePer100,
+                        ).forEach { (label, value) ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(label, Modifier.weight(1f))
+                                Text("${formatter.format(value)} $grams", Modifier.weight(1f), textAlign = TextAlign.End)
+                            }
+                        }
+                    }
+                }
             }
+            item { DiaryAction(onClick = onSuggest, secondary = true) { Text(catalogProposalLabel(english)) } }
+            onDelete?.let { delete -> item { DeleteSavedFoodButton(english, delete) } }
         }
-        item { Text(if (english) "Nutrition per 100 $unit" else "Пищевая ценность на 100 $unit") }
-        item {
-            val calories = formatter.format(food.caloriesPer100)
-            Text(if (english) "Calories: $calories kcal" else "Калории: $calories ккал")
-        }
-        item { Text("${if (english) "Protein" else "Белки"}: ${formatter.format(food.proteinPer100)} $grams") }
-        item { Text("${if (english) "Fat" else "Жиры"}: ${formatter.format(food.fatPer100)} $grams") }
-        item { Text("${if (english) "Carbohydrates" else "Углеводы"}: ${formatter.format(food.carbohydratePer100)} $grams") }
-        if (editLabel != null) item {
-            Button(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
-                Text(editLabel)
-            }
-        }
-        item {
-            OutlinedButton(onClick = onSuggest, modifier = Modifier.fillMaxWidth()) {
-                Text(catalogProposalLabel(english))
-            }
-        }
+        if (editLabel != null) DiaryAction(onClick = onEdit) { Text(editLabel) }
     }
 }
 
@@ -187,7 +190,8 @@ internal fun DeleteSavedFoodDialog(
     val scope = rememberCoroutineScope()
     var busy by remember(food.id) { mutableStateOf(false) }
     var error by remember(food.id) { mutableStateOf(false) }
-    AlertDialog(
+    DiarySheet(
+        busy = busy,
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(if (english) "Delete saved card?" else "Удалить карточку?") },
         text = {
@@ -200,7 +204,7 @@ internal fun DeleteSavedFoodDialog(
             }
         },
         confirmButton = {
-            Button(enabled = !busy, onClick = {
+            DiaryAction(destructive = true, enabled = !busy, onClick = {
                 busy = true
                 error = false
                 scope.launch {
@@ -217,6 +221,6 @@ internal fun DeleteSavedFoodDialog(
                 }
             }) { Text(if (english) "Delete" else "Удалить") }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(if (english) "Cancel" else "Отмена") } },
+        dismissButton = { DiaryAction(secondary = true, enabled = !busy, onClick = onDismiss) { Text(if (english) "Cancel" else "Отмена") } },
     )
 }

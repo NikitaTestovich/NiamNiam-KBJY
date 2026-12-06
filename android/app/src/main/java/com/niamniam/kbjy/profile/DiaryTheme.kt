@@ -1,6 +1,11 @@
 package com.niamniam.kbjy.profile
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -40,7 +45,23 @@ internal fun diaryColorScheme(theme: AppTheme) = when (theme) {
     )
 }
 
+private val diaryShapes = Shapes(
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(24.dp),
+)
+
+private val diaryTypography = Typography().let {
+    it.copy(
+        headlineLarge = it.headlineLarge.copy(fontWeight = FontWeight.SemiBold),
+        headlineMedium = it.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
+        headlineSmall = it.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+        titleMedium = it.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+    )
+}
+
 @Composable
 fun NiamNiamTheme(theme: AppTheme, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = diaryColorScheme(theme), content = content)
+    MaterialTheme(colorScheme = diaryColorScheme(theme), typography = diaryTypography, shapes = diaryShapes, content = content)
 }

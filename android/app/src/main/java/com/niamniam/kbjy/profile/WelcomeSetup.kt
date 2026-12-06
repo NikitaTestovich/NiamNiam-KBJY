@@ -9,14 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -24,7 +22,6 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +34,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.niamniam.kbjy.DiaryAction
+import com.niamniam.kbjy.DiaryChoice
+import com.niamniam.kbjy.DiaryField
 import com.niamniam.kbjy.DEFAULT_WATER_GOAL_ML
 import com.niamniam.kbjy.formatDecimal
 import kotlin.math.round
@@ -96,10 +96,10 @@ internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) ->
                     1 -> {
                         Text(label("Язык приложения", "App language"))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ProfileChoice("Русский", draft.language == AppLanguage.RUSSIAN) {
+                            DiaryChoice("Русский", draft.language == AppLanguage.RUSSIAN, modifier = Modifier.weight(1f)) {
                                 update(draft.copy(language = AppLanguage.RUSSIAN))
                             }
-                            ProfileChoice("English", draft.language == AppLanguage.ENGLISH) {
+                            DiaryChoice("English", draft.language == AppLanguage.ENGLISH, modifier = Modifier.weight(1f)) {
                                 update(draft.copy(language = AppLanguage.ENGLISH))
                             }
                         }
@@ -110,15 +110,17 @@ internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) ->
                         )
                         Text(label("Пол для расчёта", "Sex for calculation"))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ProfileChoice(label("Женский", "Female"), draft.sex == Sex.FEMALE) {
+                            DiaryChoice(label("Женский", "Female"), draft.sex == Sex.FEMALE, modifier = Modifier.weight(1f)) {
                                 update(draft.copy(sex = Sex.FEMALE))
                             }
-                            ProfileChoice(label("Мужской", "Male"), draft.sex == Sex.MALE) {
+                            DiaryChoice(label("Мужской", "Male"), draft.sex == Sex.MALE, modifier = Modifier.weight(1f)) {
                                 update(draft.copy(sex = Sex.MALE))
                             }
                         }
                     }
                     2 -> {
+                        Text(label("Эти данные нужны для расчёта дневной цели.", "These details help calculate your daily goal."),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                         WelcomeField(label("Возраст", "Age"), draft.age, KeyboardType.Number, positiveError) { update(draft.copy(age = it)) }
                         WelcomeField(label("Рост, см", "Height, cm"), draft.height, errorMessage = positiveError) { update(draft.copy(height = it)) }
                         WelcomeField(label("Вес, кг", "Weight, kg"), draft.weight, errorMessage = positiveError) { update(draft.copy(weight = it)) }
@@ -142,9 +144,10 @@ internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) ->
                     else -> {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (mode in MacroMode.entries) {
-                                ProfileChoice(
+                                DiaryChoice(
                                     if (mode == MacroMode.GRAMS) label("Граммы", "Grams") else label("Проценты", "Percent"),
                                     draft.macroMode == mode,
+                                    modifier = Modifier.weight(1f),
                                 ) {
                                     update(draft.switchMacroMode(mode))
                                 }
@@ -165,7 +168,9 @@ internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) ->
                 }
             }
         }
-        if (step > 1) {
+        if (step == 2) {
+            DiaryAction(onClick = previous, secondary = true) { Text(label("Назад", "Back")) }
+        } else if (step > 2) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = previous) { Text(label("Назад", "Back")) }
                 if (step >= 3) {
@@ -177,8 +182,8 @@ internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) ->
         }
         if (error) Text(label("Не удалось сохранить настройки. Повторите попытку.", "Couldn't save your settings. Try again."),
             color = MaterialTheme.colorScheme.error)
-        Button(
-            enabled = draft.canAdvance(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        DiaryAction(
+            enabled = draft.canAdvance(),
             onClick = { if (step == 4) finish(skipMacros = false) else update(draft.copy(step = step + 1)) },
         ) {
             Text(if (step == 4) label("Завершить настройку", "Finish setup") else label("Далее", "Next"))
@@ -192,10 +197,8 @@ private fun WelcomeField(label: String, value: String, type: KeyboardType = Keyb
     val number = if (type == KeyboardType.Number) value.trim().toIntOrNull()?.toDouble()
         else value.trim().replace(',', '.').toDoubleOrNull()
     val invalid = errorMessage != null && value.isNotBlank() && (number == null || !number.isFinite() || number <= 0)
-    OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = true,
-        isError = invalid,
-        supportingText = if (invalid) { { Text(checkNotNull(errorMessage)) } } else null,
-        keyboardOptions = KeyboardOptions(keyboardType = type), modifier = Modifier.fillMaxWidth())
+    DiaryField(value, onChange, label, error = errorMessage.takeIf { invalid },
+        keyboardOptions = KeyboardOptions(keyboardType = type))
 }
 
 @Composable
@@ -208,12 +211,12 @@ private fun WelcomeActivity(value: Double?, english: Boolean, onChange: (Double)
     val display = value?.let { choices.getOrNull(factors.indexOf(it)) }
     var expanded by remember { mutableStateOf(false) }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
+        DiaryField(
             value = display.orEmpty(),
             onValueChange = {},
             readOnly = true,
-            label = { Text(if (english) "Activity level" else "Уровень активности") },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            label = if (english) "Activity level" else "Уровень активности",
+            trailing = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

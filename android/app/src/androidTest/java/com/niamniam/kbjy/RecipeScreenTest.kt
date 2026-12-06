@@ -59,13 +59,14 @@ class RecipeScreenTest {
                 )
             }
             compose.onNodeWithText("Название блюда").performTextInput("Рисовая тарелка")
+            compose.onNodeWithText("Добавить ингредиент").performScrollTo().performClick()
             compose.onNodeWithText("Найти ингредиент").performTextInput("рис")
             compose.onNodeWithText("Рис варёный · г").performClick()
             compose.onNodeWithText("Количество (г)").performTextInput("600")
             compose.onNodeWithText("Добавить ингредиент").performClick()
             compose.onNodeWithText("Вес готового блюда, г").performScrollTo().performTextInput("600")
             compose.onNodeWithText("Съеденная порция, г (необязательно)").assertDoesNotExist()
-            compose.onNodeWithText("Сохранить рецепт").performScrollTo().performClick()
+            compose.onNodeWithText("Сохранить рецепт").performClick()
             compose.waitUntil(10_000) { savedFood != null }
             assertEquals(150.0, savedFood!!.caloriesPer100, 0.001)
             assertNull(savedEntry)

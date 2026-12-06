@@ -52,6 +52,9 @@ class WaterDiaryTest {
                 compose.onNodeWithContentDescription("Добавить на завтрак").performScrollTo().performClick()
                 compose.onNodeWithText("Назад").performClick()
                 compose.onNodeWithTag("quick-add-water").performScrollTo().performClick()
+                val panel = compose.onNodeWithTag("diary-sheet").fetchSemanticsNode().boundsInRoot
+                val save = compose.onNodeWithText("Записать воду").fetchSemanticsNode().boundsInRoot
+                assertTrue("Save spans the sheet instead of sharing a row with cancel", save.width >= panel.width * .75f)
                 compose.onNodeWithText("250 мл").performClick()
                 compose.onNodeWithText("250").assertExists()
                 compose.onNodeWithText("Объём, мл").performTextReplacement("361,25")

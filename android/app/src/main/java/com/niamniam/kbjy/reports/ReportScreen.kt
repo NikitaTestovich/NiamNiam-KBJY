@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.selection.selectableGroup
+import com.niamniam.kbjy.DiaryAction
+import com.niamniam.kbjy.DiaryChoice
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -117,34 +119,38 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         BackButton(english, enabled = !busy, onClick = onBack)
         Text(if (english) "Reports" else "Отчёты", style = MaterialTheme.typography.headlineMedium)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-        ) {
-            ReportPeriod.entries.forEach { option ->
-                val label = when (option) {
-                    ReportPeriod.WEEK -> if (english) "Week" else "Неделя"
-                    ReportPeriod.MONTH -> if (english) "Month" else "Месяц"
-                    ReportPeriod.ALL -> if (english) "All time" else "Всё время"
+        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+                ) {
+                    ReportPeriod.entries.forEach { option ->
+                        val label = when (option) {
+                            ReportPeriod.WEEK -> if (english) "Week" else "Неделя"
+                            ReportPeriod.MONTH -> if (english) "Month" else "Месяц"
+                            ReportPeriod.ALL -> if (english) "All time" else "Всё время"
+                        }
+                        DiaryChoice(label, selected = period == option, enabled = !busy) { period = option }
+                    }
                 }
-                FilterChip(selected = period == option, onClick = { period = option }, enabled = !busy,
-                    label = { Text(label) })
+                if (period != ReportPeriod.ALL) {
+                    Text("${formatDiaryDate(bounds.first, english)} – ${formatDiaryDate(bounds.second, english)}",
+                        style = MaterialTheme.typography.titleMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            anchorText = (if (period == ReportPeriod.WEEK) anchor.minusWeeks(1) else anchor.minusMonths(1)).toString()
+                        }, enabled = !busy, shape = MaterialTheme.shapes.medium) { Text(if (english) "Previous period" else "Предыдущий период") }
+                        OutlinedButton(onClick = {
+                            anchorText = (if (period == ReportPeriod.WEEK) anchor.plusWeeks(1) else anchor.plusMonths(1)).toString()
+                        }, enabled = !busy, shape = MaterialTheme.shapes.medium) { Text(if (english) "Next period" else "Следующий период") }
+                    }
+                } else {
+                    Text(if (english) "All recorded dates" else "Все даты с записями")
+                    report?.let { Text("${formatDiaryDate(it.from, english)} – ${formatDiaryDate(it.to, english)}") }
+                }
             }
-        }
-        if (period != ReportPeriod.ALL) {
-            Text("${formatDiaryDate(bounds.first, english)} – ${formatDiaryDate(bounds.second, english)}",
-                style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = {
-                    anchorText = (if (period == ReportPeriod.WEEK) anchor.minusWeeks(1) else anchor.minusMonths(1)).toString()
-                }, enabled = !busy) { Text(if (english) "Previous period" else "Предыдущий период") }
-                OutlinedButton(onClick = {
-                    anchorText = (if (period == ReportPeriod.WEEK) anchor.plusWeeks(1) else anchor.plusMonths(1)).toString()
-                }, enabled = !busy) { Text(if (english) "Next period" else "Следующий период") }
-            }
-        } else {
-            Text(if (english) "All recorded dates" else "Все даты с записями")
-            report?.let { Text("${formatDiaryDate(it.from, english)} – ${formatDiaryDate(it.to, english)}") }
         }
         when {
             loading -> Text(if (english) "Loading…" else "Загрузка…")
@@ -154,18 +160,18 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
             }
             report != null -> ReportSummaryView(checkNotNull(report).summary(), english)
         }
-        Button(
+        DiaryAction(
             onClick = {
                 pendingPeriod = period.name
                 pendingAnchor = anchor.toString()
                 save.launch("NiamNiam-${LocalDate.now()}.xlsx")
             },
             enabled = !busy && !loading && report != null,
-            modifier = Modifier.fillMaxWidth(),
         ) { Text(if (exportFailed) {
             if (english) "Retry saving" else "Повторить сохранение"
         } else if (english) "Save XLSX" else "Сохранить XLSX") }
-        OutlinedButton(
+        DiaryAction(
+            secondary = true,
             onClick = {
                 val selectedPeriod = period
                 val selectedAnchor = anchor
@@ -191,7 +197,6 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
                 }
             },
             enabled = !busy && !loading && report != null,
-            modifier = Modifier.fillMaxWidth(),
         ) { Text(if (english) "Share XLSX" else "Поделиться XLSX") }
         message?.let {
             Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -212,14 +217,19 @@ private fun ReportSummaryView(summary: ReportSummary, english: Boolean) {
         return if (english) "$label: ${format(actual)} $unit (${value.count} days)$goal"
         else "$label: ${format(actual)} $unit (${value.count} дн.)$goal"
     }
-    Text(if (english) "Daily averages" else "Среднее за день")
-    Text(line(if (english) "Calories" else "Калории", summary.calories, if (english) "kcal" else "ккал"))
-    Text(line(if (english) "Protein" else "Белки", summary.protein, if (english) "g" else "г"))
-    Text(line(if (english) "Fat" else "Жиры", summary.fat, if (english) "g" else "г"))
-    Text(line(if (english) "Carbohydrate" else "Углеводы", summary.carbohydrate, if (english) "g" else "г"))
-    Text(line(if (english) "Drinks" else "Жидкость", summary.drinkMl, if (english) "ml" else "мл"))
-    val change = summary.weightChangeKg?.let { format(it) } ?: "—"
-    Text(if (english) "Weight change: $change kg" else "Изменение веса: $change кг")
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(if (english) "Daily averages" else "Среднее за день", style = MaterialTheme.typography.titleMedium)
+            Text(line(if (english) "Calories" else "Калории", summary.calories, if (english) "kcal" else "ккал"))
+            Text(line(if (english) "Protein" else "Белки", summary.protein, if (english) "g" else "г"))
+            Text(line(if (english) "Fat" else "Жиры", summary.fat, if (english) "g" else "г"))
+            Text(line(if (english) "Carbohydrate" else "Углеводы", summary.carbohydrate, if (english) "g" else "г"))
+            Text(line(if (english) "Drinks" else "Жидкость", summary.drinkMl, if (english) "ml" else "мл"))
+            val change = summary.weightChangeKg?.let { format(it) } ?: "—"
+            Text(if (english) "Weight change: $change kg" else "Изменение веса: $change кг")
+        }
+    }
 }
 
 private suspend fun loadReport(

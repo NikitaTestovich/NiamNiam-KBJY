@@ -2,7 +2,7 @@ package com.niamniam.kbjy.update
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Button
+import com.niamniam.kbjy.DiaryAction
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,7 +59,7 @@ internal fun CatalogUpdateSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label("Обновление блюд", "Dish catalog updates"), style = MaterialTheme.typography.titleLarge)
-        Button(enabled = !busy, onClick = {
+        DiaryAction(enabled = !busy, onClick = {
             status = null
             available = null
             runUpdate {
@@ -69,7 +69,7 @@ internal fun CatalogUpdateSection(
         }) { Text(label("Проверить", "Check")) }
         available?.let { update ->
             Text(label("Новых блюд: ${update.newCount}", "New dishes: ${update.newCount}"))
-            Button(enabled = !busy, onClick = {
+            DiaryAction(enabled = !busy, onClick = {
                 runUpdate {
                     val added = download(update)
                     available = null

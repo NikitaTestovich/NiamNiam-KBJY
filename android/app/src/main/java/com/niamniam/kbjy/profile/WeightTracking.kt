@@ -1,5 +1,8 @@
 package com.niamniam.kbjy.profile
 
+import com.niamniam.kbjy.DiarySheet
+import com.niamniam.kbjy.DiaryField
+import com.niamniam.kbjy.DiaryAction
 import com.niamniam.kbjy.BackButton
 import com.niamniam.kbjy.R
 import com.niamniam.kbjy.formatDecimal
@@ -19,13 +22,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -196,7 +196,8 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, profileWeight: Double? =
             }
         }
     }
-    if (formOpen) AlertDialog(
+    if (formOpen) DiarySheet(
+        busy = busy,
         onDismissRequest = { if (!busy) formOpen = false },
         title = { Text(if (editId == null) label("Записать вес", "Log weight") else label("Изменить вес", "Edit weight")) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -211,13 +212,13 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, profileWeight: Double? =
             }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                 Text(label("Дата замера", "Measurement date") + ": " + formatDiaryDate(selected, !isRussian))
             }
-            OutlinedTextField(value, { value = it; error = false }, label = { Text(label("Вес, кг", "Weight, kg")) },
-                singleLine = true, isError = error, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            DiaryField(value, { value = it; error = false }, label = label("Вес, кг", "Weight, kg"),
+                enabled = !busy, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth())
             if (error) Text(label("Проверьте дату и вес.", "Check the date and weight."), color = MaterialTheme.colorScheme.error)
             if (storageError) Text(label("Не удалось сохранить изменение. Попробуйте ещё раз.", "Could not save the change. Please try again."), color = MaterialTheme.colorScheme.error)
         } },
-        confirmButton = { TextButton(enabled = !busy, onClick = {
+        confirmButton = { DiaryAction(enabled = !busy, onClick = {
             val parsedDate = try { LocalDate.parse(date) } catch (_: DateTimeParseException) { null }
             val kilograms = originalWeight?.takeIf { value == formatDecimal(it, !isRussian) } ?: value.replace(',', '.').toDoubleOrNull()
             if (parsedDate == null || parsedDate.isAfter(LocalDate.now()) || kilograms == null || !kilograms.isFinite() || kilograms <= 0) {
@@ -242,12 +243,14 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, profileWeight: Double? =
                 }
             }
         }) { Text(label("Сохранить", "Save")) } },
-        dismissButton = { TextButton(enabled = !busy, onClick = { formOpen = false }) { Text(label("Отмена", "Cancel")) } },
+        dismissButton = { DiaryAction(secondary = true, enabled = !busy, onClick = { formOpen = false }) { Text(label("Отмена", "Cancel")) } },
     )
     deleteId?.let { measurementId ->
-        AlertDialog(onDismissRequest = { if (!busy) deleteId = null },
+        DiarySheet(
+        busy = busy,
+        onDismissRequest = { if (!busy) deleteId = null },
             title = { Text(label("Удалить этот замер?", "Delete this measurement?")) },
-            confirmButton = { TextButton(enabled = !busy, onClick = {
+            confirmButton = { DiaryAction(destructive = true, enabled = !busy, onClick = {
                     deleteId = null
                     busy = true
                     storageError = false
@@ -263,7 +266,7 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, profileWeight: Double? =
                         }
                     }
                 }) { Text(label("Удалить", "Delete")) } },
-            dismissButton = { TextButton(onClick = { deleteId = null }) { Text(label("Отмена", "Cancel")) } },
+            dismissButton = { DiaryAction(secondary = true, onClick = { deleteId = null }) { Text(label("Отмена", "Cancel")) } },
         )
     }
 }
