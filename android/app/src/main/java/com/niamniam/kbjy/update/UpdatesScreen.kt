@@ -60,13 +60,14 @@ fun UpdatesScreen(english: Boolean, onBack: () -> Unit,
         }) { Text(label("Проверить обновления", "Check for updates")) }
         if (busy) Text(label("Выполняется обновление приложения…", "Working on the app update…"),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        val announce = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
         when (val state = result) {
-            ReleaseCheckResult.NoRelease -> Text(label("Опубликованный релиз пока недоступен.", "A published release is not available yet."))
-            ReleaseCheckResult.NoCompatibleUpdate -> Text(label("Подходящих обновлений нет.", "No compatible updates available."))
-            ReleaseCheckResult.Offline -> Text(offlineMessage, color = MaterialTheme.colorScheme.error)
-            ReleaseCheckResult.Failed -> Text(label("Не удалось связаться с GitHub. Проверьте интернет и повторите попытку.", "Couldn't reach GitHub. Check your connection and try again."), color = MaterialTheme.colorScheme.error)
+            ReleaseCheckResult.NoRelease -> Text(label("Опубликованный релиз пока недоступен.", "A published release is not available yet."), announce)
+            ReleaseCheckResult.NoCompatibleUpdate -> Text(label("Подходящих обновлений нет.", "No compatible updates available."), announce)
+            ReleaseCheckResult.Offline -> Text(offlineMessage, announce, color = MaterialTheme.colorScheme.error)
+            ReleaseCheckResult.Failed -> Text(label("Не удалось связаться с GitHub. Проверьте интернет и повторите попытку.", "Couldn't reach GitHub. Check your connection and try again."), announce, color = MaterialTheme.colorScheme.error)
             is ReleaseCheckResult.Available -> {
-                Text(label("Доступна версия ", "Available version ") + state.versionName)
+                Text(label("Доступна версия ", "Available version ") + state.versionName, announce)
                 if (state.releaseNotes.isNotBlank()) Text(state.releaseNotes)
                 Button(enabled = !busy, onClick = {
                     scope.launch {

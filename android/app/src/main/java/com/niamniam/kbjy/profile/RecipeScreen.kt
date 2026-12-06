@@ -166,7 +166,8 @@ fun RecipeScreen(
         Text(label("Выход блюда", "Cooked yield"), style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(cookedWeight, { cookedWeight = it }, label = { Text(label("Вес готового блюда, г", "Cooked weight, g")) },
             modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-        val preview = parseNumber(cookedWeight)?.takeIf { name.isNotBlank() && ingredients.isNotEmpty() }?.let {
+        val resolvedWeight = if (cookedWeight == displayCookedWeight) originalCookedWeight else parseNumber(cookedWeight)
+        val preview = resolvedWeight?.takeIf { name.isNotBlank() && ingredients.isNotEmpty() }?.let {
             runCatching { calculateRecipe(name, ingredients, it) }.getOrNull()
         }
         Text(label("КБЖУ на 100 г", "Nutrition per 100 g"), style = MaterialTheme.typography.titleMedium)
@@ -182,7 +183,7 @@ fun RecipeScreen(
         if (showServing) OutlinedTextField(portion, { portion = it }, label = { Text(label("Съеденная порция, г (необязательно)", "Serving eaten, g (optional)")) }, modifier = Modifier.fillMaxWidth())
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(enabled = !saving, modifier = Modifier.fillMaxWidth(), onClick = {
-            val weight = if (cookedWeight == displayCookedWeight) originalCookedWeight else parseNumber(cookedWeight)
+            val weight = resolvedWeight
             val amount = parseNumber(portion)
             if (name.isBlank() || ingredients.isEmpty() || weight == null || (showServing && portion.isNotBlank() && amount == null)) {
                 error = if (showServing) label("Проверьте название, ингредиенты, вес и порцию.", "Check the name, ingredients, cooked weight and serving.")

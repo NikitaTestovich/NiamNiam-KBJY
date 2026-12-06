@@ -52,7 +52,8 @@ fun ProfileScreen(
     var sex by rememberSaveable { mutableStateOf(original?.sex ?: Sex.MALE) }
     var mode by rememberSaveable { mutableStateOf(originalGoal?.macroMode ?: MacroMode.GRAMS) }
     var age by rememberSaveable { mutableStateOf(original?.age?.toString() ?: "") }
-    val originalWeight = currentWeight?.kilograms ?: original?.weightKg
+    val originalWeight = original?.weightKg
+    val measured = currentWeight?.takeIf { it.measurementDate != null }
     fun display(value: Double?) = value?.let { formatDecimal(it) }.orEmpty()
     var height by rememberSaveable { mutableStateOf(display(original?.heightCm)) }
     var weight by rememberSaveable { mutableStateOf(display(originalWeight)) }
@@ -108,11 +109,12 @@ fun ProfileScreen(
         }
         ProfileField(label("Возраст", "Age"), age) { age = it }
         ProfileField(label("Рост, см", "Height, cm"), height) { height = it }
-        if (currentWeight?.measurementDate == null) {
+        if (measured == null) {
             ProfileField(label("Вес, кг", "Weight, kg"), weight) { weight = it }
         } else {
-            OutlinedTextField(weight, {}, readOnly = true, label = { Text(label("Вес, кг", "Weight, kg")) }, modifier = Modifier.fillMaxWidth())
-            Text(label("Последний замер: ", "Last measurement: ") + currentWeight.measurementDate)
+            OutlinedTextField(display(measured.kilograms), {}, readOnly = true,
+                label = { Text(label("Вес, кг", "Weight, kg")) }, modifier = Modifier.fillMaxWidth())
+            Text(label("Последний замер: ", "Last measurement: ") + measured.measurementDate)
             OutlinedButton(onClick = onManageWeight) { Text(label("Изменить вес", "Change weight")) }
         }
         if (initial == null) {
@@ -149,7 +151,7 @@ fun ProfileScreen(
             activity = it
             exactActivity = null
         }
-        val estimated = read(weight, originalWeight)?.let { w ->
+        val estimated = (measured?.kilograms ?: read(weight, originalWeight))?.let { w ->
             read(height, original?.heightCm)?.let { h -> age.toIntOrNull()?.let { a -> estimateRestingEnergy(w, h, a, sex) } }
         }
         val activityFactor = exactActivity ?: number(activity)
@@ -202,14 +204,17 @@ fun ProfileScreen(
         Button(onClick = {
             val a = age.toIntOrNull()
             val h = read(height, original?.heightCm)
-            val w = read(weight, originalWeight)
+            val w = (if (measured == null) read(weight, originalWeight) else originalWeight) ?: measured?.kilograms
             val act = activityFactor
             if (a == null || a <= 0 || h == null || h <= 0 || w == null || w <= 0 || act == null || act <= 0) {
                 error = true
                 return@Button
             }
             val profile = Profile(sex, a, h, w, act, language, theme)
-            if (originalGoal == null && listOf(calories, protein, fat, carbs, water).all { it.isBlank() }) {
+            val unchangedGoal = originalGoal != null && mode == originalGoal.macroMode &&
+                calories == display(originalGoal.calories) && protein == display(originalProtein) &&
+                fat == display(originalFat) && carbs == display(originalCarbs) && water == display(originalGoal.waterMl)
+            if (unchangedGoal || (originalGoal == null && listOf(calories, protein, fat, carbs, water).all { it.isBlank() })) {
                 onSave(profile, null)
                 return@Button
             }

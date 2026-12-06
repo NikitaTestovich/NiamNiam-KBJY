@@ -4,6 +4,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -33,7 +35,7 @@ class WeightScreenTest {
         compose.onNodeWithText("Сохранить").performClick()
 
         compose.waitUntil(5_000) { dao.measurements.value.size == 1 }
-        compose.onNodeWithText("72,56 кг").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("latest-weight").performScrollTo().assertIsDisplayed().assertTextEquals("72,56 кг")
         compose.onNodeWithText("Вес, кг").assertDoesNotExist()
         assertEquals(LocalDate.now().toString(), dao.measurements.value.single().date)
     }

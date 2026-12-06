@@ -1,6 +1,6 @@
 package com.niamniam.kbjy
 
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -24,7 +24,8 @@ class CatalogProposalTest {
         }
 
         compose.onNodeWithText("Отправка предложений не настроена для этой сборки.").assertExists()
-        compose.onNodeWithText("Отправить").assertIsNotEnabled()
+        compose.onNodeWithText("Отправить").assertDoesNotExist()
+        compose.onNodeWithText("Вернуться к карточке").assertIsEnabled()
     }
 
     @Test fun retryUsesTheSameProposalIdAndAcceptsADuplicateAcknowledgement() {

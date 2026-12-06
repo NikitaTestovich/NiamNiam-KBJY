@@ -24,6 +24,7 @@ class ProfileWeightIntegrationTest {
         val weight = WeightDatabase.get(context)
         val date = LocalDate.now().toString()
         val kilos = 73.62
+        val nextKilos = 76.2
         val goal = DailyGoal(2100.0, 120.0, 70.0, 240.0, null)
         store.save(Profile(Sex.MALE, 30, 180.0, 85.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT), goal)
         runBlocking { weight.weightDao().insert(WeightMeasurement(date = date, kilograms = kilos)) }
@@ -34,6 +35,11 @@ class ProfileWeightIntegrationTest {
                 compose.onNodeWithText("Последний замер: $date").performScrollTo().assertExists()
                 compose.onNodeWithText("73.62").assertExists()
                 compose.onNodeWithText("Расчёт поддержания: 2059 kcal").performScrollTo().assertExists()
+                compose.onNodeWithText("Изменить вес").performScrollTo().performClick()
+                runBlocking { weight.weightDao().insert(WeightMeasurement(date = date, kilograms = nextKilos)) }
+                compose.onNodeWithText("Назад").performScrollTo().performClick()
+                compose.onNodeWithText("76.2").assertExists()
+                compose.onNodeWithText("Расчёт поддержания: 2090 kcal").performScrollTo().assertExists()
                 compose.onNodeWithText("Сохранить").performScrollTo().performClick()
                 compose.waitUntil(10_000) {
                     compose.onAllNodes(androidx.compose.ui.test.hasText("Профиль")).fetchSemanticsNodes().isNotEmpty()
@@ -42,7 +48,12 @@ class ProfileWeightIntegrationTest {
                 assertEquals(85.0, store.load()!!.profile.weightKg, 0.0)
             }
         } finally {
-            weight.openHelper.writableDatabase.execSQL("DELETE FROM weight_measurements WHERE date = ? AND kilograms = ?", arrayOf(date, kilos))
+            for (recorded in listOf(kilos, nextKilos)) {
+                weight.openHelper.writableDatabase.execSQL(
+                    "DELETE FROM weight_measurements WHERE date = ? AND kilograms = ?",
+                    arrayOf<Any>(date, recorded),
+                )
+            }
             preferences.edit().apply { if (original == null) remove("state") else putString("state", original) }.commit()
         }
     }

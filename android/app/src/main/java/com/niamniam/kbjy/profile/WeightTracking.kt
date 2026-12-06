@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.geometry.Offset
@@ -124,11 +125,21 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, profileWeight: Double? =
     val isRussian = language == AppLanguage.RUSSIAN
     val context = LocalContext.current
     fun label(ru: String, en: String) = if (isRussian) ru else en
-    val visible = remember(all, period) { weightsInPeriod(all, period, LocalDate.now()) }
+    val today = LocalDate.now()
+    val visible = remember(all, period, today) { weightsInPeriod(all, period, today) }
+    val latest = all.lastOrNull { !LocalDate.parse(it.date).isAfter(today) }
     BackHandler(enabled = busy) {}
     Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         BackButton(english = !isRussian, enabled = !busy, onClick = onBack)
         Text(label("Вес", "Weight"), style = MaterialTheme.typography.headlineMedium)
+        val current = latest?.kilograms ?: profileWeight
+        if (current != null) {
+            Text(formatDecimal(current, !isRussian) + label(" кг", " kg"), Modifier.testTag("latest-weight"),
+                style = MaterialTheme.typography.headlineSmall)
+            Text(latest?.let {
+                label("Последний замер", "Last measurement") + " · " + formatDiaryDate(LocalDate.parse(it.date), !isRussian)
+            } ?: label("Вес из профиля", "Weight from profile"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             WeightPeriod.entries.forEach { option ->
                 FilterChip(selected = period == option, onClick = { period = option }, label = {
@@ -146,16 +157,9 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, profileWeight: Double? =
             WeightPeriod.ALL -> label("всё время", "all time")
         })
         if (visible.isEmpty()) {
-            if (all.isEmpty() && profileWeight != null) {
-                Text(formatDecimal(profileWeight, !isRussian) + label(" кг", " kg"),
-                    style = MaterialTheme.typography.headlineSmall)
-                Text(label("Вес из профиля", "Weight from profile"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(label("Добавьте замер веса", "Add a weight measurement"))
+            Text(if (latest == null) label("Добавьте замер веса", "Add a weight measurement")
+                else label("За выбранный период нет замеров.", "No measurements in this period."))
         } else {
-            Text(label("Последний замер", "Last measurement") + ": " +
-                formatDecimal(visible.last().kilograms, !isRussian) + label(" кг", " kg"),
-                style = MaterialTheme.typography.titleLarge)
             WeightChart(visible)
             if (visible.size >= 2) {
                 val delta = visible.last().kilograms - visible.first().kilograms

@@ -48,6 +48,7 @@ internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) ->
     var error by remember { mutableStateOf(false) }
     val english = draft.language == AppLanguage.ENGLISH
     fun label(ru: String, en: String) = if (english) en else ru
+    val positiveError = label("Введите число больше нуля.", "Enter a number greater than zero.")
     fun update(next: WelcomeDraft) {
         if (next.step != draft.step) focusManager.clearFocus()
         draft = next
@@ -118,11 +119,11 @@ internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) ->
                         }
                     }
                     2 -> {
-                        WelcomeField(label("Возраст", "Age"), draft.age, KeyboardType.Number) { update(draft.copy(age = it)) }
-                        WelcomeField(label("Рост, см", "Height, cm"), draft.height) { update(draft.copy(height = it)) }
-                        WelcomeField(label("Вес, кг", "Weight, kg"), draft.weight) { update(draft.copy(weight = it)) }
+                        WelcomeField(label("Возраст", "Age"), draft.age, KeyboardType.Number, positiveError) { update(draft.copy(age = it)) }
+                        WelcomeField(label("Рост, см", "Height, cm"), draft.height, errorMessage = positiveError) { update(draft.copy(height = it)) }
+                        WelcomeField(label("Вес, кг", "Weight, kg"), draft.weight, errorMessage = positiveError) { update(draft.copy(weight = it)) }
                         WelcomeActivity(draft.activity, english) { update(draft.copy(activity = it)) }
-                        WelcomeField(label("Цель, ккал", "Goal, kcal"), draft.calories) { update(draft.copy(calories = it)) }
+                        WelcomeField(label("Цель, ккал", "Goal, kcal"), draft.calories, errorMessage = positiveError) { update(draft.copy(calories = it)) }
                         draft.estimatedMaintenance?.let { maintenance ->
                             val amount = formatDecimal(round(maintenance), english)
                             Text(label("Расчёт поддержания · $amount ккал", "Estimated maintenance · $amount kcal"),
@@ -133,7 +134,7 @@ internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) ->
                         }
                     }
                     3 -> {
-                        WelcomeField(label("Дневной объём, мл", "Daily volume, ml"), draft.water) { update(draft.copy(water = it)) }
+                        WelcomeField(label("Дневной объём, мл", "Daily volume, ml"), draft.water, errorMessage = positiveError) { update(draft.copy(water = it)) }
                         OutlinedButton(onClick = {
                             update(draft.copy(water = formatDecimal(DEFAULT_WATER_GOAL_ML, english)))
                         }) { Text(label("Использовать 2 000 мл", "Use 2,000 ml")) }
@@ -186,8 +187,14 @@ internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) ->
 }
 
 @Composable
-private fun WelcomeField(label: String, value: String, type: KeyboardType = KeyboardType.Decimal, onChange: (String) -> Unit) {
+private fun WelcomeField(label: String, value: String, type: KeyboardType = KeyboardType.Decimal,
+                         errorMessage: String? = null, onChange: (String) -> Unit) {
+    val number = if (type == KeyboardType.Number) value.trim().toIntOrNull()?.toDouble()
+        else value.trim().replace(',', '.').toDoubleOrNull()
+    val invalid = errorMessage != null && value.isNotBlank() && (number == null || !number.isFinite() || number <= 0)
     OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = true,
+        isError = invalid,
+        supportingText = if (invalid) { { Text(checkNotNull(errorMessage)) } } else null,
         keyboardOptions = KeyboardOptions(keyboardType = type), modifier = Modifier.fillMaxWidth())
 }
 

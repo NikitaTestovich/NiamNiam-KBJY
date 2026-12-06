@@ -13,6 +13,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.room.withTransaction
 import com.niamniam.kbjy.data.DiaryDatabase
@@ -156,12 +159,16 @@ internal fun CatalogProposalDialog(food: Food, cookedGrams: Double?, ingredients
                     "unavailable" -> tr("Не удалось отправить заявку. Проверьте интернет и повторите попытку.", "Couldn't submit. Check your connection and try again.")
                     else -> null
                 }
-                message?.let { Text(it, color = if (result == "sent") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
+                message?.let {
+                    Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = if (result == "sent") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                }
             }
         },
         confirmButton = {
-            if (result == "sent") Button(onClick = onDismiss) { Text(tr("Готово", "Done")) }
-            else Button(enabled = !busy && endpoint.isNotBlank(), onClick = {
+            if (endpoint.isBlank()) Button(onClick = onDismiss) { Text(tr("Вернуться к карточке", "Back to food")) }
+            else if (result == "sent") Button(onClick = onDismiss) { Text(tr("Готово", "Done")) }
+            else Button(enabled = !busy, onClick = {
                 busy = true
                 scope.launch {
                     try {
@@ -181,6 +188,6 @@ internal fun CatalogProposalDialog(food: Food, cookedGrams: Double?, ingredients
                 }
             }) { Text(if (busy) tr("Отправка…", "Sending…") else tr("Отправить", "Submit")) }
         },
-        dismissButton = { if (result != "sent") BackButton(english, enabled = !busy, onClick = onDismiss) },
+        dismissButton = { if (endpoint.isNotBlank() && result != "sent") BackButton(english, enabled = !busy, onClick = onDismiss) },
     )
 }

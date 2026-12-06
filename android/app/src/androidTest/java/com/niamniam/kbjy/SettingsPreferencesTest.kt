@@ -110,6 +110,22 @@ class SettingsPreferencesTest {
         assertEquals(profile, store.load()?.profile)
     }
 
+    @Test
+    fun savingOnlyTheLanguageDoesNotCreateAnotherDatedGoal() = withProfile { store ->
+        val date = LocalDate.now().minusDays(7)
+        val goal = DailyGoal(1987.35, 101.2345, 65.6789, 222.3333, 1720.0)
+        store.save(profile, goal, date)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.onNodeWithTag("navigation-settings").performClick()
+            compose.onNodeWithText("Профиль").performClick()
+            compose.onNodeWithText("English").performScrollTo().performClick()
+            compose.onNodeWithText("Save").performScrollTo().performClick()
+            compose.onNodeWithTag("navigation-settings").assertIsSelected()
+        }
+        assertEquals(AppLanguage.ENGLISH, store.load()?.profile?.language)
+        assertEquals(listOf(DatedGoal(date, goal)), store.load()?.goals)
+    }
+
     private fun assertThemeSelected(title: String) {
         compose.onNodeWithText(title).performScrollTo().assertIsSelected()
     }

@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.niamniam.kbjy.profile.*
@@ -48,6 +49,9 @@ class ManualFoodNavigationTest {
                 compose.waitUntil(10_000) {
                     compose.onAllNodes(hasText("Базовые продукты")).fetchSemanticsNodes().isNotEmpty()
                 }
+                compose.onNodeWithText("Поиск").performTextReplacement("zzzznomatch")
+                compose.onNodeWithText("Ничего не найдено").assertExists()
+                compose.onNodeWithText("Поиск").performTextReplacement("")
                 compose.onNodeWithText("Готовые блюда").performClick()
                 val catalog = compose.onNode(hasScrollAction())
                 catalog.performScrollToNode(hasText("Бефстроганов из говядины", substring = true))

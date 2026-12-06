@@ -535,50 +535,76 @@ class MainActivity : ComponentActivity() {
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                                 ) { Text(if (english) "Recipe" else "Рецепт") }
                             }
-                            LazyColumn(Modifier.weight(1f)) {
+                            val savedMatches = remember(foods, query, browseDishes, sharedFoodIds) {
+                                foods.filter { (query.isNotBlank() || browseDishes == (it.id in sharedFoodIds)) &&
+                                    StarterCatalog.matches(it.name, query) }
+                            }
+                            val packagedMatches = remember(packagedFoods, query, browseDishes) {
+                                when {
+                                    query.isNotBlank() -> packagedFoods.filter { StarterCatalog.matches(it.food.name, query) }.take(100)
+                                    browseDishes -> packagedFoods.filter(StarterCatalog::isPreparedPackagedDish)
+                                    else -> emptyList()
+                                }
+                            }
+                            val available = remember(starterFoods, query, browseDishes) {
+                                when {
+                                    query.isNotBlank() -> starterFoods.filter { StarterCatalog.matches(it.name, query) }.take(100)
+                                    browseDishes -> starterFoods.filter(StarterCatalog::isPreparedDish)
+                                    else -> starterFoods.filterNot(StarterCatalog::isPreparedDish).take(36)
+                                }
+                            }
+                            val regionalMatches = remember(regionalFoods, query, browseDishes) {
+                                regionalFoods.mapValues { (_, entries) ->
+                                    entries.filter { entry ->
+                                        if (query.isBlank()) entry.prepared == browseDishes else StarterCatalog.matches(entry.food.name, query)
+                                    }.take(100)
+                                }
+                            }
+                            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (query.isBlank()) item {
                                     FilterChip(selected = browseDishes, onClick = { browseDishes = !browseDishes },
                                         label = { Text(if (english) "Prepared dishes" else "Готовые блюда") })
                                 }
-                                items(foods.filter {
-                                    (query.isNotBlank() || browseDishes == (it.id in sharedFoodIds)) &&
-                                        StarterCatalog.matches(it.name, query)
-                                }, key = { "saved-${it.id}" }) { food ->
-                                    TextButton(onClick = { scannedCode = null; selected = food }) { Text(StarterCatalog.displayName(food.name, english)) }
+                                if (query.isNotBlank() && savedMatches.isEmpty() && packagedMatches.isEmpty() &&
+                                    available.isEmpty() && regionalMatches.values.all { it.isEmpty() }) item {
+                                        Text(if (english) "No matches" else "Ничего не найдено",
+                                            style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 12.dp))
+                                }
+                                items(savedMatches, key = { "saved-${it.id}" }) { food ->
+                                    val detail = if (food.id in sharedFoodIds) {
+                                        if (english) "Shared catalog" else "Общий каталог"
+                                    } else if (english) "My foods" else "Мои блюда"
+                                    SettingsLink(StarterCatalog.displayName(food.name, english), detail) { scannedCode = null; selected = food }
                                 }
                                 if (query.isNotBlank()) {
-                                    items(packagedFoods.filter { StarterCatalog.matches(it.food.name, query) }.take(100)) { product ->
-                                        TextButton(onClick = { selectPackaged(product) }) { Text(StarterCatalog.displayName(product.food.name, english)) }
+                                    items(packagedMatches) { product ->
+                                        SettingsLink(StarterCatalog.displayName(product.food.name, english), product.sourceLabel) { selectPackaged(product) }
                                     }
                                 }
-                                val available = if (query.isBlank() && browseDishes) starterFoods.filter(StarterCatalog::isPreparedDish)
-                                    else if (query.isBlank()) starterFoods.filterNot(StarterCatalog::isPreparedDish).take(36)
-                                    else starterFoods.filter { StarterCatalog.matches(it.name, query) }.take(100)
                                 if (query.isBlank() && !browseDishes && available.isNotEmpty()) item {
                                     Text(if (english) "Basic foods" else "Базовые продукты", style = MaterialTheme.typography.titleMedium)
                                 }
                                 items(available) { food ->
-                                    TextButton(onClick = { scannedCode = null; selected = food }) { Text(StarterCatalog.displayName(food.name, english)) }
+                                    val detail = when (food.source) {
+                                        FoodSource.USDA_FNDDS -> "USDA FNDDS"
+                                        FoodSource.USDA_SR28 -> "USDA SR28"
+                                        FoodSource.BLS -> "BLS"
+                                        FoodSource.COFID -> "CoFID"
+                                        else -> if (english) "Offline catalog" else "Офлайн-каталог"
+                                    }
+                                    SettingsLink(StarterCatalog.displayName(food.name, english), detail) { scannedCode = null; selected = food }
                                 }
-                                regionalFoods.forEach { (source, entries) ->
-                                    val availableRegional = entries.filter { entry ->
-                                        if (query.isBlank()) entry.prepared == browseDishes else StarterCatalog.matches(entry.food.name, query)
-                                    }.take(100)
+                                regionalMatches.forEach { (source, availableRegional) ->
                                     items(availableRegional, key = { "${source.name}-${it.id}" }) { entry ->
-                                        TextButton(onClick = { scannedCode = null; selected = entry.food }) {
-                                            Text(StarterCatalog.displayName(entry.food.name, english))
-                                        }
+                                        SettingsLink(StarterCatalog.displayName(entry.food.name, english), source.label) { scannedCode = null; selected = entry.food }
                                     }
                                 }
                                 if (query.isBlank() && browseDishes) {
-                                    val storeDishes = packagedFoods.filter(StarterCatalog::isPreparedPackagedDish)
-                                    if (storeDishes.isNotEmpty()) item {
+                                    if (packagedMatches.isNotEmpty()) item {
                                         Text(if (english) "Packaged prepared dishes" else "Готовые блюда из магазина", style = MaterialTheme.typography.titleMedium)
                                     }
-                                    items(storeDishes, key = { it.code }) { product ->
-                                        TextButton(onClick = { selectPackaged(product) }) {
-                                            Text(StarterCatalog.displayName(product.food.name, english))
-                                        }
+                                    items(packagedMatches, key = { it.code }) { product ->
+                                        SettingsLink(StarterCatalog.displayName(product.food.name, english), product.sourceLabel) { selectPackaged(product) }
                                     }
                                 }
                             }
