@@ -5,7 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.niamniam.kbjy.data.DiaryEntry
@@ -117,10 +121,15 @@ class HistoryScreenTest {
         compose.onNodeWithTag("history-list").performScrollToNode(hasText("Йогурт"))
         compose.onNodeWithContentDescription("Изменить").performScrollTo().performClick()
         compose.onNodeWithText("2,9").assertExists()
-        compose.onNodeWithText("Название").performTextReplacement("Йогурт вишнёвый")
-        compose.onNodeWithText("Сохранить").performClick()
+        val editedName = "Йогурт вишнёвый"
+        compose.onNodeWithText("Название").performTextReplacement(editedName)
+        // Opening the IME can move the sheet between locating the button and dispatching a touch.
+        compose.onNode(hasText("Сохранить") and hasAnyAncestor(hasTestTag("diary-sheet")))
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(10_000) { updated.get() != null }
-        assertEquals(entry.protein, checkNotNull(updated.get()).protein, 0.0)
+        assertEquals(entry.copy(name = editedName), updated.get())
     }
 
     @Test
