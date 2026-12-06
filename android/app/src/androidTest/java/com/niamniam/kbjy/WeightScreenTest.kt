@@ -4,6 +4,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -25,15 +27,15 @@ class WeightScreenTest {
         val dao = TestWeightDao()
         compose.setContent { WeightScreen(dao, AppLanguage.RUSSIAN, onBack = {}) }
 
-        compose.onNodeWithText("Дата ГГГГ-ММ-ДД").assertDoesNotExist()
+        compose.onNodeWithText("Дата замера", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Вес, кг").assertDoesNotExist()
         compose.onNodeWithText("Записать вес").performScrollTo().performClick()
-        compose.onNodeWithText("Дата ГГГГ-ММ-ДД").assertIsDisplayed()
+        compose.onNodeWithText("Дата замера", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Вес, кг").performTextReplacement("72,56")
         compose.onNodeWithText("Сохранить").performClick()
 
         compose.waitUntil(5_000) { dao.measurements.value.size == 1 }
-        compose.onNodeWithText("72,56 кг").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("latest-weight").performScrollTo().assertIsDisplayed().assertTextEquals("72,56 кг")
         compose.onNodeWithText("Вес, кг").assertDoesNotExist()
         assertEquals(LocalDate.now().toString(), dao.measurements.value.single().date)
     }
@@ -44,7 +46,7 @@ class WeightScreenTest {
         val dao = TestWeightDao(initial)
         compose.setContent { WeightScreen(dao, AppLanguage.RUSSIAN, onBack = {}) }
 
-        compose.onNodeWithText(date).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(formatDiaryDate(LocalDate.parse(date), english = false)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Изменить вес").performScrollTo().performClick()
         compose.onNodeWithText("74,12").assertIsDisplayed()
         compose.onNodeWithText("Сохранить").performClick()

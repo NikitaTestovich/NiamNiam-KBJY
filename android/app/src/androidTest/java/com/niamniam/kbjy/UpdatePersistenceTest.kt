@@ -15,6 +15,8 @@ import com.niamniam.kbjy.profile.DatedGoal
 import com.niamniam.kbjy.profile.Profile
 import com.niamniam.kbjy.profile.ProfileState
 import com.niamniam.kbjy.profile.ProfileStore
+import com.niamniam.kbjy.profile.RecipeIngredient
+import com.niamniam.kbjy.profile.RecipeRecord
 import com.niamniam.kbjy.profile.Sex
 import com.niamniam.kbjy.profile.WeightDatabase
 import com.niamniam.kbjy.profile.WeightMeasurement
@@ -116,7 +118,7 @@ class UpdatePersistenceTest {
         val phase = arguments.getString("upgradePhase")
         assumeTrue(phase == "before" || phase == "after")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        check(context.packageName in setOf("com.niamniam.kbjy.upgradetest", "com.niamniam.kbjy.upgradetest.installer"))
+        check(context.packageName in setOf("com.niamniam.kbjy.upgradetest", "com.niamniam.kbjy.upgradetest.installer", "com.niamniam.kbjy.v065qa"))
         val identity = ApkIdentityReader(context)
         val installed = identity.installed()
         val expectedCode = checkNotNull(arguments.getString("expectedCode")).toLong()
@@ -130,8 +132,11 @@ class UpdatePersistenceTest {
         val profile = Profile(Sex.FEMALE, 33, 174.0, 73.0, 1.375, AppLanguage.RUSSIAN, AppTheme.LIGHT)
         val goal = DailyGoal(1950.0, 110.0, 67.0, 227.0, 1800.0)
         val barcode = "0123456789012"
+        val recipeFood = food.copy(id = 503, name = "Рецепт тест обновления", defaultPortion = null)
+        val recipeIngredients = listOf(RecipeIngredient(food, 125.0))
         val savedReport = File(context.filesDir, "upgrade-example.xlsx")
         val diary = DiaryDatabase.get(context).diaryDao()
+        val recipes = DiaryDatabase.get(context).recipeDao()
         val weights = WeightDatabase.get(context).weightDao()
         val profiles = ProfileStore(context)
 
@@ -153,6 +158,8 @@ class UpdatePersistenceTest {
                 assertEquals(expectedCode + 1, candidate.versionCode)
                 diary.saveNewFoodAndEntry(food, meal, barcode)
                 diary.insert(drink)
+                diary.insertFood(recipeFood)
+                recipes.replaceComposition(recipeFood.id, 100.0, recipeIngredients)
                 weights.insert(weight)
                 profiles.save(profile, goal, date)
                 val report = DailyReports.create(date, date, listOf(meal, drink), listOf(DatedGoal(date, goal)), listOf(weight))
@@ -161,6 +168,11 @@ class UpdatePersistenceTest {
 
             assertEquals(listOf(meal, drink), diary.entriesBetween(date.toString(), date.toString()))
             assertEquals(food, diary.findByBarcode(barcode))
+            assertEquals(RecipeRecord(recipeFood.id, 100.0), recipes.observeRecipe(recipeFood.id).first())
+            val savedIngredient = recipes.observeIngredients(recipeFood.id).first().single()
+            assertEquals(food.id, savedIngredient.sourceFoodId)
+            assertEquals(food.name, savedIngredient.name)
+            assertEquals(125.0, savedIngredient.amount, 0.0)
             assertEquals(listOf(weight), weights.observeAll().first())
             assertEquals(ProfileState(profile, listOf(DatedGoal(date, goal))), profiles.load())
             ZipFile(savedReport).use { workbook ->

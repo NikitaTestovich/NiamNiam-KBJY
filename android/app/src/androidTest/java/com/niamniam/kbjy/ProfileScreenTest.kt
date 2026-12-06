@@ -36,7 +36,7 @@ class ProfileScreenTest {
         fill("Белки", "120")
         fill("Жиры", "70")
         fill("Углеводы", "240")
-        compose.onNodeWithText("Сохранить").performScrollTo().performClick()
+        compose.onNodeWithText("Сохранить").performClick()
         compose.runOnIdle {
             assertEquals(30, profile!!.age)
             assertEquals(1.55, profile!!.activityFactor, 0.0)
@@ -69,7 +69,7 @@ class ProfileScreenTest {
             ProfileScreen(initial = ProfileState(existing, emptyList()), onSave = { _, _ -> saved = true })
         }
         compose.onNodeWithText("Цель, ккал").performScrollTo().performTextInput("2100")
-        compose.onNodeWithText("Сохранить").performScrollTo().performClick()
+        compose.onNodeWithText("Сохранить").performClick()
         compose.onNodeWithText("Проверьте значения и сумму процентов.").assertExists()
         compose.runOnIdle { org.junit.Assert.assertFalse(saved) }
     }

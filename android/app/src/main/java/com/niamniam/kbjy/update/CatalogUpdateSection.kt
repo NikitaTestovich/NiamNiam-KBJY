@@ -2,7 +2,7 @@ package com.niamniam.kbjy.update
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Button
+import com.niamniam.kbjy.DiaryAction
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +11,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -55,7 +59,7 @@ internal fun CatalogUpdateSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label("Обновление блюд", "Dish catalog updates"), style = MaterialTheme.typography.titleLarge)
-        Button(enabled = !busy, onClick = {
+        DiaryAction(enabled = !busy, onClick = {
             status = null
             available = null
             runUpdate {
@@ -65,7 +69,7 @@ internal fun CatalogUpdateSection(
         }) { Text(label("Проверить", "Check")) }
         available?.let { update ->
             Text(label("Новых блюд: ${update.newCount}", "New dishes: ${update.newCount}"))
-            Button(enabled = !busy, onClick = {
+            DiaryAction(enabled = !busy, onClick = {
                 runUpdate {
                     val added = download(update)
                     available = null
@@ -74,8 +78,10 @@ internal fun CatalogUpdateSection(
                 }
             }) { Text(label("Скачать", "Download")) }
         }
-        if (busy) Text(label("Подождите…", "Please wait…"))
-        status?.let { Text(it) }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (busy) Text(label("Выполняется обновление каталога…", "Working on the catalog update…"),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        status?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        error?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.error) }
     }
 }

@@ -5,17 +5,20 @@ import com.niamniam.kbjy.displayUnit
 
 import com.niamniam.kbjy.BackButton
 
+import com.niamniam.kbjy.DiaryAction
+import com.niamniam.kbjy.DiaryField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -27,6 +30,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.niamniam.kbjy.PortionCalculator
 import com.niamniam.kbjy.data.DiaryDao
@@ -105,6 +109,7 @@ fun RecipeScreen(
     fun label(ru: String, en: String) = if (russian) ru else en
     fun parseNumber(value: String) = value.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() && it > 0 }
     var name by rememberSaveable(initialRecipe?.food?.id) { mutableStateOf(initialRecipe?.food?.name.orEmpty()) }
+    var findingIngredient by rememberSaveable { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
     var selection by rememberSaveable(stateSaver = ingredientsSaver) { mutableStateOf<List<RecipeIngredient>>(emptyList()) }
     val selected = selection.firstOrNull()?.food
@@ -117,52 +122,80 @@ fun RecipeScreen(
     val showServing = allowDiaryEntry && initialRecipe == null
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        BackButton(english = !russian, enabled = !saving, onClick = onBack)
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(if (initialRecipe == null) label("Создать рецепт", "Create recipe") else label("Изменить рецепт", "Edit recipe"),
-                Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-            onDelete?.let { com.niamniam.kbjy.DeleteSavedFoodButton(!russian, it, enabled = !saving) }
-        }
-        OutlinedTextField(name, { name = it }, label = { Text(label("Название блюда", "Recipe name")) }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(search, { search = it }, label = { Text(label("Найти ингредиент", "Find an ingredient")) }, modifier = Modifier.fillMaxWidth())
-        (foods + starterFoods).filter { search.isNotBlank() && StarterCatalog.matches(it.name, search) }.take(12).forEach { food ->
-            OutlinedButton(onClick = { selection = listOf(RecipeIngredient(food, 0.0)) }) {
-                Text("${StarterCatalog.displayName(food.name, !russian)} · ${displayUnit(food.unit, !russian)}")
+    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BackButton(english = !russian, enabled = !saving, onClick = onBack)
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(if (initialRecipe == null) label("Создать рецепт", "Create recipe") else label("Изменить рецепт", "Edit recipe"),
+                    Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                onDelete?.let { com.niamniam.kbjy.DeleteSavedFoodButton(!russian, it, enabled = !saving) }
             }
-        }
-        selected?.let { food ->
-            Text(label("Ингредиент: ", "Ingredient: ") + StarterCatalog.displayName(food.name, !russian))
-            OutlinedTextField(
-                ingredientAmount, { ingredientAmount = it },
-                label = { Text(label("Количество", "Amount") + " (${displayUnit(food.unit, !russian)})") },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedButton(onClick = {
-                val amount = parseNumber(ingredientAmount)
-                if (amount == null) {
-                    error = label("Введите количество ингредиента.", "Enter an ingredient amount.")
-                } else {
-                    ingredients = ingredients + RecipeIngredient(food, amount)
-                    ingredientAmount = ""
-                    selection = emptyList()
-                    search = ""
-                    error = null
+            DiaryField(name, { name = it }, label = label("Название блюда", "Recipe name"), modifier = Modifier.fillMaxWidth())
+            Text(label("Ингредиенты", "Ingredients"), style = MaterialTheme.typography.titleMedium)
+            if (!findingIngredient) DiaryAction(onClick = { findingIngredient = true }, secondary = true) {
+                Text(label("Добавить ингредиент", "Add ingredient"))
+            }
+            if (findingIngredient) {
+                DiaryField(search, { search = it }, label = label("Найти ингредиент", "Find an ingredient"), modifier = Modifier.fillMaxWidth())
+                (foods + starterFoods).filter { search.isNotBlank() && StarterCatalog.matches(it.name, search) }.take(12).forEach { food ->
+                    OutlinedButton(onClick = { selection = listOf(RecipeIngredient(food, 0.0)) }) {
+                        Text("${StarterCatalog.displayName(food.name, !russian)} · ${displayUnit(food.unit, !russian)}")
+                    }
                 }
-            }) { Text(label("Добавить ингредиент", "Add ingredient")) }
-        }
-        ingredients.forEachIndexed { index, ingredient ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${StarterCatalog.displayName(ingredient.food.name, !russian)}: ${formatDecimal(ingredient.amount, !russian)} ${displayUnit(ingredient.food.unit, !russian)}", modifier = Modifier.weight(1f))
-                OutlinedButton(onClick = { ingredients = ingredients.filterIndexed { i, _ -> i != index } }) {
-                    Text(label("Удалить", "Remove"))
+                selected?.let { food ->
+                    Text(label("Ингредиент: ", "Ingredient: ") + StarterCatalog.displayName(food.name, !russian))
+                    DiaryField(
+                        ingredientAmount, { ingredientAmount = it },
+                        label = label("Количество", "Amount") + " (${displayUnit(food.unit, !russian)})",
+                        modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                    OutlinedButton(onClick = {
+                        val amount = parseNumber(ingredientAmount)
+                        if (amount == null) {
+                            error = label("Введите количество ингредиента.", "Enter an ingredient amount.")
+                        } else {
+                            ingredients = ingredients + RecipeIngredient(food, amount)
+                            ingredientAmount = ""
+                            selection = emptyList()
+                            search = ""
+                            findingIngredient = false
+                            error = null
+                        }
+                    }) { Text(label("Добавить ингредиент", "Add ingredient")) }
                 }
             }
+            ingredients.forEachIndexed { index, ingredient ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${StarterCatalog.displayName(ingredient.food.name, !russian)}: ${formatDecimal(ingredient.amount, !russian)} ${displayUnit(ingredient.food.unit, !russian)}", modifier = Modifier.weight(1f))
+                    OutlinedButton(onClick = { ingredients = ingredients.filterIndexed { i, _ -> i != index } }) {
+                        Text(label("Удалить", "Remove"))
+                    }
+                }
+            }
+            Text(label("Выход блюда", "Cooked yield"), style = MaterialTheme.typography.titleMedium)
+            DiaryField(cookedWeight, { cookedWeight = it }, label = label("Вес готового блюда, г", "Cooked weight, g"),
+                modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            val resolvedWeight = if (cookedWeight == displayCookedWeight) originalCookedWeight else parseNumber(cookedWeight)
+            val preview = resolvedWeight?.takeIf { name.isNotBlank() && ingredients.isNotEmpty() }?.let {
+                runCatching { calculateRecipe(name, ingredients, it) }.getOrNull()
+            }
+            Text(label("КБЖУ на 100 г", "Nutrition per 100 g"), style = MaterialTheme.typography.titleMedium)
+            if (preview == null) {
+                Text(label("Добавьте ингредиенты и вес готового блюда.", "Add ingredients and the cooked weight."),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                val kcal = formatDecimal(preview.caloriesPer100, !russian)
+                val macros = listOf(preview.proteinPer100, preview.fatPer100, preview.carbohydratePer100)
+                    .joinToString(" / ") { formatDecimal(it, !russian) }
+                Text(label("$kcal ккал · Б / Ж / У: $macros г", "$kcal kcal · Protein / fat / carbs: $macros g"))
+            }
+            if (showServing) DiaryField(portion, { portion = it }, label = label("Съеденная порция, г (необязательно)", "Serving eaten, g (optional)"), modifier = Modifier.fillMaxWidth())
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         }
-        OutlinedTextField(cookedWeight, { cookedWeight = it }, label = { Text(label("Вес готового блюда, г", "Cooked weight, g")) }, modifier = Modifier.fillMaxWidth())
-        if (showServing) OutlinedTextField(portion, { portion = it }, label = { Text(label("Съеденная порция, г (необязательно)", "Serving eaten, g (optional)")) }, modifier = Modifier.fillMaxWidth())
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(enabled = !saving, modifier = Modifier.fillMaxWidth(), onClick = {
+        DiaryAction(enabled = !saving, onClick = {
             val weight = if (cookedWeight == displayCookedWeight) originalCookedWeight else parseNumber(cookedWeight)
             val amount = parseNumber(portion)
             if (name.isBlank() || ingredients.isEmpty() || weight == null || (showServing && portion.isNotBlank() && amount == null)) {

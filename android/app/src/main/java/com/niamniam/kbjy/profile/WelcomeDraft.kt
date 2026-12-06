@@ -19,7 +19,22 @@ internal data class WelcomeDraft(
     val protein: String = "",
     val fat: String = "",
     val carbs: String = "",
+    private val otherProtein: String = "",
+    private val otherFat: String = "",
+    private val otherCarbs: String = "",
 ) {
+    val percentTotal: Double?
+        get() {
+            if (macroMode != MacroMode.PERCENT) return null
+            val entries = listOf(protein, fat, carbs).map { number(it)?.takeIf { value -> value >= 0 } }
+            return if (entries.all { it != null }) entries.filterNotNull().sum().takeIf(Double::isFinite) else null
+        }
+
+    fun switchMacroMode(mode: MacroMode): WelcomeDraft = if (macroMode == mode) this else copy(
+        macroMode = mode, protein = otherProtein, fat = otherFat, carbs = otherCarbs,
+        otherProtein = protein, otherFat = fat, otherCarbs = carbs,
+    )
+
     val profile: Profile?
         get() {
             val chosenLanguage = language ?: return null
@@ -75,6 +90,9 @@ internal data class WelcomeDraft(
         .put("protein", protein)
         .put("fat", fat)
         .put("carbs", carbs)
+        .put("otherProtein", otherProtein)
+        .put("otherFat", otherFat)
+        .put("otherCarbs", otherCarbs)
 
     companion object {
         fun fromJson(json: JSONObject) = WelcomeDraft(
@@ -91,6 +109,9 @@ internal data class WelcomeDraft(
             protein = json.optString("protein"),
             fat = json.optString("fat"),
             carbs = json.optString("carbs"),
+            otherProtein = json.optString("otherProtein"),
+            otherFat = json.optString("otherFat"),
+            otherCarbs = json.optString("otherCarbs"),
         )
     }
 }

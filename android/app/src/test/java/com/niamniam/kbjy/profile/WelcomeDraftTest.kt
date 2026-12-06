@@ -60,4 +60,15 @@ class WelcomeDraftTest {
         assertEquals(70.0, goal.fat, 0.01)
         assertEquals(210.0, goal.carbohydrate, 0.01)
     }
+
+    @Test
+    fun switchingUnitsRestoresEachSeparatelyEnteredDraft() {
+        val grams = details.copy(step = 4, protein = "100", fat = "60", carbs = "200")
+        val percents = grams.switchMacroMode(MacroMode.PERCENT).copy(protein = "25", fat = "30", carbs = "35")
+        assertEquals(90.0, requireNotNull(percents.percentTotal), 0.01)
+        assertFalse(percents.canAdvance())
+        val restored = percents.switchMacroMode(MacroMode.GRAMS)
+        assertEquals(listOf("100", "60", "200"), listOf(restored.protein, restored.fat, restored.carbs))
+        assertEquals(percents, restored.switchMacroMode(MacroMode.PERCENT))
+    }
 }

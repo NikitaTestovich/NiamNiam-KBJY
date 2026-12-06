@@ -1,7 +1,8 @@
 package com.niamniam.kbjy
 
-import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,7 +34,7 @@ class ThirdPartyNoticesTest {
             activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             compose.onNodeWithText("Источники и лицензии").assertExists()
             compose.onNodeWithText("Назад").performClick()
-            compose.onNodeWithText("Настройки").assertExists()
+            compose.onNodeWithText("Источники и лицензии").assertExists()
         }
     }
 
@@ -44,6 +45,23 @@ class ThirdPartyNoticesTest {
             compose.onNodeWithText("Sources and licenses").performScrollTo().performClick()
             compose.onNodeWithText("Leptonica 1.85.0").performClick()
             waitForNoticeText("Copyright (C) 2001-2020 Leptonica")
+        }
+    }
+
+    @Test
+    fun wrapsLicenseProseAtTheScreenWidthAndKeepsSectionsSeparate() {
+        withProfile(AppLanguage.ENGLISH) {
+            compose.onNodeWithText("Settings").performClick()
+            compose.onNodeWithText("Sources and licenses").performScrollTo().performClick()
+            compose.onNodeWithText("Database Contents License 1.0").performClick()
+            waitForNoticeText("Database Contents License (DbCL)")
+            val document = compose.onNode(hasScrollAction())
+            val prose = hasText("worldwide, royalty-free", substring = true)
+            val nextSection = hasText("2.2 Conditions of Use. You must comply with the ODbL.")
+            document.performScrollToNode(prose)
+            compose.onNode(prose).assertIsDisplayed()
+            document.performScrollToNode(nextSection)
+            compose.onNode(nextSection).assertIsDisplayed()
         }
     }
 

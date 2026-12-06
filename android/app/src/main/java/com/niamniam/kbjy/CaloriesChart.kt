@@ -2,9 +2,9 @@ package com.niamniam.kbjy
 
 import android.app.DatePickerDialog
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -52,10 +52,14 @@ internal fun CaloriesChart(
                 if (onPeriodChange != null) FilledTonalButton(onClick = { choosePeriod = true }) {
                     val defaultPeriod = period == CaloriesPeriod.lastWeek(today)
                     Text(if (defaultPeriod) {
-                        if (english) "7 days ▾" else "7 дней ▾"
+                        if (english) "7 days" else "7 дней"
                     } else {
-                        if (english) "Period ▾" else "Период ▾"
+                        if (english) "Period" else "Период"
                     })
+                    androidx.compose.material3.Icon(
+                        androidx.compose.ui.res.painterResource(R.drawable.ic_nav_expand),
+                        contentDescription = null,
+                    )
                 }
             }
             if (calories == null) {
@@ -121,6 +125,8 @@ internal fun CaloriesChart(
                                     },
                                     color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                                         else MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+                                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                                        else MaterialTheme.colorScheme.onSurface,
                                     shape = MaterialTheme.shapes.small,
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -200,7 +206,7 @@ private fun CaloriesPeriodDialog(
             show()
         }
     }
-    AlertDialog(
+    DiarySheet(
         onDismissRequest = onClose,
         title = { Text(if (english) "Calorie chart period" else "Период графика") },
         text = {
@@ -224,10 +230,10 @@ private fun CaloriesPeriodDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onApply(period) }, enabled = period.isValid(today)) {
+            DiaryAction(onClick = { onApply(period) }, enabled = period.isValid(today)) {
                 Text(if (english) "Apply" else "Применить")
             }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text(if (english) "Cancel" else "Отмена") } },
+        dismissButton = { DiaryAction(secondary = true, onClick = onClose) { Text(if (english) "Cancel" else "Отмена") } },
     )
 }

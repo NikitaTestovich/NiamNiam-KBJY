@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.niamniam.kbjy.profile.*
@@ -48,6 +49,9 @@ class ManualFoodNavigationTest {
                 compose.waitUntil(10_000) {
                     compose.onAllNodes(hasText("Базовые продукты")).fetchSemanticsNodes().isNotEmpty()
                 }
+                compose.onNodeWithText("Поиск").performTextReplacement("zzzznomatch")
+                compose.onNodeWithText("Ничего не найдено").assertExists()
+                compose.onNodeWithText("Поиск").performTextReplacement("")
                 compose.onNodeWithText("Готовые блюда").performClick()
                 val catalog = compose.onNode(hasScrollAction())
                 catalog.performScrollToNode(hasText("Бефстроганов из говядины", substring = true))
@@ -57,13 +61,17 @@ class ManualFoodNavigationTest {
                 compose.onNodeWithText("Новый продукт").performClick()
                 compose.onNodeWithText("Название").performTextInput("Рыба тест")
                 compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("250")
-                compose.onNodeWithText("Считать этикетку").performClick()
+                compose.onNodeWithText("Считать этикетку").performScrollTo().performClick()
                 compose.onNodeWithText("Открыть камеру").performClick()
                 compose.onNodeWithText("Приложение камеры недоступно. Введите данные вручную.").assertExists()
                 compose.onNodeWithText("Ввести вручную").performClick()
                 compose.onNodeWithText("Рыба тест").assertExists()
                 compose.onNodeWithText("250").assertExists()
                 compose.onNodeWithText("Назад").performClick()
+                compose.onNodeWithText("Продолжить ввод").performClick()
+                compose.onNodeWithText("Рыба тест").assertExists()
+                compose.onNodeWithText("Назад").performClick()
+                compose.onNodeWithText("Выйти без сохранения").performClick()
                 compose.onNodeWithText("Новый продукт").performClick()
                 compose.onNodeWithText("Рыба тест").assertDoesNotExist()
                 compose.onNodeWithText("250").assertDoesNotExist()
@@ -73,7 +81,7 @@ class ManualFoodNavigationTest {
                 compose.onNodeWithText("Жиры, г").performScrollTo().performTextInput("5")
                 compose.onNodeWithText("Углеводы, г").performScrollTo().performTextInput("20")
                 compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("100")
-                compose.onNodeWithText("Сохранить").performScrollTo().performClick()
+                compose.onNodeWithText("Сохранить").performClick()
                 compose.waitUntil(10_000) {
                     compose.onAllNodes(hasContentDescription("Добавить на обед")).fetchSemanticsNodes().isNotEmpty()
                 }

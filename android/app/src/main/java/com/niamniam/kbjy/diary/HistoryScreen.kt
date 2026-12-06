@@ -1,5 +1,7 @@
 package com.niamniam.kbjy.diary
 
+import com.niamniam.kbjy.DiarySheet
+import com.niamniam.kbjy.DiaryAction
 import android.app.DatePickerDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,10 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +45,7 @@ import com.niamniam.kbjy.data.isWaterEntry
 import com.niamniam.kbjy.CaloriesChart
 import com.niamniam.kbjy.CaloriesPeriod
 import com.niamniam.kbjy.DEFAULT_WATER_GOAL_ML
+import com.niamniam.kbjy.R
 import com.niamniam.kbjy.formatDecimal
 import com.niamniam.kbjy.profile.DailyGoal
 import java.time.LocalDate
@@ -87,7 +90,7 @@ fun HistoryScreen(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                HistoryDayButton("‹", if (english) "Previous day" else "День назад") { onDateSelected(date.minusDays(1)) }
+                HistoryDayButton(R.drawable.ic_nav_previous, if (english) "Previous day" else "День назад") { onDateSelected(date.minusDays(1)) }
                 TextButton(
                     modifier = Modifier.weight(1f),
                     onClick = {
@@ -100,13 +103,13 @@ fun HistoryScreen(
                         ).show()
                     },
                 ) { Text(date.format(formatter), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
-                HistoryDayButton("›", if (english) "Next day" else "День вперёд") { onDateSelected(date.plusDays(1)) }
+                HistoryDayButton(R.drawable.ic_nav_next, if (english) "Next day" else "День вперёд") { onDateSelected(date.plusDays(1)) }
             }
         }
         val grams = if (english) "g" else "г"
         val plannedWater = goal?.waterMl?.takeIf { it.isFinite() && it > 0.0 }
         LazyColumn(
-            Modifier.testTag("history-list"),
+            Modifier.weight(1f).testTag("history-list"),
             state = listState,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -140,9 +143,6 @@ fun HistoryScreen(
                 HistoryMetric(if (english) "Fluid" else "Жидкость", dayEntries.sumOf { it.drinkMl },
                     plannedWater ?: DEFAULT_WATER_GOAL_ML, if (english) "ml" else "мл", english, usingDefault = plannedWater == null)
             }
-            item {
-                Button(onClick = { onAdd(date) }, modifier = Modifier.fillMaxWidth()) { Text(if (english) "Add entry" else "Добавить запись") }
-            }
             if (dayEntries.isEmpty()) {
                 item { Text(if (english) "No entries for this day" else "За этот день нет записей") }
             } else {
@@ -160,17 +160,28 @@ fun HistoryScreen(
                 }
             }
         }
+        DiaryAction(onClick = { onAdd(date) }) {
+            Text(if (english) "Add entry" else "Добавить запись")
+        }
     }
     dayEntries.find { it.id == editingId }?.let { entry ->
         DiaryEntryEditor(entry, english, onDismiss = { editingId = null }, onUpdate = onUpdate)
     }
     pendingDelete?.let { id ->
-        AlertDialog(
+        DiarySheet(
+            busy = busy,
             onDismissRequest = { if (!busy) { pendingDelete = null; error = false } },
             title = { Text(if (english) "Delete entry?" else "Удалить запись?") },
-            text = { if (error) Text(if (english) "Could not delete. Try again." else "Не удалось удалить. Попробуйте ещё раз.") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    dayEntries.firstOrNull { it.id == pendingDelete }?.let {
+                        Text(StarterCatalog.displayName(it.name, english))
+                    }
+                    if (error) Text(if (english) "Could not delete. Try again." else "Не удалось удалить. Попробуйте ещё раз.")
+                }
+            },
             confirmButton = {
-                Button(enabled = !busy, onClick = {
+                DiaryAction(destructive = true, enabled = !busy, onClick = {
                     busy = true
                     error = false
                     scope.launch {
@@ -190,7 +201,7 @@ fun HistoryScreen(
                 }
             },
             dismissButton = {
-                TextButton(enabled = !busy, onClick = { pendingDelete = null; error = false }) {
+                DiaryAction(secondary = true, enabled = !busy, onClick = { pendingDelete = null; error = false }) {
                     Text(if (english) "Cancel" else "Отмена")
                 }
             },
@@ -244,16 +255,16 @@ private fun HistoryEntryCard(
                 if (entry.drinkMl > 0) {
                     Text(if (english) "Fluid: ${number(entry.drinkMl)} ml" else "Жидкость: ${number(entry.drinkMl)} мл")
                 }
-                DiaryEntryActions(english, onEdit, onDelete, Modifier.align(Alignment.End))
+                DiaryEntryActions(english, onEdit, onDelete, Modifier.fillMaxWidth(), showLabels = true)
             }
         }
     }
 }
 
 @Composable
-private fun HistoryDayButton(glyph: String, label: String, onClick: () -> Unit) {
+private fun HistoryDayButton(icon: Int, label: String, onClick: () -> Unit) {
     IconButton(onClick, modifier = Modifier.semantics { contentDescription = label }) {
-        Text(glyph, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+        Icon(painterResource(icon), contentDescription = null)
     }
 }
 
@@ -290,7 +301,7 @@ private fun HistoryMetric(label: String, actual: Double, goal: Double?, unit: St
             )
         }
         if (goal != null) {
-            val progress = if (goal > 0.0) (actual / goal).coerceIn(0.0, 1.0).toFloat() else 1f
+            val progress = if (gap == "0" || goal <= 0.0) 1f else (actual / goal).coerceIn(0.0, 1.0).toFloat()
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth().height(6.dp),

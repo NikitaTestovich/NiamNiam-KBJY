@@ -4,15 +4,14 @@ import com.niamniam.kbjy.data.StarterCatalog
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.room.withTransaction
 import com.niamniam.kbjy.data.DiaryDatabase
@@ -106,7 +105,7 @@ internal fun SavedCatalogProposalDialog(food: Food, database: DiaryDatabase, eng
     if (details != null) {
         CatalogProposalDialog(food, details.cookedGrams, details.ingredients, english, onDismiss)
     } else {
-        AlertDialog(
+        DiarySheet(
             onDismissRequest = onDismiss,
             title = { Text(catalogProposalLabel(english)) },
             text = {
@@ -134,9 +133,9 @@ internal fun CatalogProposalDialog(food: Food, cookedGrams: Double?, ingredients
     fun tr(ru: String, en: String) = if (english) en else ru
     val formatted = "%.2f / %.2f / %.2f / %.2f".format(if (english) Locale.ENGLISH else Locale.forLanguageTag("ru"),
         food.caloriesPer100, food.proteinPer100, food.fatPer100, food.carbohydratePer100)
-    AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { Text(catalogProposalLabel(english)) },
+    DiarySheet(busy = busy, onDismissRequest = { if (!busy) onDismiss() }, title = { Text(catalogProposalLabel(english)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(StarterCatalog.displayName(food.name, english))
                 val unit = displayUnit(food.unit, english)
                 Text(tr("Ккал / белки / жиры / углеводы на 100 $unit", "Calories / protein / fat / carbs per 100 $unit"))
@@ -156,12 +155,16 @@ internal fun CatalogProposalDialog(food: Food, cookedGrams: Double?, ingredients
                     "unavailable" -> tr("Не удалось отправить заявку. Проверьте интернет и повторите попытку.", "Couldn't submit. Check your connection and try again.")
                     else -> null
                 }
-                message?.let { Text(it, color = if (result == "sent") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error) }
+                message?.let {
+                    Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = if (result == "sent") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                }
             }
         },
         confirmButton = {
-            if (result == "sent") Button(onClick = onDismiss) { Text(tr("Готово", "Done")) }
-            else Button(enabled = !busy && endpoint.isNotBlank(), onClick = {
+            if (endpoint.isBlank()) DiaryAction(onClick = onDismiss) { Text(tr("Вернуться к карточке", "Back to food")) }
+            else if (result == "sent") DiaryAction(onClick = onDismiss) { Text(tr("Готово", "Done")) }
+            else DiaryAction(enabled = !busy, onClick = {
                 busy = true
                 scope.launch {
                     try {
@@ -181,6 +184,6 @@ internal fun CatalogProposalDialog(food: Food, cookedGrams: Double?, ingredients
                 }
             }) { Text(if (busy) tr("Отправка…", "Sending…") else tr("Отправить", "Submit")) }
         },
-        dismissButton = { if (result != "sent") BackButton(english, enabled = !busy, onClick = onDismiss) },
+        dismissButton = { if (endpoint.isNotBlank() && result != "sent") BackButton(english, enabled = !busy, onClick = onDismiss) },
     )
 }

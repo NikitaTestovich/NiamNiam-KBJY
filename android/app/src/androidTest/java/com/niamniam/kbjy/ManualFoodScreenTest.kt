@@ -35,7 +35,7 @@ class ManualFoodScreenTest {
         compose.onNodeWithText("Название").performTextInput("Рыба")
         compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("250")
         compose.runOnIdle { label.value = ParsedLabel(LabelBasis.PER_100_GRAMS, 200.0, 10.0, 5.0, 20.0) }
-        compose.onNodeWithText("Сохранить").performScrollTo().performClick()
+        compose.onNodeWithText("Сохранить").performClick()
         compose.runOnIdle {
             val entry = checkNotNull(saved)
             assertEquals("Рыба", entry.name)
@@ -56,7 +56,7 @@ class ManualFoodScreenTest {
         compose.onNodeWithText("Название").performTextInput("Тестовая этикетка")
         compose.onNodeWithText("Жиры, г").performScrollTo().performTextReplacement("7,5")
         compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("50")
-        compose.onNodeWithText("Сохранить").performScrollTo().performClick()
+        compose.onNodeWithText("Сохранить").performClick()
         compose.runOnIdle {
             val entry = checkNotNull(saved)
             assertEquals(200.0, entry.caloriesPer100, 0.0)
@@ -79,7 +79,7 @@ class ManualFoodScreenTest {
         compose.onNodeWithText("Название").performTextInput("Тест")
         compose.onNodeWithText("Размер порции с этикетки, г").performScrollTo().performTextInput("50")
         compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("250")
-        compose.onNodeWithText("Сохранить").performScrollTo().performClick()
+        compose.onNodeWithText("Сохранить").performClick()
         compose.runOnIdle {
             val entry = checkNotNull(saved)
             assertEquals(200.0, entry.caloriesPer100, 0.0)
@@ -91,7 +91,7 @@ class ManualFoodScreenTest {
     fun rejectsEmptyValuesAndSavesEnteredPortion() {
         var saved: ManualFoodEntry? = null
         compose.setContent { ManualFoodScreen(onSave = { saved = it }, modifier = compactForm) }
-        compose.onNodeWithText("Сохранить").performScrollTo().performClick()
+        compose.onNodeWithText("Сохранить").performClick()
         compose.onNodeWithText("Укажите название, неотрицательные значения и порцию больше нуля.")
             .performScrollTo().assertIsDisplayed()
         assertNull(saved)
@@ -101,7 +101,7 @@ class ManualFoodScreenTest {
         compose.onNodeWithText("Жиры, г").performScrollTo().performTextInput("5")
         compose.onNodeWithText("Углеводы, г").performScrollTo().performTextInput("20")
         compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("250")
-        compose.onNodeWithText("Сохранить").performScrollTo().performClick()
+        compose.onNodeWithText("Сохранить").performClick()
         compose.runOnIdle {
             val entry = checkNotNull(saved)
             assertEquals(250.0, entry.portion, 0.0)

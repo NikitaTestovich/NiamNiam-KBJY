@@ -12,7 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -59,7 +59,7 @@ class ReportScreenRestorationTest {
         val dao = database.diaryDao()
         val firstOfMonth = LocalDate.now().minusMonths(1).withDayOfMonth(1)
         val nextMonth = firstOfMonth.plusMonths(1)
-        val expectedPeriod = "$firstOfMonth — ${nextMonth.minusDays(1)}"
+        val expectedPeriod = "${formatDiaryDate(firstOfMonth, false)} – ${formatDiaryDate(nextMonth.minusDays(1), false)}"
         val included = DiaryEntry(date = firstOfMonth.toString(), meal = "lunch", name = "Запись выбранного месяца",
             amount = 100.0, unit = "г", calories = 75.0, protein = 2.0, fat = 1.0, carbohydrate = 14.0)
         val excluded = included.copy(date = nextMonth.toString(), name = "Запись текущего месяца")
@@ -83,10 +83,10 @@ class ReportScreenRestorationTest {
             waitForText("Среднее за день")
             compose.onNodeWithText("Сохранить XLSX").performScrollTo().performClick()
             waitForText("Не удалось сохранить XLSX")
-            compose.onNodeWithText("Месяц").assertIsNotEnabled()
+            compose.onNodeWithText("Месяц").assertIsSelected()
             compose.onNodeWithText("Повторить сохранение").performScrollTo().performClick()
             waitForText("Отчёт сохранён")
-            compose.onNodeWithText("Месяц").assertIsNotEnabled()
+            compose.onNodeWithText("Месяц").assertIsSelected()
             compose.onNodeWithText(expectedPeriod).assertExists()
             assertEquals(2, attempts.get())
             ZipFile(file).use { zip ->
@@ -165,9 +165,9 @@ class ReportScreenRestorationTest {
             val restoration = StateRestorationTester(compose)
             restoration.setContent { ReportScreen(database.diaryDao(), AppLanguage.RUSSIAN, onBack = {}) }
             compose.onNodeWithText("Месяц").performClick()
-            compose.onNodeWithText("Месяц").assertIsNotEnabled()
+            compose.onNodeWithText("Месяц").assertIsSelected()
             restoration.emulateSavedInstanceStateRestore()
-            compose.onNodeWithText("Месяц").assertIsNotEnabled()
+            compose.onNodeWithText("Месяц").assertIsSelected()
         } finally {
             database.close()
         }

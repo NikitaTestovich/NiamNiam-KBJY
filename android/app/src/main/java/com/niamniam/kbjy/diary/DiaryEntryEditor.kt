@@ -1,15 +1,13 @@
 package com.niamniam.kbjy.diary
 
+import com.niamniam.kbjy.DiarySheet
+import com.niamniam.kbjy.DiaryField
+import com.niamniam.kbjy.DiaryAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -101,18 +99,19 @@ private fun EditEntryDialog(entry: DiaryEntry, english: Boolean, busy: Boolean, 
         }
     }?.takeIf { it.isFinite() && it >= 0 }
     val valid = name.isNotBlank() && quantity != null && kcal != null && proteins != null && fats != null && carbohydrates != null && volume != null
-    AlertDialog(
+    DiarySheet(
+        busy = busy,
         onDismissRequest = onDismiss,
         title = { Text(if (english) "Edit entry" else "Изменить запись") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(if (english) "Nutrition values per 100 ${entry.unit}." else "Пищевая ценность на 100 ${entry.unit}.")
-                OutlinedTextField(name, { name = it }, label = { Text(if (english) "Name" else "Название") })
-                OutlinedTextField(amount, { amount = it }, label = { Text((if (english) "Amount" else "Количество") + " (${entry.unit})") })
-                OutlinedTextField(calories, { calories = it }, label = { Text(if (english) "Calories, kcal" else "Калории, ккал") })
-                OutlinedTextField(protein, { protein = it }, label = { Text(if (english) "Protein, g" else "Белки, г") })
-                OutlinedTextField(fat, { fat = it }, label = { Text(if (english) "Fat, g" else "Жиры, г") })
-                OutlinedTextField(carbs, { carbs = it }, label = { Text(if (english) "Carbohydrates, g" else "Углеводы, г") })
+                DiaryField(name, { name = it }, label = if (english) "Name" else "Название")
+                DiaryField(amount, { amount = it }, label = (if (english) "Amount" else "Количество") + " (${entry.unit})")
+                DiaryField(calories, { calories = it }, label = if (english) "Calories, kcal" else "Калории, ккал")
+                DiaryField(protein, { protein = it }, label = if (english) "Protein, g" else "Белки, г")
+                DiaryField(fat, { fat = it }, label = if (english) "Fat, g" else "Жиры, г")
+                DiaryField(carbs, { carbs = it }, label = if (english) "Carbohydrates, g" else "Углеводы, г")
                 if (entry.drinkMl > 0 && volume != null) {
                     Text((if (english) "Fluid: %.2f ml" else "Жидкость: %.2f мл").format(volume))
                 }
@@ -120,12 +119,12 @@ private fun EditEntryDialog(entry: DiaryEntry, english: Boolean, busy: Boolean, 
             }
         },
         confirmButton = {
-            TextButton(enabled = valid && !busy, onClick = {
+            DiaryAction(enabled = valid && !busy, onClick = {
                 onSave(entry.copy(name = if (name == displayedName) entry.name else name.trim(), amount = quantity!!, calories = kcal!!,
                     protein = proteins!!, fat = fats!!, carbohydrate = carbohydrates!!, drinkMl = volume!!))
             }) { Text(if (english) "Save" else "Сохранить") }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(if (english) "Cancel" else "Отмена") } },
+        dismissButton = { DiaryAction(secondary = true, enabled = !busy, onClick = onDismiss) { Text(if (english) "Cancel" else "Отмена") } },
     )
 }
 
@@ -149,16 +148,16 @@ private fun EditWaterDialog(
             else -> entry.amount * (it / entry.drinkMl)
         }
     }?.takeIf { it.isFinite() && it > 0 }
-    AlertDialog(
+    DiarySheet(
+        busy = busy,
         onDismissRequest = onDismiss,
         title = { Text(if (english) "Edit water entry" else "Изменить запись воды") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                DiaryField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text(if (english) "Water volume, ml" else "Объём воды, мл") },
-                    singleLine = true,
+                    label = if (english) "Water volume, ml" else "Объём воды, мл",
                     enabled = !busy,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
@@ -167,10 +166,10 @@ private fun EditWaterDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = !busy && volume != null && amount != null, onClick = {
+            DiaryAction(enabled = !busy && volume != null && amount != null, onClick = {
                 onSave(entry.copy(drinkMl = checkNotNull(volume), amount = checkNotNull(amount)))
             }) { Text(if (english) "Save" else "Сохранить") }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(if (english) "Cancel" else "Отмена") } },
+        dismissButton = { DiaryAction(secondary = true, enabled = !busy, onClick = onDismiss) { Text(if (english) "Cancel" else "Отмена") } },
     )
 }

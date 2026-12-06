@@ -128,7 +128,7 @@ class ScannedCodeRestorationTest {
                 scenario.recreate()
                 compose.onNodeWithText("Название").performTextInput(name)
                 compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("50")
-                compose.onNodeWithText("Считать этикетку").performClick()
+                compose.onNodeWithText("Считать этикетку").performScrollTo().performClick()
                 compose.onNodeWithText("Открыть камеру").performClick()
                 compose.waitUntil(20_000) {
                     compose.onAllNodesWithText("Проверьте все распознанные значения по этикетке.")
@@ -136,7 +136,7 @@ class ScannedCodeRestorationTest {
                 }
                 compose.onNodeWithText(name).assertExists()
                 compose.onNodeWithText("Жиры, г").performScrollTo().performTextReplacement("3,5")
-                compose.onNodeWithText("Сохранить").performScrollTo().performClick()
+                compose.onNodeWithText("Сохранить").performClick()
                 compose.waitUntil(10_000) { runBlocking { dao.findByBarcode(code) } != null }
                 val saved = checkNotNull(runBlocking { dao.findByBarcode(code) })
                 assertEquals(name, saved.name)

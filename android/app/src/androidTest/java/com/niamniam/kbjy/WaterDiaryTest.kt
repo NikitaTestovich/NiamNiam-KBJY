@@ -51,9 +51,14 @@ class WaterDiaryTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.onNodeWithContentDescription("Добавить на завтрак").performScrollTo().performClick()
                 compose.onNodeWithText("Назад").performClick()
-                compose.onNodeWithContentDescription("Добавить воду").performScrollTo().performClick()
+                compose.onNodeWithTag("quick-add-water").performScrollTo().performClick()
+                val panel = compose.onNodeWithTag("diary-sheet").fetchSemanticsNode().boundsInRoot
+                val save = compose.onNodeWithText("Записать воду").fetchSemanticsNode().boundsInRoot
+                assertTrue("Save spans the sheet instead of sharing a row with cancel", save.width >= panel.width * .75f)
+                compose.onNodeWithText("250 мл").performClick()
+                compose.onNodeWithText("250").assertExists()
                 compose.onNodeWithText("Объём, мл").performTextReplacement("361,25")
-                compose.onNodeWithText("Добавить").performClick()
+                compose.onNodeWithText("Записать воду").performClick()
                 val newWater = hasText("361,25 мл") and hasAnyAncestor(hasTestTag("today-water"))
                 compose.waitUntil(8_000) { compose.onAllNodes(hasText("361,25 мл", substring = true)).fetchSemanticsNodes().isNotEmpty() }
                 val saved = runBlocking { dao.entriesBetween(date, date).single { it.id !in before && it.id != legacyId && it.id != teaId } }
