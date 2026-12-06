@@ -39,7 +39,7 @@ internal fun DiaryField(
     val border = when {
         error != null -> colors.error
         focused -> colors.primary
-        else -> colors.outlineVariant
+        else -> colors.outline
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         BasicTextField(
@@ -84,7 +84,7 @@ internal fun DiaryChoice(
         color = if (selected) colors.primaryContainer else colors.surfaceContainerLow,
         contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
         shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, if (selected) colors.primary else colors.outlineVariant),
+        border = BorderStroke(1.dp, if (selected) colors.primary else colors.outline),
     ) {
         Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
             Text(label, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -106,7 +106,7 @@ internal fun DiaryAction(
     if (secondary) {
         OutlinedButton(onClick, modifier, enabled = enabled, shape = shape,
             colors = ButtonDefaults.outlinedButtonColors(containerColor = colors.surfaceContainerLow),
-            border = BorderStroke(1.dp, colors.outlineVariant), content = content)
+            border = BorderStroke(1.dp, if (enabled) colors.outline else colors.outlineVariant), content = content)
     } else {
         Button(onClick, modifier, enabled = enabled, shape = shape,
             colors = if (destructive) ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)

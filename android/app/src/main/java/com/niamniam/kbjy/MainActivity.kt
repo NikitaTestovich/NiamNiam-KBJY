@@ -89,7 +89,10 @@ class MainActivity : ComponentActivity() {
             var profileState by remember { mutableStateOf(loadedProfile.getOrNull()) }
             var theme by remember { mutableStateOf(profileState?.profile?.theme ?: AppTheme.LIGHT) }
             SideEffect {
-                WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = theme != AppTheme.DARK
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = theme != AppTheme.DARK
+                    isAppearanceLightNavigationBars = theme != AppTheme.DARK
+                }
             }
             NiamNiamTheme(theme) {
                 var date by remember { mutableStateOf(LocalDate.now().toString()) }

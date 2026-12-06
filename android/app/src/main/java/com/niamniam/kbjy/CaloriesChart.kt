@@ -125,6 +125,8 @@ internal fun CaloriesChart(
                                     },
                                     color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                                         else MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+                                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
+                                        else MaterialTheme.colorScheme.onSurface,
                                     shape = MaterialTheme.shapes.small,
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {

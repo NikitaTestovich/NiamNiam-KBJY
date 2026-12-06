@@ -7,12 +7,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.niamniam.kbjy.profile.DailyGoal
+import com.niamniam.kbjy.profile.AppTheme
+import com.niamniam.kbjy.profile.NiamNiamTheme
+import androidx.compose.runtime.mutableStateOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -20,6 +25,27 @@ import org.junit.Test
 
 class TodaySummaryTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun allThemesShowTheSameReachedGoalWhenValuesRoundToTheSameAmount() {
+        val theme = mutableStateOf(AppTheme.LIGHT)
+        compose.setContent {
+            NiamNiamTheme(theme.value) {
+                TodaySummary(
+                    DiaryItem(2000.001, 100.001, 65.0, 230.0, 600.0),
+                    goal = DailyGoal(2000.0, 100.0, 65.0, 230.0, 2000.0),
+                    english = false,
+                )
+            }
+        }
+        for (option in AppTheme.entries) {
+            compose.runOnIdle { theme.value = option }
+            compose.onAllNodesWithText("Цель достигнута").assertCountEquals(4)
+            compose.onNodeWithText("2000 / 2000 ккал").assertIsDisplayed()
+            compose.onNodeWithText("100 / 100 г").assertIsDisplayed()
+            compose.onNodeWithText("+0").assertDoesNotExist()
+        }
+    }
 
     @Test
     fun showsCaloriesAndMacrosBeforeGoalIsSet() {

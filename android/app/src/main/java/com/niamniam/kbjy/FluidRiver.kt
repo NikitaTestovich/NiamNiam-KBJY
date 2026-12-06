@@ -55,7 +55,11 @@ fun FluidRiver(consumedMl: Double, goalMl: Double?, english: Boolean, compact: B
     val amount = "${formatDecimal(consumedMl, english)} / ${formatDecimal(target, english)}"
     val label = if (english) "Fluid: $amount ml" else "Жидкость: $amount мл"
     if (compact) {
-        Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.medium) {
+        Surface(
+            color = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            shape = MaterialTheme.shapes.medium,
+        ) {
             Row(
                 Modifier.fillMaxWidth().padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -1,0 +1,35 @@
+package com.niamniam.kbjy
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import com.niamniam.kbjy.profile.AppTheme
+import com.niamniam.kbjy.profile.diaryColorScheme
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ThemeReadabilityTest {
+    @Test
+    fun allThemesKeepSummaryLabelsAndControlsReadable() {
+        for (theme in AppTheme.entries) {
+            val colors = diaryColorScheme(theme)
+            fun check(label: String, foreground: Color, background: Color, minimum: Float = 4.5f) {
+                val a = foreground.luminance()
+                val b = background.luminance()
+                val contrast = (maxOf(a, b) + 0.05f) / (minOf(a, b) + 0.05f)
+                assertTrue("$theme $label: $contrast < $minimum", contrast >= minimum)
+            }
+
+            check("page text", colors.onSurface, colors.surface)
+            check("field value", colors.onSurface, colors.surfaceContainerLow)
+            check("field unit", colors.onSurfaceVariant, colors.surfaceContainerLow)
+            check("field outline", colors.outline, colors.surfaceContainerLow, 3f)
+            check("active date label", colors.onPrimaryContainer, colors.primaryContainer)
+            check("water amount", colors.onTertiaryContainer, colors.tertiaryContainer)
+            check("calorie overage", colors.onErrorContainer, colors.errorContainer)
+            check("macro overage", colors.error, colors.surfaceContainerLow)
+            check("delete button", colors.onError, colors.error)
+            check("history progress", colors.primary, colors.surfaceContainerHighest, 3f)
+            check("history overage progress", colors.error, colors.surfaceContainerHighest, 3f)
+        }
+    }
+}

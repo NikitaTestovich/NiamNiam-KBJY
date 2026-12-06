@@ -301,7 +301,7 @@ private fun HistoryMetric(label: String, actual: Double, goal: Double?, unit: St
             )
         }
         if (goal != null) {
-            val progress = if (goal > 0.0) (actual / goal).coerceIn(0.0, 1.0).toFloat() else 1f
+            val progress = if (gap == "0" || goal <= 0.0) 1f else (actual / goal).coerceIn(0.0, 1.0).toFloat()
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth().height(6.dp),

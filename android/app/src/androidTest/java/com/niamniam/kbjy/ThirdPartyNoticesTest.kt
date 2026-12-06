@@ -48,6 +48,17 @@ class ThirdPartyNoticesTest {
     }
 
     @Test
+    fun wrapsLicenseProseAtTheScreenWidthAndKeepsSectionsSeparate() {
+        withProfile(AppLanguage.ENGLISH) {
+            compose.onNodeWithText("Settings").performClick()
+            compose.onNodeWithText("Sources and licenses").performScrollTo().performClick()
+            compose.onNodeWithText("Database Contents License 1.0").performClick()
+            waitForNoticeText("worldwide, royalty-free")
+            waitForNoticeText("2.2 Conditions of Use. You must comply with the ODbL.")
+        }
+    }
+
+    @Test
     fun opensGoogleDependencyNoticesFromTheBundledList() {
         withProfile(AppLanguage.ENGLISH) {
             compose.onNodeWithText("Settings").performClick()

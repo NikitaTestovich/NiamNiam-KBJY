@@ -33,17 +33,19 @@ fun TodaySummary(totals: DiaryItem, goal: DailyGoal?, english: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val target = goal?.calories?.takeIf { it.isFinite() && it > 0 }
     val difference = target?.minus(totals.calories)
-    val over = difference != null && difference < 0
+    val gap = difference?.let { formatDecimal(abs(it), english) }
+    val reached = gap == "0"
+    val over = difference != null && difference < 0 && !reached
     val kcal = if (english) "kcal" else "ккал"
     val amount = when {
-        difference == null -> formatDecimal(totals.calories, english)
-        over -> "+${formatDecimal(abs(difference), english)}"
-        else -> formatDecimal(difference, english)
+        gap == null -> formatDecimal(totals.calories, english)
+        over -> "+$gap"
+        else -> gap
     }
     val calorieLabel = when {
         difference == null -> if (english) "kcal today" else "ккал за день"
         over -> if (english) "kcal over goal" else "ккал выше цели"
-        difference == 0.0 -> if (english) "Goal reached" else "Цель достигнута"
+        reached -> if (english) "Goal reached" else "Цель достигнута"
         english -> "kcal left"
         else -> "ккал осталось"
     }
@@ -66,7 +68,7 @@ fun TodaySummary(totals: DiaryItem, goal: DailyGoal?, english: Boolean) {
                 } else {
                     Text("${formatDecimal(totals.calories, english)} / ${formatDecimal(target, english)} $kcal")
                     LinearProgressIndicator(
-                        progress = { (totals.calories / target).coerceIn(0.0, 1.0).toFloat() },
+                        progress = { if (reached) 1f else (totals.calories / target).coerceIn(0.0, 1.0).toFloat() },
                         modifier = Modifier.fillMaxWidth(),
                         color = if (over) scheme.error else scheme.primary,
                         trackColor = scheme.surfaceContainerHighest,
@@ -115,13 +117,14 @@ private fun MacroLegendRow(name: String, value: Double, goal: Double?, english: 
         if (goal != null) {
             val difference = goal - value
             val amount = formatDecimal(abs(difference), english)
+            val over = difference < 0 && amount != "0"
             Text(when {
-                difference < 0 -> if (english) "$amount g above goal" else "На $amount г выше цели"
-                difference == 0.0 -> if (english) "Goal reached" else "Цель достигнута"
+                amount == "0" -> if (english) "Goal reached" else "Цель достигнута"
+                over -> if (english) "$amount g above goal" else "На $amount г выше цели"
                 english -> "$amount g left"
                 else -> "Осталось $amount г"
             }, Modifier.padding(start = 13.dp), style = MaterialTheme.typography.bodySmall,
-                color = if (difference < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                color = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

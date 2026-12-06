@@ -49,6 +49,19 @@ private enum class NoticeDocument(val file: String, val title: String) {
 }
 
 private val noticeParagraphBreak = Regex("\\r?\\n[ \\t]*\\r?\\n")
+private val noticeStructure = Regex("""^(?:[#*+"—–-]|\(?[\p{Alnum}]{1,4}[.)](?:\s|$)|https?://)|[ ]{3,}""")
+
+private fun displayNoticeParagraph(paragraph: String): String {
+    val lines = paragraph.lines()
+    if (lines.size < 2) return paragraph
+    val indent = lines.first().takeWhile { it == ' ' }.length
+    // Keep headings, lists, and preformatted notices in their original layout.
+    if (lines.any { '\t' in it || it.takeWhile { character -> character == ' ' }.length != indent } ||
+        lines.drop(1).any { noticeStructure.containsMatchIn(it.trim()) } ||
+        lines.dropLast(1).any { it.trim().let { line -> line.length < 42 || line.endsWith('-') } }
+    ) return paragraph
+    return lines.joinToString(" ") { it.trim() }
+}
 
 @Composable
 internal fun ThirdPartyNoticesScreen(english: Boolean, onBack: () -> Unit) {
@@ -93,9 +106,7 @@ private fun NoticeContents(document: NoticeDocument, english: Boolean) {
                 val paragraphs = assets.open("licenses/${document.file}").bufferedReader().use { reader ->
                     noticeParagraphBreak.splitToSequence(reader.readText())
                         .filter(String::isNotBlank)
-                        .flatMap { paragraph ->
-                            paragraph.lineSequence().chunked(32) { lines -> lines.joinToString("\n") }
-                        }
+                        .map(::displayNoticeParagraph)
                         .toList()
                 }
                 if (paragraphs.isEmpty()) throw IOException("Empty notice")
@@ -113,12 +124,17 @@ private fun NoticeContents(document: NoticeDocument, english: Boolean) {
             if (english) "Could not open the notice." else "Не удалось открыть текст.",
             color = MaterialTheme.colorScheme.error,
         )
-        else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
-            items(paragraphs) { paragraph ->
-                Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Text(paragraph, modifier = Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium)
-                }
+        else -> Surface(
+            Modifier.fillMaxSize(),
+            shape = MaterialTheme.shapes.medium,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(16.dp),
+            ) {
+                items(paragraphs) { paragraph -> Text(paragraph, style = MaterialTheme.typography.bodyMedium) }
             }
         }
     }
