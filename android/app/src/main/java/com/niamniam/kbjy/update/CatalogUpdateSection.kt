@@ -11,6 +11,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -74,8 +78,10 @@ internal fun CatalogUpdateSection(
                 }
             }) { Text(label("Скачать", "Download")) }
         }
-        if (busy) Text(label("Подождите…", "Please wait…"))
-        status?.let { Text(it) }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (busy) Text(label("Выполняется обновление каталога…", "Working on the catalog update…"),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        status?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        error?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.error) }
     }
 }

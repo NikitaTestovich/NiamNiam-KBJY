@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +28,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.niamniam.kbjy.PortionCalculator
 import com.niamniam.kbjy.data.DiaryDao
@@ -125,6 +127,7 @@ fun RecipeScreen(
             onDelete?.let { com.niamniam.kbjy.DeleteSavedFoodButton(!russian, it, enabled = !saving) }
         }
         OutlinedTextField(name, { name = it }, label = { Text(label("Название блюда", "Recipe name")) }, modifier = Modifier.fillMaxWidth())
+        Text(label("Ингредиенты", "Ingredients"), style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(search, { search = it }, label = { Text(label("Найти ингредиент", "Find an ingredient")) }, modifier = Modifier.fillMaxWidth())
         (foods + starterFoods).filter { search.isNotBlank() && StarterCatalog.matches(it.name, search) }.take(12).forEach { food ->
             OutlinedButton(onClick = { selection = listOf(RecipeIngredient(food, 0.0)) }) {
@@ -137,6 +140,7 @@ fun RecipeScreen(
                 ingredientAmount, { ingredientAmount = it },
                 label = { Text(label("Количество", "Amount") + " (${displayUnit(food.unit, !russian)})") },
                 modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
             OutlinedButton(onClick = {
                 val amount = parseNumber(ingredientAmount)
@@ -159,7 +163,22 @@ fun RecipeScreen(
                 }
             }
         }
-        OutlinedTextField(cookedWeight, { cookedWeight = it }, label = { Text(label("Вес готового блюда, г", "Cooked weight, g")) }, modifier = Modifier.fillMaxWidth())
+        Text(label("Выход блюда", "Cooked yield"), style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(cookedWeight, { cookedWeight = it }, label = { Text(label("Вес готового блюда, г", "Cooked weight, g")) },
+            modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+        val preview = parseNumber(cookedWeight)?.takeIf { name.isNotBlank() && ingredients.isNotEmpty() }?.let {
+            runCatching { calculateRecipe(name, ingredients, it) }.getOrNull()
+        }
+        Text(label("КБЖУ на 100 г", "Nutrition per 100 g"), style = MaterialTheme.typography.titleMedium)
+        if (preview == null) {
+            Text(label("Добавьте ингредиенты и вес готового блюда.", "Add ingredients and the cooked weight."),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            val kcal = formatDecimal(preview.caloriesPer100, !russian)
+            val macros = listOf(preview.proteinPer100, preview.fatPer100, preview.carbohydratePer100)
+                .joinToString(" / ") { formatDecimal(it, !russian) }
+            Text(label("$kcal ккал · Б / Ж / У: $macros г", "$kcal kcal · Protein / fat / carbs: $macros g"))
+        }
         if (showServing) OutlinedTextField(portion, { portion = it }, label = { Text(label("Съеденная порция, г (необязательно)", "Serving eaten, g (optional)")) }, modifier = Modifier.fillMaxWidth())
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Button(enabled = !saving, modifier = Modifier.fillMaxWidth(), onClick = {

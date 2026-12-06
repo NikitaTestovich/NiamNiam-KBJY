@@ -1,6 +1,7 @@
 package com.niamniam.kbjy
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,6 +22,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -58,9 +62,18 @@ internal fun ThirdPartyNoticesScreen(english: Boolean, onBack: () -> Unit) {
 
         if (document == null) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
-                items(NoticeDocument.entries) { item ->
-                    OutlinedButton(onClick = { opened = item }, modifier = Modifier.fillMaxWidth()) {
-                        Text(item.label(english))
+                val groups = listOf(
+                    (if (english) "Sources" else "Источники") to NoticeDocument.entries.take(3),
+                    (if (english) "Libraries" else "Библиотеки") to NoticeDocument.entries.drop(3),
+                )
+                for ((heading, documents) in groups) {
+                    item { Text(heading, style = MaterialTheme.typography.titleMedium) }
+                    items(documents) { item ->
+                        ListItem(
+                            headlineContent = { Text(item.label(english)) },
+                            trailingContent = { Icon(painterResource(R.drawable.ic_nav_next), contentDescription = null) },
+                            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { opened = item },
+                        )
                     }
                 }
             }

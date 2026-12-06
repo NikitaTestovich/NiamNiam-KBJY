@@ -80,8 +80,18 @@ fun CaptureScreen(
         Text(
             if (forBarcode) {
                 if (english) "Scan a barcode or QR code" else "Сканировать штрихкод или QR-код"
-            } else if (english) "Photograph the label" else "Сфотографировать этикетку",
+            } else if (english) "Read nutrition label" else "Считать этикетку",
             style = MaterialTheme.typography.headlineSmall,
+        )
+        Text(
+            if (forBarcode) {
+                if (english) "Keep the whole code in the frame and move closer if needed."
+                else "Поместите код целиком в кадр. Поднесите упаковку ближе, если код мелкий."
+            } else {
+                if (english) "Include the table headings, numbers and units. Review the results before saving."
+                else "Захватите заголовок таблицы, значения и единицы. Проверьте результат перед сохранением."
+            },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         failure?.let {
             val message = when (it) {

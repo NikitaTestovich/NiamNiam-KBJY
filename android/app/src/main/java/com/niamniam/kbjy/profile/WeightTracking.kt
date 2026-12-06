@@ -3,7 +3,9 @@ package com.niamniam.kbjy.profile
 import com.niamniam.kbjy.BackButton
 import com.niamniam.kbjy.R
 import com.niamniam.kbjy.formatDecimal
+import com.niamniam.kbjy.formatDiaryDate
 
+import android.app.DatePickerDialog
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -23,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -34,6 +38,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -102,7 +108,7 @@ fun weightsInPeriod(measurements: List<WeightMeasurement>, period: WeightPeriod,
 }
 
 @Composable
-fun WeightScreen(dao: WeightDao, language: AppLanguage, onBack: () -> Unit) {
+fun WeightScreen(dao: WeightDao, language: AppLanguage, profileWeight: Double? = null, onBack: () -> Unit) {
     val all by dao.observeAll().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
     var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
@@ -116,6 +122,7 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, onBack: () -> Unit) {
     var storageError by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val isRussian = language == AppLanguage.RUSSIAN
+    val context = LocalContext.current
     fun label(ru: String, en: String) = if (isRussian) ru else en
     val visible = remember(all, period) { weightsInPeriod(all, period, LocalDate.now()) }
     BackHandler(enabled = busy) {}
@@ -124,13 +131,13 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, onBack: () -> Unit) {
         Text(label("Вес", "Weight"), style = MaterialTheme.typography.headlineMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             WeightPeriod.entries.forEach { option ->
-                OutlinedButton(onClick = { period = option }) {
+                FilterChip(selected = period == option, onClick = { period = option }, label = {
                     Text(when (option) {
                         WeightPeriod.WEEK -> label("Неделя", "Week")
                         WeightPeriod.MONTH -> label("Месяц", "Month")
                         WeightPeriod.ALL -> label("Всё", "All")
                     })
-                }
+                })
             }
         }
         Text(label("Выбранный период: ", "Selected period: ") + when (period) {
@@ -139,8 +146,16 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, onBack: () -> Unit) {
             WeightPeriod.ALL -> label("всё время", "all time")
         })
         if (visible.isEmpty()) {
+            if (all.isEmpty() && profileWeight != null) {
+                Text(formatDecimal(profileWeight, !isRussian) + label(" кг", " kg"),
+                    style = MaterialTheme.typography.headlineSmall)
+                Text(label("Вес из профиля", "Weight from profile"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Text(label("Добавьте замер веса", "Add a weight measurement"))
         } else {
+            Text(label("Последний замер", "Last measurement") + ": " +
+                formatDecimal(visible.last().kilograms, !isRussian) + label(" кг", " kg"),
+                style = MaterialTheme.typography.titleLarge)
             WeightChart(visible)
             if (visible.size >= 2) {
                 val delta = visible.last().kilograms - visible.first().kilograms
@@ -160,7 +175,7 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, onBack: () -> Unit) {
         if (visible.isNotEmpty()) Text(label("История замеров", "Measurement history"), style = MaterialTheme.typography.titleMedium)
         visible.asReversed().forEach { measurement ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(measurement.date, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text(formatDiaryDate(LocalDate.parse(measurement.date), !isRussian), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 Text(formatDecimal(measurement.kilograms, !isRussian) + label(" кг", " kg"), Modifier.weight(1f))
                 IconButton(enabled = !busy, onClick = {
                     editId = measurement.id
@@ -181,8 +196,20 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, onBack: () -> Unit) {
         onDismissRequest = { if (!busy) formOpen = false },
         title = { Text(if (editId == null) label("Записать вес", "Log weight") else label("Изменить вес", "Edit weight")) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(date, { date = it }, label = { Text(label("Дата ГГГГ-ММ-ДД", "Date YYYY-MM-DD")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value, { value = it }, label = { Text(label("Вес, кг", "Weight, kg")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            val selected = runCatching { LocalDate.parse(date) }.getOrDefault(LocalDate.now())
+            OutlinedButton(onClick = {
+                DatePickerDialog(context, { _, year, month, day ->
+                    date = LocalDate.of(year, month + 1, day).toString()
+                    error = false
+                }, selected.year, selected.monthValue - 1, selected.dayOfMonth).apply {
+                    datePicker.maxDate = System.currentTimeMillis()
+                }.show()
+            }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                Text(label("Дата замера", "Measurement date") + ": " + formatDiaryDate(selected, !isRussian))
+            }
+            OutlinedTextField(value, { value = it; error = false }, label = { Text(label("Вес, кг", "Weight, kg")) },
+                singleLine = true, isError = error, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.fillMaxWidth())
             if (error) Text(label("Проверьте дату и вес.", "Check the date and weight."), color = MaterialTheme.colorScheme.error)
             if (storageError) Text(label("Не удалось сохранить изменение. Попробуйте ещё раз.", "Could not save the change. Please try again."), color = MaterialTheme.colorScheme.error)
         } },

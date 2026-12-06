@@ -1,13 +1,20 @@
 package com.niamniam.kbjy
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -23,6 +30,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 private const val FOREST_WIDTH = 360f
@@ -42,8 +50,34 @@ private val forestChannels = listOf(
 )
 
 @Composable
-fun FluidRiver(consumedMl: Double, goalMl: Double?, english: Boolean) {
+fun FluidRiver(consumedMl: Double, goalMl: Double?, english: Boolean, compact: Boolean = false) {
     val target = goalMl?.takeIf { it.isFinite() && it > 0 } ?: DEFAULT_WATER_GOAL_ML
+    val amount = "${formatDecimal(consumedMl, english)} / ${formatDecimal(target, english)}"
+    val label = if (english) "Fluid: $amount ml" else "Жидкость: $amount мл"
+    if (compact) {
+        Surface(color = MaterialTheme.colorScheme.tertiaryContainer, shape = MaterialTheme.shapes.medium) {
+            Row(
+                Modifier.fillMaxWidth().padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (english) "Water" else "Вода", style = MaterialTheme.typography.titleMedium)
+                    Text("$amount ${if (english) "ml" else "мл"}")
+                }
+                Box(Modifier.width(116.dp)) { RiverProgress(consumedMl, target) }
+            }
+        }
+    } else {
+        Column {
+            Text(label)
+            RiverProgress(consumedMl, target)
+        }
+    }
+}
+
+@Composable
+private fun RiverProgress(consumedMl: Double, target: Double) {
     val progress = (consumedMl / target).coerceIn(0.0, 1.0).toFloat()
     val base = ImageBitmap.imageResource(R.drawable.forest_river_base)
     val channels = remember {
@@ -57,9 +91,6 @@ fun FluidRiver(consumedMl: Double, goalMl: Double?, english: Boolean) {
         }
     }
     val marker = channels.first().second.let { it.getPosition(it.length * progress) }
-    Column {
-        val amount = "${formatDecimal(consumedMl, english)} / ${formatDecimal(target, english)}"
-        Text(if (english) "Fluid: $amount ml" else "Жидкость: $amount мл")
         Canvas(
             Modifier.fillMaxWidth().aspectRatio(FOREST_WIDTH / FOREST_HEIGHT)
                 .clip(MaterialTheme.shapes.medium)
@@ -77,5 +108,4 @@ fun FluidRiver(consumedMl: Double, goalMl: Double?, english: Boolean) {
                 }
             }
         }
-    }
 }

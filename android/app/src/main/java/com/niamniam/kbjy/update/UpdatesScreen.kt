@@ -16,6 +16,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -39,6 +42,7 @@ fun UpdatesScreen(english: Boolean, onBack: () -> Unit,
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BackButton(english, enabled = !busy, onClick = onBack)
         Text(label("Обновления", "Updates"), style = MaterialTheme.typography.headlineMedium)
+        Text(label("Приложение", "App"), style = MaterialTheme.typography.titleLarge)
         Text(label("Установлена версия ", "Installed version ") + packageInfo.versionName)
         Text(label("Проверка и загрузка требуют интернета. Дневник работает без сети.", "Checking and downloading require internet. The diary works offline."))
         Button(enabled = !busy, onClick = {
@@ -54,7 +58,8 @@ fun UpdatesScreen(english: Boolean, onBack: () -> Unit,
                 finally { busy = false }
             }
         }) { Text(label("Проверить обновления", "Check for updates")) }
-        if (busy) Text(label("Подождите…", "Please wait…"))
+        if (busy) Text(label("Выполняется обновление приложения…", "Working on the app update…"),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         when (val state = result) {
             ReleaseCheckResult.NoRelease -> Text(label("Опубликованный релиз пока недоступен.", "A published release is not available yet."))
             ReleaseCheckResult.NoCompatibleUpdate -> Text(label("Подходящих обновлений нет.", "No compatible updates available."))
@@ -82,7 +87,8 @@ fun UpdatesScreen(english: Boolean, onBack: () -> Unit,
             }
             null -> Unit
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        error?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = MaterialTheme.colorScheme.error) }
         HorizontalDivider()
         val catalog = remember(context) { CatalogUpdates(DiaryDatabase.get(context)) }
         CatalogUpdateSection(english, catalog::check, catalog::download, ::hasNetwork)

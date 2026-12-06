@@ -33,7 +33,7 @@ class ThirdPartyNoticesTest {
             activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             compose.onNodeWithText("Источники и лицензии").assertExists()
             compose.onNodeWithText("Назад").performClick()
-            compose.onNodeWithText("Настройки").assertExists()
+            compose.onNodeWithText("Источники и лицензии").assertExists()
         }
     }
 

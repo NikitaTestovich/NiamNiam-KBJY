@@ -15,6 +15,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +45,7 @@ import com.niamniam.kbjy.data.isWaterEntry
 import com.niamniam.kbjy.CaloriesChart
 import com.niamniam.kbjy.CaloriesPeriod
 import com.niamniam.kbjy.DEFAULT_WATER_GOAL_ML
+import com.niamniam.kbjy.R
 import com.niamniam.kbjy.formatDecimal
 import com.niamniam.kbjy.profile.DailyGoal
 import java.time.LocalDate
@@ -87,7 +90,7 @@ fun HistoryScreen(
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                HistoryDayButton("‹", if (english) "Previous day" else "День назад") { onDateSelected(date.minusDays(1)) }
+                HistoryDayButton(R.drawable.ic_nav_previous, if (english) "Previous day" else "День назад") { onDateSelected(date.minusDays(1)) }
                 TextButton(
                     modifier = Modifier.weight(1f),
                     onClick = {
@@ -100,7 +103,7 @@ fun HistoryScreen(
                         ).show()
                     },
                 ) { Text(date.format(formatter), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center) }
-                HistoryDayButton("›", if (english) "Next day" else "День вперёд") { onDateSelected(date.plusDays(1)) }
+                HistoryDayButton(R.drawable.ic_nav_next, if (english) "Next day" else "День вперёд") { onDateSelected(date.plusDays(1)) }
             }
         }
         val grams = if (english) "g" else "г"
@@ -168,7 +171,14 @@ fun HistoryScreen(
         AlertDialog(
             onDismissRequest = { if (!busy) { pendingDelete = null; error = false } },
             title = { Text(if (english) "Delete entry?" else "Удалить запись?") },
-            text = { if (error) Text(if (english) "Could not delete. Try again." else "Не удалось удалить. Попробуйте ещё раз.") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    dayEntries.firstOrNull { it.id == pendingDelete }?.let {
+                        Text(StarterCatalog.displayName(it.name, english))
+                    }
+                    if (error) Text(if (english) "Could not delete. Try again." else "Не удалось удалить. Попробуйте ещё раз.")
+                }
+            },
             confirmButton = {
                 Button(enabled = !busy, onClick = {
                     busy = true
@@ -251,9 +261,9 @@ private fun HistoryEntryCard(
 }
 
 @Composable
-private fun HistoryDayButton(glyph: String, label: String, onClick: () -> Unit) {
+private fun HistoryDayButton(icon: Int, label: String, onClick: () -> Unit) {
     IconButton(onClick, modifier = Modifier.semantics { contentDescription = label }) {
-        Text(glyph, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+        Icon(painterResource(icon), contentDescription = null)
     }
 }
 

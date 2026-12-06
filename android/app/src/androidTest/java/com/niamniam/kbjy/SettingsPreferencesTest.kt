@@ -1,7 +1,7 @@
 package com.niamniam.kbjy
 
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -60,18 +60,23 @@ class SettingsPreferencesTest {
     }
 
     @Test
-    fun primaryNavigationFillsEveryScreenAndHidesTheCurrentDestination() = withProfile { store ->
+    fun primaryNavigationKeepsTheSamePositionsAndMarksTheCurrentDestination() = withProfile { store ->
         store.save(profile, null)
         ActivityScenario.launch(MainActivity::class.java).use {
-            compose.onNodeWithTag("navigation-today").assertDoesNotExist()
-            compose.onNodeWithTag("navigation-settings").performClick()
-            compose.onNodeWithTag("navigation-settings").assertDoesNotExist()
+            val today = compose.onNodeWithTag("navigation-today")
+            val history = compose.onNodeWithTag("navigation-history")
+            val settings = compose.onNodeWithTag("navigation-settings")
+            today.assertIsSelected()
+            val positions = listOf(today, history, settings).map { it.getUnclippedBoundsInRoot().left }
+            assertEquals(positions.sortedBy { it.value }, positions)
+            settings.performClick().assertIsSelected()
+            assertEquals(positions, listOf(today, history, settings).map { it.getUnclippedBoundsInRoot().left })
             compose.onNodeWithText("Вес").performClick()
             compose.onNodeWithText("Записать вес").assertExists()
-            compose.onNodeWithTag("navigation-history").performClick()
-            compose.onNodeWithTag("navigation-history").assertDoesNotExist()
-            compose.onNodeWithTag("navigation-today").performClick()
-            compose.onNodeWithTag("navigation-today").assertDoesNotExist()
+            compose.onNodeWithText("Назад").performClick()
+            settings.assertIsSelected()
+            history.performClick().assertIsSelected()
+            today.performClick().assertIsSelected()
         }
     }
 
@@ -86,7 +91,7 @@ class SettingsPreferencesTest {
             }
             compose.onNodeWithText("English").performClick().assertIsSelected()
             compose.onNodeWithText("Save").performScrollTo().performClick()
-            compose.onNodeWithText("Settings").assertExists()
+            compose.onNodeWithTag("navigation-settings").assertIsSelected()
         }
         assertEquals(profile.copy(language = AppLanguage.ENGLISH), store.load()?.profile)
         assertEquals(emptyList<DatedGoal>(), store.load()?.goals)
@@ -100,13 +105,13 @@ class SettingsPreferencesTest {
             compose.onNodeWithText("English").assertIsSelected()
             compose.onNodeWithText("Русский").performClick().assertIsSelected()
             compose.onNodeWithText("Сохранить").performScrollTo().performClick()
-            compose.onNodeWithText("Настройки").assertExists()
+            compose.onNodeWithTag("navigation-settings").assertIsSelected()
         }
         assertEquals(profile, store.load()?.profile)
     }
 
     private fun assertThemeSelected(title: String) {
-        compose.onNodeWithText("✓ $title").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText(title).performScrollTo().assertIsSelected()
     }
 
     private fun withProfile(verify: (ProfileStore) -> Unit) {

@@ -17,8 +17,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -99,6 +102,11 @@ internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) ->
                                 update(draft.copy(language = AppLanguage.ENGLISH))
                             }
                         }
+                        if (!draft.canAdvance()) Text(
+                            label("Укажите язык и пол, чтобы продолжить.", "Set your language and sex to continue."),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                         Text(label("Пол для расчёта", "Sex for calculation"))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ProfileChoice(label("Женский", "Female"), draft.sex == Sex.FEMALE) {
@@ -137,9 +145,7 @@ internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) ->
                                     if (mode == MacroMode.GRAMS) label("Граммы", "Grams") else label("Проценты", "Percent"),
                                     draft.macroMode == mode,
                                 ) {
-                                    if (draft.macroMode != mode) {
-                                        update(draft.copy(macroMode = mode, protein = "", fat = "", carbs = ""))
-                                    }
+                                    update(draft.switchMacroMode(mode))
                                 }
                             }
                         }
@@ -148,7 +154,11 @@ internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) ->
                         WelcomeField(label("Жиры, $unit", "Fat, $unit"), draft.fat) { update(draft.copy(fat = it)) }
                         WelcomeField(label("Углеводы, $unit", "Carbohydrates, $unit"), draft.carbs) { update(draft.copy(carbs = it)) }
                         if (draft.macroMode == MacroMode.PERCENT) {
-                            Text(label("В сумме должно получиться 100%.", "Percentages must add up to 100%."))
+                            val total = draft.percentTotal
+                            Text(if (total == null) label("Введите три значения, чтобы увидеть сумму.", "Enter all three values to see the total.")
+                                else label("Итого ${formatDecimal(total, english)}% из 100%.", "Total: ${formatDecimal(total, english)}% out of 100%."),
+                                color = if (total != null && kotlin.math.abs(total - 100) >= 0.0001)
+                                    MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -182,6 +192,7 @@ private fun WelcomeField(label: String, value: String, type: KeyboardType = Keyb
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun WelcomeActivity(value: Double?, english: Boolean, onChange: (Double) -> Unit) {
     val choices = if (english) {
         listOf("Sedentary", "Light activity", "Moderate activity", "High activity")
@@ -189,11 +200,16 @@ private fun WelcomeActivity(value: Double?, english: Boolean, onChange: (Double)
     val factors = listOf(1.2, 1.375, 1.55, 1.725)
     val display = value?.let { choices.getOrNull(factors.indexOf(it)) }
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(display ?: if (english) "Choose activity level" else "Выбрать уровень активности")
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = display.orEmpty(),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(if (english) "Activity level" else "Уровень активности") },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             factors.zip(choices).forEach { (factor, title) ->
                 DropdownMenuItem(text = { Text(title) }, onClick = { onChange(factor); expanded = false })
             }

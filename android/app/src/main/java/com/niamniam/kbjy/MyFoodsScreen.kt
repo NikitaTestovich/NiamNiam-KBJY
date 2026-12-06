@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
@@ -54,6 +55,7 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(MyFoodsFilter.ALL) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val listState = rememberLazyListState()
     val selected = foods.firstOrNull { it.id == selectedId }
     val goBack = { if (selected == null) onBack() else selectedId = null }
     BackHandler(onBack = goBack)
@@ -83,7 +85,9 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
                 }
             }
             if (foods.isEmpty()) {
-                Text(if (english) "Saved foods and recipes will appear here." else "Здесь появятся сохранённые продукты и рецепты.")
+                Text(if (english) "Save a food from its label or create a recipe from ingredients."
+                    else "Добавьте продукт с этикетки или соберите рецепт из ингредиентов.",
+                    style = MaterialTheme.typography.bodyLarge)
             } else {
                 OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                     label = { Text(if (english) "Search" else "Поиск") })
@@ -103,10 +107,23 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
                     }
                     matchesType && StarterCatalog.matches(food.name, query)
                 }
-                LazyColumn {
+                LazyColumn(state = listState) {
                     if (matches.isEmpty()) item { Text(if (english) "No matches" else "Ничего не найдено") }
                     items(matches, key = { it.id }) { food ->
-                        TextButton(onClick = { selectedId = food.id }, modifier = Modifier.fillMaxWidth()) { Text(StarterCatalog.displayName(food.name, english)) }
+                        androidx.compose.material3.Surface(
+                            onClick = { selectedId = food.id }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                            shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ) {
+                            androidx.compose.material3.ListItem(
+                                headlineContent = { Text(StarterCatalog.displayName(food.name, english)) },
+                                supportingContent = {
+                                    val unit = displayUnit(food.unit, english)
+                                    val calories = formatDecimal(food.caloriesPer100, english)
+                                    Text(if (english) "$calories kcal per 100 $unit" else "$calories ккал на 100 $unit")
+                                },
+                                colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                            )
+                        }
                     }
                 }
             }
@@ -138,12 +155,12 @@ private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, 
         item { Text("${if (english) "Fat" else "Жиры"}: ${formatter.format(food.fatPer100)} $grams") }
         item { Text("${if (english) "Carbohydrates" else "Углеводы"}: ${formatter.format(food.carbohydratePer100)} $grams") }
         if (editLabel != null) item {
-            OutlinedButton(onClick = onEdit) {
+            Button(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
                 Text(editLabel)
             }
         }
         item {
-            OutlinedButton(onClick = onSuggest) {
+            OutlinedButton(onClick = onSuggest, modifier = Modifier.fillMaxWidth()) {
                 Text(catalogProposalLabel(english))
             }
         }

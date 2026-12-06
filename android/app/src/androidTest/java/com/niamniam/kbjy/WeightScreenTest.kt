@@ -25,10 +25,10 @@ class WeightScreenTest {
         val dao = TestWeightDao()
         compose.setContent { WeightScreen(dao, AppLanguage.RUSSIAN, onBack = {}) }
 
-        compose.onNodeWithText("Дата ГГГГ-ММ-ДД").assertDoesNotExist()
+        compose.onNodeWithText("Дата замера", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Вес, кг").assertDoesNotExist()
         compose.onNodeWithText("Записать вес").performScrollTo().performClick()
-        compose.onNodeWithText("Дата ГГГГ-ММ-ДД").assertIsDisplayed()
+        compose.onNodeWithText("Дата замера", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Вес, кг").performTextReplacement("72,56")
         compose.onNodeWithText("Сохранить").performClick()
 
@@ -44,7 +44,7 @@ class WeightScreenTest {
         val dao = TestWeightDao(initial)
         compose.setContent { WeightScreen(dao, AppLanguage.RUSSIAN, onBack = {}) }
 
-        compose.onNodeWithText(date).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(formatDiaryDate(LocalDate.parse(date), english = false)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Изменить вес").performScrollTo().performClick()
         compose.onNodeWithText("74,12").assertIsDisplayed()
         compose.onNodeWithText("Сохранить").performClick()

@@ -8,13 +8,14 @@ import androidx.compose.ui.graphics.Color
 
 internal fun diaryColorScheme(theme: AppTheme) = when (theme) {
     AppTheme.LIGHT -> lightColorScheme(
-        primary = Color(0xFF234C96), onPrimary = Color.White,
-        primaryContainer = Color(0xFFDCE7FF), onPrimaryContainer = Color(0xFF102B60),
-        secondary = Color(0xFF4B5977), secondaryContainer = Color(0xFFDEE5F5), onSecondaryContainer = Color(0xFF263653),
-        background = Color(0xFFF7F8FC), surface = Color(0xFFF7F8FC), onSurface = Color(0xFF191F2B),
-        surfaceContainerHigh = Color(0xFFE7ECF7), surfaceContainerHighest = Color(0xFFDFE6F4),
-        onSurfaceVariant = Color(0xFF454E61), outline = Color(0xFF727D94),
-        tertiaryContainer = Color(0xFFC9DBD5), surfaceVariant = Color(0xFFE3E9F4),
+        primary = Color(0xFF175740), onPrimary = Color.White,
+        primaryContainer = Color(0xFFE1F0E4), onPrimaryContainer = Color(0xFF142820),
+        secondary = Color(0xFF4B6256), secondaryContainer = Color(0xFFE1F0E4), onSecondaryContainer = Color(0xFF142820),
+        background = Color(0xFFF4F7F2), surface = Color(0xFFF4F7F2), onSurface = Color(0xFF142820),
+        surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White,
+        surfaceContainer = Color(0xFFEEF3EE), surfaceContainerHigh = Color(0xFFE6EFE8), surfaceContainerHighest = Color(0xFFDFE9E1),
+        onSurfaceVariant = Color(0xFF4B6256), outline = Color(0xFF63796C), outlineVariant = Color(0xFFD5E0D7),
+        tertiaryContainer = Color(0xFFE8F2F6), onTertiaryContainer = Color(0xFF1C5E75), surfaceVariant = Color(0xFFE4EFE7),
         error = Color(0xFFAA2234),
     )
     AppTheme.DARK -> darkColorScheme(

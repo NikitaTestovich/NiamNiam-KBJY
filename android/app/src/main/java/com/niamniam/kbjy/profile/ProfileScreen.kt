@@ -1,5 +1,7 @@
 package com.niamniam.kbjy.profile
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.MaterialTheme
@@ -25,8 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.niamniam.kbjy.GoalCalculator
+import com.niamniam.kbjy.BackButton
 import com.niamniam.kbjy.formatDecimal
 import java.time.LocalDate
 
@@ -36,6 +42,7 @@ fun ProfileScreen(
     onLanguageChange: (AppLanguage) -> Unit = {},
     currentWeight: CurrentWeight? = null,
     onManageWeight: () -> Unit = {},
+    onBack: (() -> Unit)? = null,
     onSave: (Profile, DailyGoal?) -> Unit,
 ) {
     val original = initial?.profile
@@ -67,10 +74,29 @@ fun ProfileScreen(
     var error by remember { mutableStateOf(false) }
     val ru = language == AppLanguage.RUSSIAN
     fun label(russian: String, english: String) = if (ru) russian else english
+    val snapshot = arrayListOf(language.name, sex.name, mode.name, age, height, weight, activity, calories, protein, fat, carbs, water)
+    val initialSnapshot = rememberSaveable { snapshot }
+    var discard by rememberSaveable { mutableStateOf(false) }
+    val requestBack: () -> Unit = { if (snapshot == initialSnapshot) onBack?.invoke() else discard = true }
+    BackHandler(enabled = onBack != null && !discard, onBack = requestBack)
+    if (discard) {
+        AlertDialog(
+            onDismissRequest = { discard = false },
+            title = { Text(label("Выйти без сохранения?", "Discard your changes?")) },
+            confirmButton = { TextButton(onClick = { discard = false; onBack?.invoke() }) {
+                Text(label("Выйти без сохранения", "Leave without saving"))
+            } },
+            dismissButton = { TextButton(onClick = { discard = false }) {
+                Text(label("Редактировать дальше", "Keep editing"))
+            } },
+        )
+    }
     fun number(text: String): Double? = text.replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
     fun read(text: String, saved: Double?) = saved?.takeIf { text == display(it) } ?: number(text)
     Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (onBack != null) BackButton(english = !ru, onClick = requestBack)
         Text(if (initial == null) label("Первый запуск", "Get started") else label("Профиль", "Profile"), style = MaterialTheme.typography.headlineMedium)
+        Text(label("Личные параметры", "Personal details"), style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ProfileChoice("Русский", language == AppLanguage.RUSSIAN) { language = AppLanguage.RUSSIAN; onLanguageChange(language) }
             ProfileChoice("English", language == AppLanguage.ENGLISH) { language = AppLanguage.ENGLISH; onLanguageChange(language) }
@@ -143,11 +169,12 @@ fun ProfileScreen(
         } else if (age.toIntOrNull()?.let { it !in 19..78 } == true) {
             Text(label("Расчёт доступен для возраста 19–78 лет. Введите цель вручную.", "Estimates are available for ages 19–78. Enter your goal manually."))
         }
+        Text(label("Дневные цели", "Daily goals"), style = MaterialTheme.typography.titleMedium)
         ProfileField(label("Цель, ккал", "Goal, kcal"), calories) { calories = it }
         Text(label("БЖУ — граммы или проценты", "Macros — grams or percentages"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ProfileChoice(label("Граммы", "Grams"), mode == MacroMode.GRAMS) { if (mode != MacroMode.GRAMS) { protein = ""; fat = ""; carbs = "" }; mode = MacroMode.GRAMS }
-            ProfileChoice("%", mode == MacroMode.PERCENT) { if (mode != MacroMode.PERCENT) { protein = ""; fat = ""; carbs = "" }; mode = MacroMode.PERCENT }
+            ProfileChoice(label("Проценты", "Percent"), mode == MacroMode.PERCENT) { if (mode != MacroMode.PERCENT) { protein = ""; fat = ""; carbs = "" }; mode = MacroMode.PERCENT }
         }
         OutlinedButton(onClick = {
             mode = MacroMode.PERCENT
@@ -212,6 +239,7 @@ fun ProfileScreen(
 private fun ProfileField(label: String, value: String, onChange: (String) -> Unit) {
     val fill = if (value.isBlank()) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)
     OutlinedTextField(value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = fill, unfocusedContainerColor = fill))
 }
 

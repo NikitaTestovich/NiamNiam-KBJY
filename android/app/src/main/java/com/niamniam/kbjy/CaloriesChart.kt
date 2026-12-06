@@ -52,10 +52,14 @@ internal fun CaloriesChart(
                 if (onPeriodChange != null) FilledTonalButton(onClick = { choosePeriod = true }) {
                     val defaultPeriod = period == CaloriesPeriod.lastWeek(today)
                     Text(if (defaultPeriod) {
-                        if (english) "7 days ▾" else "7 дней ▾"
+                        if (english) "7 days" else "7 дней"
                     } else {
-                        if (english) "Period ▾" else "Период ▾"
+                        if (english) "Period" else "Период"
                     })
+                    androidx.compose.material3.Icon(
+                        androidx.compose.ui.res.painterResource(R.drawable.ic_nav_expand),
+                        contentDescription = null,
+                    )
                 }
             }
             if (calories == null) {

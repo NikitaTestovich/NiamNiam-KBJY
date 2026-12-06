@@ -42,8 +42,10 @@ class WelcomeSetupTest {
             for ((label, value) in listOf("Age" to "30", "Height, cm" to "180", "Weight, kg" to "80")) {
                 compose.onNodeWithText(label).performScrollTo().performTextInput(value)
             }
-            compose.onNodeWithText("Choose activity level").performScrollTo().performClick()
+            compose.onNodeWithText("Activity level").performScrollTo().performClick()
             compose.onNodeWithText("Sedentary").performClick()
+            compose.onNodeWithText("Activity level").assertExists()
+            compose.onNodeWithText("Sedentary").assertExists()
             compose.onNodeWithText("Goal, kcal").performScrollTo().performTextInput("2100")
             compose.onNodeWithText("Next").assertIsEnabled().performClick()
             compose.runOnIdle {

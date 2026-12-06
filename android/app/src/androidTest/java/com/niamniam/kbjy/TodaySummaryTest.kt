@@ -22,15 +22,15 @@ class TodaySummaryTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun showsCalorieRingAndMacroPlateBeforeGoalIsSet() {
+    fun showsCaloriesAndMacrosBeforeGoalIsSet() {
         compose.setContent {
             MaterialTheme {
                 TodaySummary(DiaryItem(820.0, 50.0, 30.0, 80.0, 0.0), goal = null, english = false)
             }
         }
 
-        compose.onNodeWithTag("calorie-ring").assertIsDisplayed()
-        compose.onNodeWithTag("macro-plate").assertIsDisplayed()
+        compose.onNodeWithTag("calorie-summary").assertIsDisplayed()
+        compose.onNodeWithTag("macro-legend").assertIsDisplayed()
         compose.onNodeWithText("820").assertIsDisplayed()
         compose.onNodeWithText("ккал за день").assertIsDisplayed()
         compose.onNodeWithText("Цель не задана").assertIsDisplayed()
@@ -41,15 +41,15 @@ class TodaySummaryTest {
     }
 
     @Test
-    fun emptyDayStillShowsBothChartsInEnglish() {
+    fun emptyDayShowsZeroAndUnsetGoalInEnglish() {
         compose.setContent {
             MaterialTheme {
                 TodaySummary(DiaryItem(0.0, 0.0, 0.0, 0.0, 0.0), goal = null, english = true)
             }
         }
 
-        compose.onNodeWithTag("calorie-ring").assertIsDisplayed()
-        compose.onNodeWithTag("macro-plate").assertIsDisplayed()
+        compose.onNodeWithTag("calorie-summary").assertIsDisplayed()
+        compose.onNodeWithTag("macro-legend").assertIsDisplayed()
         compose.onNodeWithText("0").assertIsDisplayed()
         compose.onNodeWithText("kcal today").assertIsDisplayed()
         compose.onNodeWithText("No daily goal").assertIsDisplayed()
@@ -72,15 +72,9 @@ class TodaySummaryTest {
             }
         }
         compose.onNodeWithText("+120").assertIsDisplayed()
-        val center = compose.onNodeWithTag("compact-summary").fetchSemanticsNode().boundsInRoot.center.x
-        val calories = compose.onNodeWithText("2220 / 2100 ккал").fetchSemanticsNode().boundsInRoot.center.x
-        assertEquals(center, calories, 1.5f)
+        compose.onNodeWithText("2220 / 2100 ккал").assertIsDisplayed()
         compose.onNodeWithText("ккал выше цели").assertIsDisplayed()
         compose.onNodeWithText("БЖУ относительно дневной цели").assertDoesNotExist()
-        val plate = compose.onNodeWithTag("macro-plate").fetchSemanticsNode().boundsInRoot
-        val legend = compose.onNodeWithTag("macro-legend").fetchSemanticsNode().boundsInRoot
-        assertTrue("Legend is to the right of the plate", legend.left > plate.right)
-        assertEquals("Plate and legend are centered vertically", plate.center.y, legend.center.y, 1.5f)
         for (name in listOf("Белки", "Жиры", "Углеводы")) {
             compose.onNodeWithText(name).assertIsDisplayed()
         }

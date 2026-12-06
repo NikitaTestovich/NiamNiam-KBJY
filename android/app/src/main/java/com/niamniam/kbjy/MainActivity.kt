@@ -5,9 +5,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -19,7 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.room.withTransaction
 import com.niamniam.kbjy.data.DiaryDatabase
 import com.niamniam.kbjy.data.DiaryEntry
@@ -79,6 +86,9 @@ class MainActivity : ComponentActivity() {
             val loadedProfile = remember { runCatching { profileStore.load() } }
             var profileState by remember { mutableStateOf(loadedProfile.getOrNull()) }
             var theme by remember { mutableStateOf(profileState?.profile?.theme ?: AppTheme.LIGHT) }
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = theme != AppTheme.DARK
+            }
             NiamNiamTheme(theme) {
                 var date by remember { mutableStateOf(LocalDate.now().toString()) }
                 LaunchedEffect(Unit) {
@@ -107,6 +117,7 @@ class MainActivity : ComponentActivity() {
                 val scope = rememberCoroutineScope()
                 val manualFoodState = rememberSaveableStateHolder()
                 val myFoodsState = rememberSaveableStateHolder()
+                val profileFormState = rememberSaveableStateHolder()
                 var screen by rememberSaveable { mutableStateOf(if (loadedProfile.isFailure) "profile_error" else if (profileState == null) "onboarding" else "today") }
                 var weightReturnScreen by rememberSaveable { mutableStateOf("today") }
                 var weightMeasurements by remember { mutableStateOf<List<WeightMeasurement>?>(null) }
@@ -119,6 +130,8 @@ class MainActivity : ComponentActivity() {
                 var editingRecipeId by rememberSaveable { mutableStateOf<Long?>(null) }
                 var editingFood by rememberSaveable(stateSaver = selectedFoodSaver) { mutableStateOf<Food?>(null) }
                 var savingToMyFoods by rememberSaveable { mutableStateOf(false) }
+                var manualFoodChanged by rememberSaveable { mutableStateOf(false) }
+                var confirmManualExit by rememberSaveable { mutableStateOf(false) }
                 fun finishFoodForm(diaryDestination: String): String {
                     if (!savingToMyFoods) return diaryDestination
                     savingToMyFoods = false
@@ -130,10 +143,12 @@ class MainActivity : ComponentActivity() {
                 var chartStart by rememberSaveable { mutableStateOf<String?>(null) }
                 var chartEnd by rememberSaveable { mutableStateOf<String?>(null) }
                 var entryDate by rememberSaveable { mutableStateOf<String?>(null) }
+                var choosingMeal by rememberSaveable { mutableStateOf(false) }
                 var scannedCode by rememberSaveable { mutableStateOf<String?>(null) }
                 var scanError by remember { mutableStateOf(false) }
                 var waterDate by rememberSaveable { mutableStateOf<String?>(null) }
                 var todayEditingId by rememberSaveable { mutableStateOf<Long?>(null) }
+                var todayDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
                 var recognizedLabel by remember { mutableStateOf<ParsedLabel?>(null) }
                 var recognizing by remember { mutableStateOf(false) }
                 var saving by remember { mutableStateOf(false) }
@@ -157,16 +172,22 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                fun closeManualFood(): String {
+                    if (manualFoodChanged) {
+                        confirmManualExit = true
+                        return "new"
+                    }
+                    manualFoodState.removeState("manual-food")
+                    scannedCode = null
+                    recognizedLabel = null
+                    return finishFoodForm("foods")
+                }
                 BackHandler(enabled = screen != "today" && screen != "profile_error" && profileState != null) {
                     screen = when (screen) {
-                        "new" -> {
-                            manualFoodState.removeState("manual-food")
-                            scannedCode = null
-                            recognizedLabel = null
-                            finishFoodForm("foods")
-                        }
+                        "new" -> closeManualFood()
                         "label" -> "new"
                         "scan" -> "foods"
+                        "foods" -> if (choosingMeal) "choose-meal" else if (entryDate == null) "today" else "history"
                         "recipe" -> {
                             editingRecipeId = null
                             editingRecipe = null
@@ -181,6 +202,7 @@ class MainActivity : ComponentActivity() {
                         else -> {
                             val destination = if (entryDate != null) "history" else "today"
                             entryDate = null
+                            choosingMeal = false
                             scannedCode = null
                             recognizedLabel = null
                             theme = profileState?.profile?.theme ?: AppTheme.LIGHT
@@ -189,7 +211,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Scaffold(bottomBar = {
-                    if (profileState != null) {
+                    if (profileState != null && screen in setOf("today", "history", "settings")) {
                         PrimaryNavigation(screen, english, enabled = !saving) { destination ->
                             manualFoodState.removeState("manual-food")
                             selected = null
@@ -201,6 +223,7 @@ class MainActivity : ComponentActivity() {
                             scanError = false
                             recognizedLabel = null
                             entryDate = null
+                            choosingMeal = false
                             screen = destination
                         }
                     }
@@ -257,20 +280,24 @@ class MainActivity : ComponentActivity() {
                         }
                         "profile_error" -> Text("Не удалось прочитать сохранённый профиль. Данные сохранены на устройстве.", modifier = Modifier.padding(24.dp))
                         "history" -> Column {
-                            BackButton(english, onClick = { screen = "today" })
                             HistoryScreen(
                                 date = historyDate,
                                 entries = historyEntries,
                                 onDateSelected = { historyDateText = it.toString() },
                                 onDelete = { id -> dao.delete(id) },
-                                onAdd = { selectedDate -> entryDate = selectedDate.toString(); screen = "choose-meal" },
+                                onAdd = { selectedDate ->
+                                    entryDate = selectedDate.toString()
+                                    choosingMeal = true
+                                    screen = "choose-meal"
+                                },
                                 onUpdate = { entry -> dao.update(entry) },
                                 english = language == AppLanguage.ENGLISH,
                                 chartCalories = collectChartCalories(dao, CaloriesPeriod.lastWeek(historyDate)),
                                 goal = goalForDate(profileState?.goals.orEmpty(), historyDate),
                             )
                         }
-                        "weight" -> WeightScreen(dao = weightDao, language = language, onBack = { screen = weightReturnScreen })
+                        "weight" -> WeightScreen(dao = weightDao, language = language, profileWeight = profileState?.profile?.weightKg,
+                            onBack = { screen = weightReturnScreen })
                         "recipe" -> if (editingRecipeId != null && editingRecipe == null) {
                             Text(if (english) "Loading recipe…" else "Загрузка рецепта…")
                         } else RecipeScreen(dao = dao, date = saveDate, meal = meal, language = language,
@@ -337,38 +364,45 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         "settings" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            BackButton(english, onClick = { screen = "today" })
                             Text(if (english) "Settings" else "Настройки", style = MaterialTheme.typography.headlineLarge)
-                            OutlinedButton(onClick = { screen = "profile" }, modifier = diaryActionSize) { Text(if (english) "Profile" else "Профиль") }
-                            OutlinedButton(onClick = { weightReturnScreen = "settings"; screen = "weight" }, modifier = diaryActionSize) { Text(if (english) "Weight" else "Вес") }
-                            OutlinedButton(onClick = { screen = "report" }, modifier = diaryActionSize) { Text(if (english) "Reports" else "Отчёт") }
-                            OutlinedButton(onClick = { screen = "updates" }, modifier = diaryActionSize) { Text(if (english) "Updates" else "Обновления") }
-                            OutlinedButton(onClick = { screen = "themes" }, modifier = diaryActionSize) { Text(if (english) "Theme" else "Тема") }
-                            OutlinedButton(onClick = { screen = "licenses" }, modifier = diaryActionSize) {
-                                Text(if (english) "Sources and licenses" else "Источники и лицензии")
+                            Text(if (english) "Diary" else "Дневник", style = MaterialTheme.typography.titleMedium)
+                            SettingsLink(if (english) "Profile" else "Профиль", if (english) "Personal details and daily goals" else "Параметры и дневные цели") { screen = "profile" }
+                            SettingsLink(if (english) "Weight" else "Вес", if (english) "Measurements and changes" else "Замеры и динамика") {
+                                weightReturnScreen = "settings"
+                                screen = "weight"
                             }
+                            SettingsLink(if (english) "Reports" else "Отчёт", if (english) "Summary and XLSX export" else "Сводка и экспорт XLSX") { screen = "report" }
+                            Text(if (english) "App" else "Приложение", style = MaterialTheme.typography.titleMedium)
+                            SettingsLink(if (english) "Theme" else "Тема", if (english) "Diary appearance" else "Оформление дневника") { screen = "themes" }
+                            SettingsLink(if (english) "Updates" else "Обновления", if (english) "App and food catalog" else "Приложение и каталог продуктов") { screen = "updates" }
+                            SettingsLink(if (english) "Sources and licenses" else "Источники и лицензии", if (english) "Data and libraries" else "Данные и библиотеки") { screen = "licenses" }
                         }
                         "themes" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             BackButton(english, onClick = { screen = "settings" })
                             Text(if (english) "Themes" else "Темы", style = MaterialTheme.typography.headlineMedium)
+                            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             AppTheme.entries.forEach { option ->
                                 val title = when (option) {
                                     AppTheme.LIGHT -> if (english) "Light" else "Светлая"
                                     AppTheme.DARK -> if (english) "Dark" else "Тёмная"
                                     AppTheme.FOREST -> if (english) "Forest" else "Лесная"
                                 }
-                                OutlinedButton(onClick = {
+                                val applyTheme = {
                                     profileState?.profile?.let { profile ->
                                         profileStore.save(profile.copy(theme = option), null)
                                         profileState = profileStore.load()
                                         theme = option
                                     }
-                                }, modifier = diaryActionSize, enabled = theme != option,
-                                    border = BorderStroke(1.dp, if (theme == option) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
-                                    colors = ButtonDefaults.outlinedButtonColors(
-                                        disabledContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    ),
+                                    Unit
+                                }
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().selectable(theme == option, role = Role.RadioButton, onClick = applyTheme),
+                                    shape = MaterialTheme.shapes.medium,
+                                    border = BorderStroke(1.dp, if (theme == option) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                                    color = if (theme == option) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                                ) { Row(
+                                    Modifier.heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     val preview = diaryColorScheme(option)
                                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -378,15 +412,22 @@ class MainActivity : ComponentActivity() {
                                         }
                                     }
                                     Spacer(Modifier.width(12.dp))
-                                    Text(if (theme == option) "✓ $title" else title)
-                                }
+                                    Text(title, Modifier.weight(1f))
+                                    RadioButton(selected = theme == option, onClick = null)
+                                } }
+                            }
                             }
                         }
                         "choose-meal" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            BackButton(english, onClick = { entryDate = null; screen = "history" })
+                            BackButton(english, onClick = {
+                                screen = if (entryDate == null) "today" else "history"
+                                entryDate = null
+                                choosingMeal = false
+                            })
                             Text(if (english) "Choose a meal" else "Выберите приём пищи", style = MaterialTheme.typography.headlineSmall)
+                            Text(formatDiaryDate(LocalDate.parse(saveDate), english), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             diaryMeals.forEach { item ->
-                                Button(onClick = { meal = item; screen = "foods" }, modifier = diaryActionSize) { Text(mealName(item, english)) }
+                                SettingsLink(mealName(item, english), null) { meal = item; screen = "foods" }
                             }
                         }
                         "report" -> ReportScreen(dao = dao, language = language, onBack = { screen = "settings" })
@@ -401,32 +442,29 @@ class MainActivity : ComponentActivity() {
                             }
                         } else if (weightMeasurements == null) {
                             Text(if (english) "Loading weight…" else "Загрузка веса…")
-                        } else Column {
-                            if (profileState != null) BackButton(english, onClick = {
-                                theme = profileState?.profile?.theme ?: AppTheme.LIGHT
-                                screen = "settings"
-                            })
+                        } else profileFormState.SaveableStateProvider("profile-form") {
                             ProfileScreen(
                             initial = profileState,
                             currentWeight = profileState?.profile?.let { currentWeight(weightMeasurements.orEmpty(), it.weightKg, LocalDate.parse(date)) },
                             onManageWeight = { weightReturnScreen = "profile"; screen = "weight" },
+                            onBack = {
+                                profileFormState.removeState("profile-form")
+                                theme = profileState?.profile?.theme ?: AppTheme.LIGHT
+                                screen = "settings"
+                            },
                             onSave = { profile, goal ->
                                 val originalWeight = profileState?.profile?.weightKg
                                 val measured = profileState?.profile?.let { currentWeight(weightMeasurements.orEmpty(), it.weightKg, LocalDate.parse(date)).measurementDate != null } == true
                                 profileStore.save(if (measured && originalWeight != null) profile.copy(weightKg = originalWeight) else profile, goal)
                                 profileState = profileStore.load()
                                 theme = profile.theme
+                                profileFormState.removeState("profile-form")
                                 screen = "settings"
                             },
                             )
                         }
                         "new" -> manualFoodState.SaveableStateProvider("manual-food") { Column {
-                            BackButton(english, onClick = {
-                                manualFoodState.removeState("manual-food")
-                                scannedCode = null
-                                recognizedLabel = null
-                                screen = finishFoodForm("foods")
-                            })
+                            BackButton(english, onClick = { screen = closeManualFood() })
                             TextButton(onClick = { screen = "label" }) { Text(if (english) "Read nutrition label" else "Считать этикетку") }
                             if (scanError) Text(if (english) "Recognition failed. Enter values manually." else "Распознать не удалось. Введите значения вручную.")
                             ManualFoodScreen(onSave = { input ->
@@ -466,7 +504,8 @@ class MainActivity : ComponentActivity() {
                                 onDelete = editingFood?.takeIf { savingToMyFoods && !saving }?.let { food ->
                                     { foodPendingDelete = food }
                                 },
-                                onRecognitionApplied = { recognizedLabel = null })
+                                onRecognitionApplied = { recognizedLabel = null },
+                                onChanged = { manualFoodChanged = it })
                         } }
                         "foods" -> Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             var query by rememberSaveable { mutableStateOf("") }
@@ -479,19 +518,23 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             BackButton(english, onClick = {
-                                screen = if (entryDate == null) "today" else "history"
-                                entryDate = null
+                                screen = if (choosingMeal) "choose-meal" else if (entryDate == null) "today" else "history"
+                                if (!choosingMeal) entryDate = null
                                 scannedCode = null
                                 recognizedLabel = null
                             })
-                            Text(if (english) "Food search" else "Поиск продуктов", style = MaterialTheme.typography.headlineSmall)
-                            Text(mealName(meal, english) + (entryDate?.let { " · $it" } ?: ""), style = MaterialTheme.typography.titleMedium)
+                            Text(if (english) "Add to diary" else "Добавить в дневник", style = MaterialTheme.typography.headlineSmall)
+                            Text(mealName(meal, english) + (entryDate?.let { " · ${formatDiaryDate(LocalDate.parse(it), english)}" } ?: ""), style = MaterialTheme.typography.titleMedium)
                             OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), label = { Text(if (english) "Search" else "Поиск") })
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { scannedCode = null; recognizedLabel = null; scanError = false; screen = "new" }, modifier = Modifier.weight(1f)) { Text(if (english) "New food" else "Новый продукт") }
                                 OutlinedButton(onClick = { scanError = false; scannedCode = null; screen = "scan" }, modifier = Modifier.weight(1f)) { Text(if (english) "Scan" else "Сканировать") }
+                                OutlinedButton(
+                                    onClick = { editingRecipe = null; editingRecipeId = null; screen = "recipe" },
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                                ) { Text(if (english) "Recipe" else "Рецепт") }
                             }
-                            OutlinedButton(onClick = { editingRecipe = null; editingRecipeId = null; screen = "recipe" }, modifier = Modifier.fillMaxWidth()) { Text(if (english) "Recipe" else "Рецепт") }
                             LazyColumn(Modifier.weight(1f)) {
                                 if (query.isBlank()) item {
                                     FilterChip(selected = browseDishes, onClick = { browseDishes = !browseDishes },
@@ -544,34 +587,40 @@ class MainActivity : ComponentActivity() {
                           Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             val dateLocale = if (english) java.util.Locale.ENGLISH else java.util.Locale.forLanguageTag("ru")
                             val displayDate = LocalDate.parse(date).format(java.time.format.DateTimeFormatter.ofPattern(if (english) "EEEE, MMMM d" else "EEEE, d MMMM", dateLocale))
-                            Surface(Modifier.align(Alignment.CenterHorizontally), color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.large) {
-                                Text(displayDate, Modifier.padding(horizontal = 14.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge)
-                            }
+                            Text(if (english) "Today" else "Сегодня", style = MaterialTheme.typography.headlineLarge)
+                            Text(displayDate.replaceFirstChar { it.titlecase(dateLocale) }, style = MaterialTheme.typography.bodyMedium)
                             val goal = goalForDate(profileState?.goals.orEmpty(), LocalDate.parse(date))
-                            TodaySummary(DiaryItem(entries.sumOf { it.calories }, entries.sumOf { it.protein },
-                                entries.sumOf { it.fat }, entries.sumOf { it.carbohydrate }, entries.sumOf { it.drinkMl }), goal, english)
-                            FluidRiver(entries.sumOf { it.drinkMl }, goal?.waterMl, english)
-                            val (waterEntries, mealEntriesForDay) = entries.partition(DiaryEntry::isWaterEntry)
-                            val deleteEntry: (Long) -> Unit = { id ->
-                                scope.launch {
-                                    try { dao.delete(id) }
-                                    catch (exception: CancellationException) { throw exception }
-                                    catch (_: Exception) { saveError = true }
+                            Button(onClick = {
+                                entryDate = null
+                                choosingMeal = true
+                                screen = "choose-meal"
+                            }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                Text(if (english) "Add entry" else "Добавить запись")
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilledTonalButton(onClick = { waterDate = date }, modifier = Modifier.weight(1f).testTag("quick-add-water")) {
+                                    Text(if (english) "Add water" else "Добавить воду")
+                                }
+                                OutlinedButton(onClick = { screen = "my-foods" }, modifier = Modifier.weight(1f)) {
+                                    Text(if (english) "My foods" else "Мои блюда")
                                 }
                             }
-                            WaterSection(
+                            TodaySummary(DiaryItem(entries.sumOf { it.calories }, entries.sumOf { it.protein },
+                                entries.sumOf { it.fat }, entries.sumOf { it.carbohydrate }, entries.sumOf { it.drinkMl }), goal, english)
+                            FluidRiver(entries.sumOf { it.drinkMl }, goal?.waterMl, english, compact = true)
+                            val (waterEntries, mealEntriesForDay) = entries.partition(DiaryEntry::isWaterEntry)
+                            if (waterEntries.isNotEmpty()) WaterSection(
                                 waterEntries,
                                 english,
-                                onAdd = { waterDate = date },
                                 onEdit = { todayEditingId = it },
-                                onDelete = deleteEntry,
+                                onDelete = { todayDeleteId = it },
                             )
-                            OutlinedButton(onClick = { screen = "my-foods" }, modifier = diaryActionSize) { Text(if (english) "My foods" else "Мои блюда") }
                             diaryMeals.forEach { mealType ->
                                 val mealEntries = mealEntriesForDay.filter { it.meal == mealType || (mealType == "lunch" && it.meal == "Обед") }
                                 val addFood = {
                                     meal = mealType
                                     entryDate = null
+                                    choosingMeal = false
                                     screen = "foods"
                                 }
                                 Card(Modifier.fillMaxWidth().testTag("today-meal-$mealType")) {
@@ -599,7 +648,7 @@ class MainActivity : ComponentActivity() {
                                                     DiaryEntryActions(
                                                         english,
                                                         onEdit = { todayEditingId = entry.id },
-                                                        onDelete = { deleteEntry(entry.id) },
+                                                        onDelete = { todayDeleteId = entry.id },
                                                     )
                                                 }
                                             }
@@ -620,10 +669,46 @@ class MainActivity : ComponentActivity() {
                             entries.firstOrNull { it.id == todayEditingId }?.let { entry ->
                                 DiaryEntryEditor(entry, english, onDismiss = { todayEditingId = null }, onUpdate = dao::update)
                             }
+                            entries.firstOrNull { it.id == todayDeleteId }?.let { entry ->
+                                AlertDialog(
+                                    onDismissRequest = { todayDeleteId = null },
+                                    title = { Text(if (english) "Delete entry?" else "Удалить запись?") },
+                                    text = { Text(StarterCatalog.displayName(entry.name, english)) },
+                                    dismissButton = { TextButton(onClick = { todayDeleteId = null }) { Text(if (english) "Cancel" else "Отмена") } },
+                                    confirmButton = {
+                                        Button(onClick = {
+                                            todayDeleteId = null
+                                            scope.launch {
+                                                try { dao.delete(entry.id) }
+                                                catch (exception: CancellationException) { throw exception }
+                                                catch (_: Exception) { saveError = true }
+                                            }
+                                        }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error,
+                                            contentColor = MaterialTheme.colorScheme.onError)) {
+                                            Text(if (english) "Delete entry" else "Удалить запись")
+                                        }
+                                    },
+                                )
+                            }
                           }
                         }
                     }
                   }
+                }
+                if (screen == "new" && confirmManualExit) {
+                    AlertDialog(
+                        onDismissRequest = { confirmManualExit = false },
+                        title = { Text(if (english) "Discard your changes?" else "Выйти без сохранения?") },
+                        text = { Text(if (english) "The values you entered will be lost." else "Введённые значения будут потеряны.") },
+                        dismissButton = { TextButton(onClick = { confirmManualExit = false }) {
+                            Text(if (english) "Keep editing" else "Продолжить ввод")
+                        } },
+                        confirmButton = { TextButton(onClick = {
+                            confirmManualExit = false
+                            manualFoodChanged = false
+                            screen = closeManualFood()
+                        }) { Text(if (english) "Leave without saving" else "Выйти без сохранения") } },
+                    )
                 }
                 if (saveError) {
                     AlertDialog(
@@ -643,9 +728,16 @@ class MainActivity : ComponentActivity() {
                         onDismissRequest = { if (!savingWater) waterDate = null },
                         title = { Text(if (english) "Add water" else "Добавить воду") },
                         text = {
-                            Column {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedTextField(waterAmount, { waterAmount = it }, enabled = !savingWater,
-                                    label = { Text(if (english) "Amount, ml" else "Объём, мл") }, singleLine = true)
+                                    label = { Text(if (english) "Amount, ml" else "Объём, мл") }, singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    for (preset in listOf(150, 250, 500)) {
+                                        FilterChip(selected = water == preset.toDouble(), onClick = { waterAmount = preset.toString() },
+                                            enabled = !savingWater, label = { Text("$preset ${displayUnit("ml", english)}") })
+                                    }
+                                }
                                 if (waterError) Text(if (english) "Could not save the water entry. Try again." else "Не удалось записать воду. Попробуйте ещё раз.",
                                     color = MaterialTheme.colorScheme.error)
                             }
@@ -665,7 +757,7 @@ class MainActivity : ComponentActivity() {
                                     catch (_: Exception) { waterError = true }
                                     finally { savingWater = false }
                                 }
-                            }) { Text(if (english) "Add" else "Добавить") }
+                            }) { Text(if (english) "Log water" else "Записать воду") }
                         },
                         dismissButton = { TextButton(enabled = !savingWater, onClick = { waterDate = null }) { Text(if (english) "Cancel" else "Отмена") } },
                     )
@@ -710,9 +802,21 @@ class MainActivity : ComponentActivity() {
                         onDismissRequest = { selected = null; scannedCode = null },
                         title = { Text(StarterCatalog.displayName(food.name, english)) },
                         text = {
-                            Column {
-                                OutlinedTextField(portions, { portions = it }, label = { Text(if (english) "Number of portions" else "Количество порций") })
-                                OutlinedTextField(amount, { amount = it }, label = { Text((if (english) "Size of one portion" else "Размер одной порции") + ", " + displayUnit(food.unit, english)) })
+                            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                OutlinedTextField(portions, { portions = it }, label = { Text(if (english) "Number of portions" else "Количество порций") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                                OutlinedTextField(amount, { amount = it }, label = { Text((if (english) "Size of one portion" else "Размер одной порции") + ", " + displayUnit(food.unit, english)) },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                                if (value != null && value.isFinite() && value > 0) {
+                                    val total = formatDecimal(value, english)
+                                    val calories = formatDecimal(food.caloriesPer100 * (value / 100), english)
+                                    Text(if (english) "Total: $total ${displayUnit(food.unit, true)} · $calories kcal"
+                                        else "Итого: $total ${displayUnit(food.unit, false)} · $calories ккал")
+                                    val macros = listOf(food.proteinPer100, food.fatPer100, food.carbohydratePer100)
+                                        .joinToString(" / ") { formatDecimal(it * (value / 100), english) }
+                                    Text(if (english) "Protein / fat / carbs: $macros g" else "Б / Ж / У: $macros г",
+                                        style = MaterialTheme.typography.bodySmall)
+                                }
                                 Row {
                                     Checkbox(checked = saveDefault, onCheckedChange = { saveDefault = it })
                                     Text(if (english) "Save as usual portion" else "Сохранить обычный вес порции")
@@ -803,7 +907,6 @@ private fun collectChartCalories(dao: DiaryDao, period: CaloriesPeriod): Map<Loc
 private fun WaterSection(
     entries: List<DiaryEntry>,
     english: Boolean,
-    onAdd: () -> Unit,
     onEdit: (Long) -> Unit,
     onDelete: (Long) -> Unit,
 ) {
@@ -812,7 +915,8 @@ private fun WaterSection(
             val volume = entries.takeIf { it.isNotEmpty() }?.let {
                 "${formatDecimal(it.sumOf { entry -> entry.drinkMl }, english)} ${displayUnit("ml", english)}"
             }
-            DiarySectionHeader(if (english) "Water" else "Вода", volume, if (english) "Add water" else "Добавить воду", onAdd)
+            val title = if (english) "Water" else "Вода"
+            Text(if (volume == null) title else "$title · $volume", style = MaterialTheme.typography.titleMedium)
             for (entry in entries) {
                 Row(
                     Modifier.fillMaxWidth().testTag("today-water-entry-${entry.id}"),
@@ -848,21 +952,34 @@ private fun DiaryAddButton(label: String, onClick: () -> Unit, modifier: Modifie
 @Composable
 private fun PrimaryNavigation(current: String, english: Boolean, enabled: Boolean, onNavigate: (String) -> Unit) {
     val destinations = listOf(
-        "today" to if (english) "Home" else "Главная",
-        "settings" to if (english) "Settings" else "Настройки",
-        "history" to if (english) "History" else "История",
+        Triple("today", if (english) "Home" else "Главная", R.drawable.ic_nav_home),
+        Triple("history", if (english) "History" else "История", R.drawable.ic_nav_history),
+        Triple("settings", if (english) "Settings" else "Настройки", R.drawable.ic_nav_settings),
     )
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 3.dp) {
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((route, title) in destinations) {
-                if (route != current) {
-                    FilledTonalButton(onClick = { onNavigate(route) }, enabled = enabled,
-                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("navigation-$route"),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)) { Text(title) }
-                }
-            }
+    NavigationBar {
+        for ((route, title, icon) in destinations) {
+            NavigationBarItem(
+                selected = current == route,
+                onClick = { if (current != route) onNavigate(route) },
+                enabled = enabled,
+                modifier = Modifier.testTag("navigation-$route"),
+                icon = { Icon(painterResource(icon), contentDescription = null) },
+                label = { Text(title) },
+            )
         }
+    }
+}
+
+@Composable
+private fun SettingsLink(title: String, detail: String?, onClick: () -> Unit) {
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        ListItem(
+            headlineContent = { Text(title) },
+            supportingContent = detail?.let { { Text(it) } },
+            trailingContent = { Icon(painterResource(R.drawable.ic_nav_next), contentDescription = null) },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+        )
     }
 }
 

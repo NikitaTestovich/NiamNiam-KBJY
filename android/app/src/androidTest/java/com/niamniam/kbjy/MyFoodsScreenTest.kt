@@ -34,7 +34,7 @@ class MyFoodsScreenTest {
         compose.onNodeWithText(soup.name).assertExists()
         compose.onNodeWithContentDescription("Удалить карточку").performClick()
         compose.onNodeWithText("Удалить").performClick()
-        compose.onNodeWithText("Здесь появятся сохранённые продукты и рецепты.").assertExists()
+        compose.onNodeWithText("Добавьте продукт с этикетки или соберите рецепт из ингредиентов.").assertExists()
     }
 
     @Test fun offersTheSavedCardForModerationWithoutEnteringAPortion() {

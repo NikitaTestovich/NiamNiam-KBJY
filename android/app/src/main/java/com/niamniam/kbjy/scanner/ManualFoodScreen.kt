@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -18,6 +21,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import com.niamniam.kbjy.data.Food
 
 enum class ManualFoodUnit { GRAMS, MILLILITERS }
@@ -54,6 +59,7 @@ fun ManualFoodScreen(
     initialFood: Food? = null,
     onDelete: (() -> Unit)? = null,
     onRecognitionApplied: () -> Unit = {},
+    onChanged: (Boolean) -> Unit = {},
 ) {
     val initialName = initialFood?.let { StarterCatalog.displayName(it.name, english) }.orEmpty()
     var name by rememberSaveable { mutableStateOf(initialName) }
@@ -74,6 +80,10 @@ fun ManualFoodScreen(
     var attempted by rememberSaveable { mutableStateOf(false) }
     var showRecognitionNotice by rememberSaveable { mutableStateOf(recognized != null) }
     var fromLabel by rememberSaveable { mutableStateOf(usable != null) }
+    val form = arrayListOf(name, calories, protein, fat, carbs, portion, labelServingSize,
+        unit.name, isDrink.toString(), perServing.toString())
+    val initialForm = rememberSaveable { form }
+    SideEffect { onChanged(form != initialForm || showRecognitionNotice) }
 
     LaunchedEffect(recognized) {
         val label = recognized ?: return@LaunchedEffect
@@ -131,46 +141,46 @@ fun ManualFoodScreen(
             onValueChange = { name = it },
             label = { Text(if (english) "Name" else "Название") },
             isError = attempted && name.isBlank(),
+            supportingText = if (attempted && name.isBlank()) {
+                { Text(if (english) "Enter a product name." else "Укажите название продукта.") }
+            } else null,
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected = !perServing, onClick = { perServing = false })
-            Text(if (english) "Per 100" else "На 100")
-            RadioButton(selected = perServing, onClick = { perServing = true })
-            Text(if (english) "Per serving" else "На порцию")
+        Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+            ManualChoice(if (english) "Per 100" else "На 100", !perServing, Modifier.weight(1f)) { perServing = false }
+            ManualChoice(if (english) "Per serving" else "На порцию", perServing, Modifier.weight(1f)) { perServing = true }
         }
         Text(if (perServing) {
             if (english) "Values per labeled serving" else "Пищевая ценность на порцию с этикетки"
         } else if (english) "Values per 100 $currentUnit" else "Пищевая ценность на 100 $currentUnit")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected = unit == ManualFoodUnit.GRAMS, onClick = { unit = ManualFoodUnit.GRAMS; isDrink = false })
-            Text(gramUnit)
-            RadioButton(selected = unit == ManualFoodUnit.MILLILITERS, onClick = { unit = ManualFoodUnit.MILLILITERS; isDrink = true })
-            Text(mlUnit)
+        Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+            ManualChoice(gramUnit, unit == ManualFoodUnit.GRAMS, Modifier.weight(1f)) { unit = ManualFoodUnit.GRAMS; isDrink = false }
+            ManualChoice(mlUnit, unit == ManualFoodUnit.MILLILITERS, Modifier.weight(1f)) { unit = ManualFoodUnit.MILLILITERS; isDrink = true }
         }
         if (unit == ManualFoodUnit.MILLILITERS) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = isDrink, onCheckedChange = { isDrink = it })
+            Row(Modifier.fillMaxWidth().toggleable(isDrink, role = Role.Checkbox, onValueChange = { isDrink = it }).padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Checkbox(checked = isDrink, onCheckedChange = null)
                 Text(if (english) "Count as a drink" else "Учесть как напиток")
             }
         }
         if (perServing) {
             NumberField(labelServingSize, { labelServingSize = it },
                 if (english) "Labeled serving size, $currentUnit" else "Размер порции с этикетки, $currentUnit",
-                attempted && labelSize == null)
+                attempted && labelSize == null, english)
         }
-        NumberField(calories, { calories = it }, if (english) "Calories, kcal" else "Калории, ккал", attempted && calorieValue == null)
-        NumberField(protein, { protein = it }, if (english) "Protein, g" else "Белки, г", attempted && proteinValue == null)
-        NumberField(fat, { fat = it }, if (english) "Fat, g" else "Жиры, г", attempted && fatValue == null)
-        NumberField(carbs, { carbs = it }, if (english) "Carbohydrates, g" else "Углеводы, г", attempted && carbsValue == null)
+        NumberField(calories, { calories = it }, if (english) "Calories, kcal" else "Калории, ккал", attempted && calorieValue == null, english)
+        NumberField(protein, { protein = it }, if (english) "Protein, g" else "Белки, г", attempted && proteinValue == null, english)
+        NumberField(fat, { fat = it }, if (english) "Fat, g" else "Жиры, г", attempted && fatValue == null, english)
+        NumberField(carbs, { carbs = it }, if (english) "Carbohydrates, g" else "Углеводы, г", attempted && carbsValue == null, english)
         val portionLabel = when {
             catalogOnly && english -> "Usual portion, $currentUnit"
             catalogOnly -> "Обычная порция, $currentUnit"
             english -> "Portion, $currentUnit"
             else -> "Порция, $currentUnit"
         }
-        NumberField(portion, { portion = it }, portionLabel, attempted && portionValue == null)
+        NumberField(portion, { portion = it }, portionLabel, attempted && portionValue == null, english)
         if (attempted && !valid) {
             Text(
                 if (perServing && labelSize == null) {
@@ -193,14 +203,29 @@ fun ManualFoodScreen(
 }
 
 @Composable
-private fun NumberField(value: String, onChange: (String) -> Unit, label: String, error: Boolean) {
+private fun NumberField(value: String, onChange: (String) -> Unit, label: String, error: Boolean, english: Boolean) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },
         isError = error,
+        supportingText = if (error) {
+            { Text(if (english) "Check this value." else "Проверьте значение.") }
+        } else null,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+@Composable
+private fun ManualChoice(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onClick).padding(horizontal = 4.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label)
+    }
 }

@@ -1,6 +1,7 @@
 package com.niamniam.kbjy.reports
 
 import com.niamniam.kbjy.BackButton
+import com.niamniam.kbjy.formatDiaryDate
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,6 +14,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +28,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.niamniam.kbjy.data.DiaryDao
 import com.niamniam.kbjy.profile.AppLanguage
@@ -111,7 +116,7 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
     val bounds = periodBounds(period, anchor)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         BackButton(english, enabled = !busy, onClick = onBack)
-        Text(if (english) "Reports" else "Отчёты")
+        Text(if (english) "Reports" else "Отчёты", style = MaterialTheme.typography.headlineMedium)
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -122,13 +127,13 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
                     ReportPeriod.MONTH -> if (english) "Month" else "Месяц"
                     ReportPeriod.ALL -> if (english) "All time" else "Всё время"
                 }
-                OutlinedButton(onClick = { period = option }, enabled = !busy && period != option) {
-                    Text(label)
-                }
+                FilterChip(selected = period == option, onClick = { period = option }, enabled = !busy,
+                    label = { Text(label) })
             }
         }
         if (period != ReportPeriod.ALL) {
-            Text("${bounds.first} — ${bounds.second}")
+            Text("${formatDiaryDate(bounds.first, english)} – ${formatDiaryDate(bounds.second, english)}",
+                style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     anchorText = (if (period == ReportPeriod.WEEK) anchor.minusWeeks(1) else anchor.minusMonths(1)).toString()
@@ -139,7 +144,7 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
             }
         } else {
             Text(if (english) "All recorded dates" else "Все даты с записями")
-            report?.let { Text("${it.from} — ${it.to}") }
+            report?.let { Text("${formatDiaryDate(it.from, english)} – ${formatDiaryDate(it.to, english)}") }
         }
         when {
             loading -> Text(if (english) "Loading…" else "Загрузка…")
@@ -188,7 +193,10 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
             enabled = !busy && !loading && report != null,
             modifier = Modifier.fillMaxWidth(),
         ) { Text(if (english) "Share XLSX" else "Поделиться XLSX") }
-        message?.let { Text(it, color = if (exportFailed || shareFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) }
+        message?.let {
+            Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = if (exportFailed || shareFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+        }
     }
 }
 
