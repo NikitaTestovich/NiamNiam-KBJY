@@ -7,6 +7,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -41,7 +43,7 @@ class TodaySummaryTest {
         for (option in AppTheme.entries) {
             compose.runOnIdle { theme.value = option }
             compose.onAllNodesWithText("Цель достигнута").assertCountEquals(4)
-            compose.onNodeWithText("2000 / 2000 ккал").assertIsDisplayed()
+            compose.onNodeWithText("Цель 2000\u00A0ккал").assertIsDisplayed()
             compose.onNodeWithText("100 / 100 г").assertIsDisplayed()
             compose.onNodeWithText("+0").assertDoesNotExist()
         }
@@ -97,9 +99,9 @@ class TodaySummaryTest {
                 }
             }
         }
-        compose.onNodeWithText("+120").assertIsDisplayed()
-        compose.onNodeWithText("2220 / 2100 ккал").assertIsDisplayed()
-        compose.onNodeWithText("ккал выше цели").assertIsDisplayed()
+        compose.onNodeWithTag("calories-consumed").assertTextEquals("2\u00A0220").assertIsDisplayed()
+        compose.onNodeWithText("Цель 2100\u00A0ккал").assertIsDisplayed()
+        compose.onNodeWithText("Выше цели на 120\u00A0ккал").assertIsDisplayed()
         compose.onNodeWithText("БЖУ относительно дневной цели").assertDoesNotExist()
         for (name in listOf("Белки", "Жиры", "Углеводы")) {
             compose.onNodeWithText(name).assertIsDisplayed()
@@ -107,6 +109,7 @@ class TodaySummaryTest {
         for (amount in listOf("100 / 120 г", "75 / 70 г", "200 / 240 г")) {
             compose.onNodeWithText(amount).assertIsDisplayed()
         }
-        compose.onNodeWithText("На 5 г выше цели").assertIsDisplayed()
+        compose.onNodeWithText("+5\u00A0г").assertIsDisplayed()
+        compose.onNodeWithContentDescription("На 5 г выше цели").assertIsDisplayed()
     }
 }

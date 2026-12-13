@@ -1,6 +1,7 @@
 package com.niamniam.kbjy
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.niamniam.kbjy.profile.AppTheme
 import com.niamniam.kbjy.profile.diaryColorScheme
@@ -33,6 +34,11 @@ class ThemeReadabilityTest {
             check("calorie overage", colors.onErrorContainer, colors.errorContainer)
             check("macro overage", colors.error, colors.surfaceContainerLow)
             check("delete button", colors.onError, colors.error)
+            val card = colors.surfaceContainerHighest
+            check("history bar", colors.primary.copy(alpha = HISTORY_BAR_ALPHA).compositeOver(card), card, 3f)
+            val selected = colors.primaryContainer.copy(alpha = .55f).compositeOver(card)
+            check("selected bar", colors.primary, selected, 3f)
+            check("selected date", colors.onPrimaryContainer, selected)
             check("history progress", colors.primary, colors.surfaceContainerHighest, 3f)
             check("history overage progress", colors.error, colors.surfaceContainerHighest, 3f)
         }

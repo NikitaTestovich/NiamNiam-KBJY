@@ -179,7 +179,7 @@ class DiaryDemoDataTest {
         val args = InstrumentationRegistry.getArguments()
         val endDate = args.getString("fillMissingQaMonth") ?: return
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        check(context.packageName == "com.niamniam.kbjy.v067qa")
+        check(context.packageName in setOf("com.niamniam.kbjy.v067qa", "com.niamniam.kbjy.v070qa"))
         val end = LocalDate.parse(endDate)
         val start = end.minusDays(29).toString()
         runBlocking {
@@ -204,6 +204,12 @@ class DiaryDemoDataTest {
                 check(rows.containsAll(old) && rows.size == old.size + missing.size)
                 check(missingMonth(end, emptyList(), rows).second.isEmpty())
                 missing.size
+            }
+            if (context.packageName == "com.niamniam.kbjy.v070qa" && ProfileStore(context).load() == null) {
+                ProfileStore(context).save(
+                    Profile(Sex.FEMALE, 33, 174.0, 73.0, 1.375, AppLanguage.RUSSIAN, AppTheme.LIGHT),
+                    DailyGoal(2100.0, 110.0, 65.0, 220.0, 2000.0), end.minusDays(29),
+                )
             }
             val report = "Verified 30 days: meals added=${added.count { !it.isWaterEntry() }}, " +
                 "water added=${added.count { it.isWaterEntry() }}, weight added=$count"

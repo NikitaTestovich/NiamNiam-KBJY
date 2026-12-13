@@ -67,6 +67,7 @@ fun HistoryScreen(
     english: Boolean = false,
     chartCalories: Map<LocalDate, Double>? = emptyMap(),
     goal: DailyGoal? = null,
+    onSetGoals: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -74,6 +75,7 @@ fun HistoryScreen(
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf(false) }
+    var expandWater by rememberSaveable(date.toString()) { mutableStateOf(false) }
     val dayEntries = entries.filter { it.date == date.toString() }
     val (waterEntries, mealEntries) = dayEntries.partition(DiaryEntry::isWaterEntry)
     val locale = if (english) Locale.ENGLISH else Locale.forLanguageTag("ru")
@@ -124,7 +126,13 @@ fun HistoryScreen(
                 )
             }
             item {
-                Text(if (english) "Day and goals" else "За день и по плану", style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (english) "Day and goals" else "За день и по плану",
+                        Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    if (goal?.hasMacroGoals != true && onSetGoals != null) {
+                        TextButton(onClick = onSetGoals) { Text(if (english) "Set goals" else "Настроить цели") }
+                    }
+                }
             }
             item {
                 HistoryMetric(if (english) "Calories" else "Калории", dayEntries.sumOf { it.calories }, goal?.calories,
@@ -143,16 +151,19 @@ fun HistoryScreen(
                 HistoryMetric(if (english) "Fluid" else "Жидкость", dayEntries.sumOf { it.drinkMl },
                     plannedWater ?: DEFAULT_WATER_GOAL_ML, if (english) "ml" else "мл", english, usingDefault = plannedWater == null)
             }
-            if (dayEntries.isEmpty()) {
-                item { Text(if (english) "No entries for this day" else "За этот день нет записей") }
-            } else {
-                val sections = if (waterEntries.isEmpty()) listOf(null to mealEntries) else listOf(
-                    (if (english) "Water entries" else "Записи воды") to waterEntries,
-                    (if (english) "Meals" else "Приёмы пищи") to mealEntries,
-                )
-                for ((heading, sectionEntries) in sections) {
+            if (dayEntries.isNotEmpty()) {
+                val sections = listOf("meals" to mealEntries, "water" to waterEntries)
+                for ((key, sectionEntries) in sections) {
                     if (sectionEntries.isEmpty()) continue
-                    if (heading != null) item(key = heading) { Text(heading, style = MaterialTheme.typography.titleMedium) }
+                    if (key == "water" && sectionEntries.size > 1) {
+                        item(key = "water-group") {
+                            TextButton(onClick = { expandWater = !expandWater }, modifier = Modifier.fillMaxWidth().testTag("history-water-toggle")) {
+                                val title = if (english) "Water entries" else "Записи воды"
+                                Text("$title (${sectionEntries.size}) " + if (expandWater) "▾" else "›")
+                            }
+                        }
+                        if (!expandWater) continue
+                    }
                     items(sectionEntries, key = { it.id }) { entry ->
                         HistoryEntryCard(entry, english, ::number, onEdit = { editingId = entry.id },
                             onDelete = { pendingDelete = entry.id })
@@ -161,7 +172,9 @@ fun HistoryScreen(
             }
         }
         DiaryAction(onClick = { onAdd(date) }) {
-            Text(if (english) "Add entry" else "Добавить запись")
+            val shortDate = date.format(DateTimeFormatter.ofPattern(if (english) "MMM d" else "d MMMM", locale))
+            Text(if (dayEntries.isEmpty()) (if (english) "Add for $shortDate" else "Добавить за $shortDate")
+                else if (english) "Add entry" else "Добавить запись")
         }
     }
     dayEntries.find { it.id == editingId }?.let { entry ->
@@ -229,7 +242,7 @@ private fun HistoryEntryCard(
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                DiaryEntryActions(english, onEdit, onDelete)
+                DiaryEntryActions(english, onEdit, onDelete, entryLabel = (if (english) "Water " else "Вода ") + number(entry.drinkMl) + if (english) " ml" else " мл")
             }
         } else {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -255,7 +268,7 @@ private fun HistoryEntryCard(
                 if (entry.drinkMl > 0) {
                     Text(if (english) "Fluid: ${number(entry.drinkMl)} ml" else "Жидкость: ${number(entry.drinkMl)} мл")
                 }
-                DiaryEntryActions(english, onEdit, onDelete, Modifier.fillMaxWidth())
+                DiaryEntryActions(english, onEdit, onDelete, Modifier.fillMaxWidth(), StarterCatalog.displayName(entry.name, english) + ", " + number(entry.amount) + " " + unit)
             }
         }
     }
@@ -275,10 +288,10 @@ private fun HistoryMetric(label: String, actual: Double, goal: Double?, unit: St
     val excess = difference != null && difference < 0.0 && gap != "0"
     val color = if (excess) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
     val result = when {
-        difference == null -> if (english) "No goal set" else "Цель не задана"
+        difference == null -> "—"
         gap == "0" -> if (english) "Goal reached" else "Цель достигнута"
-        excess -> if (english) "$gap $unit over goal" else "Выше цели на $gap $unit"
-        else -> if (english) "$gap $unit left" else "Осталось $gap $unit"
+        excess -> if (english) "$gap\u00A0$unit over goal" else "Выше цели на $gap\u00A0$unit"
+        else -> if (english) "$gap\u00A0$unit left" else "Осталось $gap\u00A0$unit"
     }
     val amount = formatDecimal(actual, english)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -287,10 +300,10 @@ private fun HistoryMetric(label: String, actual: Double, goal: Double?, unit: St
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, Modifier.weight(0.9f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(label, Modifier.weight(0.82f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             Text(
-                if (goal == null) "$amount $unit" else "$amount / ${formatDecimal(goal, english)} $unit",
-                Modifier.weight(1f),
+                if (goal == null) "$amount\u00A0$unit" else "$amount / ${formatDecimal(goal, english)}\u00A0$unit",
+                Modifier.weight(1.15f),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(

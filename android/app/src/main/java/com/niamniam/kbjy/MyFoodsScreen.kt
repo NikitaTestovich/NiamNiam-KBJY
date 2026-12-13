@@ -84,7 +84,7 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onNewFood, modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium) {
-                    Text(if (english) "New food" else "Новый продукт")
+                    Text(if (english) "Create" else "Создать")
                 }
                 OutlinedButton(onClick = onNewRecipe, modifier = Modifier.weight(1f), shape = MaterialTheme.shapes.medium) {
                     Text(if (english) "New recipe" else "Новый рецепт")

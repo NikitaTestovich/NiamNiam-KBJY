@@ -60,9 +60,10 @@ fun ManualFoodScreen(
     onDelete: (() -> Unit)? = null,
     onReadLabel: (() -> Unit)? = null,
     onRecognitionApplied: () -> Unit = {},
+    suggestedName: String = "",
     onChanged: (Boolean) -> Unit = {},
 ) {
-    val initialName = initialFood?.let { StarterCatalog.displayName(it.name, english) }.orEmpty()
+    val initialName = initialFood?.let { StarterCatalog.displayName(it.name, english) } ?: suggestedName
     var name by rememberSaveable { mutableStateOf(initialName) }
     val usable = recognized?.takeIf { it.basis != null }
     fun display(value: Double?) = value?.let { formatDecimal(it, english) }.orEmpty()

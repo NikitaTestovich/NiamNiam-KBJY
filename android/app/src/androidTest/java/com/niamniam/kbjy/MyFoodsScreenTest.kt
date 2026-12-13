@@ -90,7 +90,7 @@ class MyFoodsScreenTest {
             MyFoodsScreen(emptyList(), english = false, onBack = {},
                 onNewFood = { actions.add("food") }, onNewRecipe = { actions.add("recipe") }, onSuggest = {})
         }
-        compose.onNodeWithText("Новый продукт").performClick()
+        compose.onNodeWithText("Создать").performClick()
         compose.onNodeWithText("Новый рецепт").performClick()
         compose.runOnIdle { assertEquals(listOf("food", "recipe"), actions) }
     }

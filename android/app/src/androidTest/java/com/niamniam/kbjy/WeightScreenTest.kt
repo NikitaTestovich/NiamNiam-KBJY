@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTextReplacement
 import com.niamniam.kbjy.profile.AppLanguage
 import com.niamniam.kbjy.profile.WeightDao
@@ -23,6 +25,21 @@ import org.junit.Test
 class WeightScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun chartAnnouncesNetChangeForTheSelectedDates() {
+        val today = LocalDate.now()
+        val dao = TestWeightDao(WeightMeasurement(1, today.minusDays(1).toString(), 75.0),
+            WeightMeasurement(2, today.toString(), 74.25))
+        val language = androidx.compose.runtime.mutableStateOf(AppLanguage.RUSSIAN)
+        compose.setContent { WeightScreen(dao, language.value, onBack = {}) }
+        compose.onNodeWithContentDescription("вес снизился на 0,75 кг", substring = true).assertExists()
+        compose.runOnIdle { language.value = AppLanguage.ENGLISH }
+        compose.onNodeWithContentDescription("weight decreased by 0.75 kg", substring = true).assertExists()
+        dao.measurements.update { rows -> rows.map { if (it.id == 2L) it.copy(kilograms = 76.5) else it } }
+        compose.onNodeWithContentDescription("weight increased by 1.5 kg", substring = true).assertExists()
+        dao.measurements.update { rows -> rows.map { it.copy(kilograms = 75.0) } }
+        compose.onNodeWithContentDescription("weight unchanged", substring = true).assertExists()
+    }
+
     @Test fun opensTheWeightFormOnlyWhenRequestedAndRecordsTheMeasurement() {
         val dao = TestWeightDao()
         compose.setContent { WeightScreen(dao, AppLanguage.RUSSIAN, onBack = {}) }
@@ -31,6 +48,9 @@ class WeightScreenTest {
         compose.onNodeWithText("Вес, кг").assertDoesNotExist()
         compose.onNodeWithText("Записать вес").performScrollTo().performClick()
         compose.onNodeWithText("Дата замера", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Вес, кг").performTextReplacement("0")
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.onNodeWithText("Введите вес больше нуля.").assertExists()
         compose.onNodeWithText("Вес, кг").performTextReplacement("72,56")
         compose.onNodeWithText("Сохранить").performClick()
 
@@ -58,6 +78,18 @@ class WeightScreenTest {
         compose.onNodeWithText("Удалить").performClick()
         compose.waitUntil(5_000) { dao.measurements.value.isEmpty() }
         compose.onNodeWithText("74,12 кг").assertDoesNotExist()
+    }
+
+    @Test fun allTimeHistoryScrollsToOldestMeasurement() {
+        val today = LocalDate.now()
+        val rows = List(365) { WeightMeasurement(it + 1L, today.minusDays(it.toLong()).toString(), 75.0) }
+        val dao = TestWeightDao(*rows.toTypedArray())
+        compose.setContent { WeightScreen(dao, AppLanguage.RUSSIAN, onBack = {}) }
+        compose.onNodeWithText("Всё").performClick()
+        val firstDay = formatDiaryDate(today.minusDays(364), english = false)
+        compose.onNodeWithText(firstDay).assertDoesNotExist()
+        compose.onNodeWithTag("weight-list").performScrollToNode(hasText(firstDay))
+        compose.onNodeWithText(firstDay).assertIsDisplayed()
     }
 
     private class TestWeightDao(vararg initial: WeightMeasurement) : WeightDao {

@@ -19,7 +19,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -129,66 +133,71 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, profileWeight: Double? =
     val visible = remember(all, period, today) { weightsInPeriod(all, period, today) }
     val latest = all.lastOrNull { !LocalDate.parse(it.date).isAfter(today) }
     BackHandler(enabled = busy) {}
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        BackButton(english = !isRussian, enabled = !busy, onClick = onBack)
-        Text(label("Вес", "Weight"), style = MaterialTheme.typography.headlineMedium)
-        val current = latest?.kilograms ?: profileWeight
-        if (current != null) {
-            Text(formatDecimal(current, !isRussian) + label(" кг", " kg"), Modifier.testTag("latest-weight"),
-                style = MaterialTheme.typography.headlineSmall)
-            Text(latest?.let {
-                label("Последний замер", "Last measurement") + " · " + formatDiaryDate(LocalDate.parse(it.date), !isRussian)
-            } ?: label("Вес из профиля", "Weight from profile"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            WeightPeriod.entries.forEach { option ->
-                FilterChip(selected = period == option, onClick = { period = option }, label = {
-                    Text(when (option) {
-                        WeightPeriod.WEEK -> label("Неделя", "Week")
-                        WeightPeriod.MONTH -> label("Месяц", "Month")
-                        WeightPeriod.ALL -> label("Всё", "All")
-                    })
+    LazyColumn(Modifier.padding(20.dp).testTag("weight-list"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item(key = "weight-overview") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                BackButton(english = !isRussian, enabled = !busy, onClick = onBack)
+                Text(label("Вес", "Weight"), style = MaterialTheme.typography.headlineMedium)
+                val current = latest?.kilograms ?: profileWeight
+                if (current != null) {
+                    Text(formatDecimal(current, !isRussian) + label(" кг", " kg"), Modifier.testTag("latest-weight"),
+                        style = MaterialTheme.typography.headlineSmall)
+                    Text(latest?.let {
+                        label("Последний замер", "Last measurement") + " · " + formatDiaryDate(LocalDate.parse(it.date), !isRussian)
+                    } ?: label("Вес из профиля", "Weight from profile"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    WeightPeriod.entries.forEach { option ->
+                        FilterChip(selected = period == option, onClick = { period = option }, label = {
+                            Text(when (option) {
+                                WeightPeriod.WEEK -> label("Неделя", "Week")
+                                WeightPeriod.MONTH -> label("Месяц", "Month")
+                                WeightPeriod.ALL -> label("Всё", "All")
+                            })
+                        })
+                    }
+                }
+                Text(label("Выбранный период: ", "Selected period: ") + when (period) {
+                    WeightPeriod.WEEK -> label("неделя", "week")
+                    WeightPeriod.MONTH -> label("месяц", "month")
+                    WeightPeriod.ALL -> label("всё время", "all time")
                 })
+                if (visible.isEmpty()) {
+                    Text(if (latest == null) label("Добавьте замер веса", "Add a weight measurement")
+                        else label("За выбранный период нет замеров.", "No measurements in this period."))
+                } else {
+                    val daily = visible.asReversed().distinctBy { it.date }.asReversed()
+                    val first = daily.first()
+                    val last = daily.last()
+                    val unit = label(" кг", " kg")
+                    Text(label("Замеров за период: ", "Measurements: ") + visible.size)
+                    if (daily.size < visible.size) {
+                        Text(label("Для каждого дня учитывается последний замер.", "Each day uses its last measurement."))
+                    }
+                    if (daily.size == 1) {
+                        Text(label("Для сравнения нужен замер за другой день.", "Add a measurement on a different day to compare."))
+                    } else {
+                        Text(formatDecimal(first.kilograms, !isRussian) + " → " + formatDecimal(last.kilograms, !isRussian) + unit)
+                        WeightChart(daily, !isRussian)
+                        val delta = last.kilograms - first.kilograms
+                        Text(label("Изменение: ", "Change: ") + (if (delta > 0) "+" else "") + formatDecimal(delta, !isRussian) + unit,
+                            Modifier.clearAndSetSemantics { })
+                    }
+                }
+                Button(enabled = !busy, onClick = {
+                    date = LocalDate.now().toString()
+                    value = ""
+                    originalWeight = null
+                    editId = null
+                    error = false
+                    storageError = false
+                    formOpen = true
+                }, modifier = Modifier.fillMaxWidth()) { Text(label("Записать вес", "Log weight")) }
+                if (storageError && !formOpen) Text(label("Не удалось сохранить изменение. Попробуйте ещё раз.", "Could not save the change. Please try again."), color = MaterialTheme.colorScheme.error)
+                if (visible.isNotEmpty()) Text(label("История замеров", "Measurement history"), style = MaterialTheme.typography.titleMedium)
             }
         }
-        Text(label("Выбранный период: ", "Selected period: ") + when (period) {
-            WeightPeriod.WEEK -> label("неделя", "week")
-            WeightPeriod.MONTH -> label("месяц", "month")
-            WeightPeriod.ALL -> label("всё время", "all time")
-        })
-        if (visible.isEmpty()) {
-            Text(if (latest == null) label("Добавьте замер веса", "Add a weight measurement")
-                else label("За выбранный период нет замеров.", "No measurements in this period."))
-        } else {
-            val daily = visible.asReversed().distinctBy { it.date }.asReversed()
-            val first = daily.first()
-            val last = daily.last()
-            val unit = label(" кг", " kg")
-            Text(label("Замеров за период: ", "Measurements: ") + visible.size)
-            if (daily.size < visible.size) {
-                Text(label("Для каждого дня учитывается последний замер.", "Each day uses its last measurement."))
-            }
-            if (daily.size == 1) {
-                Text(label("Для сравнения нужен замер за другой день.", "Add a measurement on a different day to compare."))
-            } else {
-                Text(formatDecimal(first.kilograms, !isRussian) + " → " + formatDecimal(last.kilograms, !isRussian) + unit)
-                WeightChart(daily)
-                val delta = last.kilograms - first.kilograms
-                Text(label("Изменение: ", "Change: ") + (if (delta > 0) "+" else "") + formatDecimal(delta, !isRussian) + unit)
-            }
-        }
-        Button(enabled = !busy, onClick = {
-            date = LocalDate.now().toString()
-            value = ""
-            originalWeight = null
-            editId = null
-            error = false
-            storageError = false
-            formOpen = true
-        }, modifier = Modifier.fillMaxWidth()) { Text(label("Записать вес", "Log weight")) }
-        if (storageError && !formOpen) Text(label("Не удалось сохранить изменение. Попробуйте ещё раз.", "Could not save the change. Please try again."), color = MaterialTheme.colorScheme.error)
-        if (visible.isNotEmpty()) Text(label("История замеров", "Measurement history"), style = MaterialTheme.typography.titleMedium)
-        visible.asReversed().forEach { measurement ->
+        items(visible.asReversed(), key = { it.id }) { measurement ->
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(formatDiaryDate(LocalDate.parse(measurement.date), !isRussian), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 Text(formatDecimal(measurement.kilograms, !isRussian) + label(" кг", " kg"), Modifier.weight(1f))
@@ -225,8 +234,10 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, profileWeight: Double? =
             }
             DiaryField(value, { value = it; error = false }, label = label("Вес, кг", "Weight, kg"),
                 enabled = !busy, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth())
-            if (error) Text(label("Проверьте дату и вес.", "Check the date and weight."), color = MaterialTheme.colorScheme.error)
+                modifier = Modifier.fillMaxWidth(),
+                error = if (error && !selected.isAfter(today))
+                    label("Введите вес больше нуля.", "Enter a weight greater than zero.") else null)
+            if (error && selected.isAfter(today)) Text(label("Выберите дату не позднее сегодняшней.", "Choose today or an earlier date."), color = MaterialTheme.colorScheme.error)
             if (storageError) Text(label("Не удалось сохранить изменение. Попробуйте ещё раз.", "Could not save the change. Please try again."), color = MaterialTheme.colorScheme.error)
         } },
         confirmButton = { DiaryAction(enabled = !busy, onClick = {
@@ -283,9 +294,21 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, profileWeight: Double? =
 }
 
 @Composable
-private fun WeightChart(measurements: List<WeightMeasurement>) {
+private fun WeightChart(measurements: List<WeightMeasurement>, english: Boolean) {
     val color = MaterialTheme.colorScheme.primary
-    Canvas(Modifier.fillMaxWidth().height(160.dp)) {
+    val period = listOf(measurements.first(), measurements.last()).joinToString(" – ") {
+        formatDiaryDate(LocalDate.parse(it.date), english)
+    }
+    val delta = measurements.last().kilograms - measurements.first().kilograms
+    val change = formatDecimal(kotlin.math.abs(delta), english)
+    val direction = when {
+        change == "0" -> if (english) "weight unchanged" else "вес не изменился"
+        delta > 0 -> if (english) "weight increased by $change kg" else "вес вырос на $change кг"
+        else -> if (english) "weight decreased by $change kg" else "вес снизился на $change кг"
+    }
+    Canvas(Modifier.fillMaxWidth().height(160.dp).semantics {
+        contentDescription = (if (english) "Weight trend, " else "Динамика веса, ") + period + ", " + direction
+    }) {
         val first = LocalDate.parse(measurements.first().date)
         val last = LocalDate.parse(measurements.last().date)
         val span = ChronoUnit.DAYS.between(first, last).coerceAtLeast(1)
