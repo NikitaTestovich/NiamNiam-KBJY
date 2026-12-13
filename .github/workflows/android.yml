@@ -3,6 +3,7 @@ name: Android verification
 on:
   pull_request:
   push:
+    branches: [main]
   merge_group:
   workflow_dispatch:
   workflow_call:
@@ -32,6 +33,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle.kts
+            android/gradle.properties
+            android/gradle/libs.versions.toml
+            android/gradle/verification-metadata.xml
+            android/gradle/wrapper/gradle-wrapper.properties
       - name: Install compile SDK
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
       - name: Install release verification tools
@@ -99,6 +107,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle.kts
+            android/gradle.properties
+            android/gradle/libs.versions.toml
+            android/gradle/verification-metadata.xml
+            android/gradle/wrapper/gradle-wrapper.properties
       - name: Install compile SDK
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
       - name: Enable emulator hardware acceleration
