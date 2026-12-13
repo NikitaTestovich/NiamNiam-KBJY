@@ -38,6 +38,19 @@ class HistoryScreenTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
+    fun emptyDayHasOneGoalActionAndKeepsTheSelectedDate() {
+        val day = LocalDate.of(2026, 12, 8)
+        var opened = false
+        var selected: LocalDate? = null
+        compose.setContent {
+            HistoryScreen(day, emptyList(), {}, {}, { selected = it }, {}, onSetGoals = { opened = true })
+        }
+        compose.onNodeWithText("Настроить цели").performClick()
+        compose.onNodeWithText("Добавить за 8 декабря").performClick()
+        compose.runOnIdle { assertEquals(true, opened); assertEquals(day, selected) }
+    }
+
+    @Test
     fun dayNavigationMovesOneDayInEachDirection() {
         val day = LocalDate.of(2026, 11, 22)
         val visited = mutableListOf<LocalDate>()
@@ -82,16 +95,16 @@ class HistoryScreenTest {
                 goal = DailyGoal(200.0, 10.0, 5.0, 0.0, null))
         }
         val list = compose.onNodeWithTag("history-list")
-        list.performScrollToNode(hasText("Осталось 100 ккал"))
-        compose.onNodeWithText("100 / 200 ккал").assertExists()
-        list.performScrollToNode(hasText("Выше цели на 3 г"))
-        compose.onNodeWithText("8 / 5 г").assertExists()
-        list.performScrollToNode(hasText("0 / 0 г"))
-        compose.onNodeWithText("0 / 0 г").assertExists()
+        list.performScrollToNode(hasText("Осталось 100\u00A0ккал"))
+        compose.onNodeWithText("100 / 200\u00A0ккал").assertExists()
+        list.performScrollToNode(hasText("Выше цели на 3\u00A0г"))
+        compose.onNodeWithText("8 / 5\u00A0г").assertExists()
+        list.performScrollToNode(hasText("0 / 0\u00A0г"))
+        compose.onNodeWithText("0 / 0\u00A0г").assertExists()
         compose.onAllNodesWithText("Цель достигнута").assertCountEquals(2)
         list.performScrollToNode(hasText("Норма по умолчанию"))
-        compose.onNodeWithText("100 / 2000 мл").assertExists()
-        compose.onNodeWithText("Осталось 1900 мл").assertExists()
+        compose.onNodeWithText("100 / 2000\u00A0мл").assertExists()
+        compose.onNodeWithText("Осталось 1900\u00A0мл").assertExists()
     }
 
     @Test
@@ -103,9 +116,10 @@ class HistoryScreenTest {
         }
         val list = compose.onNodeWithTag("history-list")
         list.performScrollToNode(hasText("Белки"))
-        compose.onAllNodesWithText("Цель не задана").assertCountEquals(3)
-        list.performScrollToNode(hasText("0 / 1750 мл"))
-        compose.onNodeWithText("Осталось 1750 мл").assertExists()
+        compose.onAllNodesWithText("Цель не задана").assertCountEquals(0)
+        compose.onAllNodes(hasText("—") and !hasAnyAncestor(hasTestTag("history-calories-chart"))).assertCountEquals(3)
+        list.performScrollToNode(hasText("0 / 1750\u00A0мл"))
+        compose.onNodeWithText("Осталось 1750\u00A0мл").assertExists()
         compose.onNodeWithText("Норма по умолчанию").assertDoesNotExist()
     }
 
@@ -178,8 +192,8 @@ class HistoryScreenTest {
             )
         }
         Log.i("HistoryScreenTest", "Opening edit dialog")
-        compose.onNodeWithTag("history-list").performScrollToNode(hasText("40 ккал"))
-        compose.onNodeWithText("40 ккал").assertExists()
+        compose.onNodeWithTag("history-list").performScrollToNode(hasText("40\u00A0ккал"))
+        compose.onNodeWithText("40\u00A0ккал").assertExists()
         compose.onNodeWithTag("history-list").performScrollToNode(hasText("Обед · 100,00 мл · 40,00 ккал"))
         val portion = compose.onNodeWithText("Обед · 100,00 мл · 40,00 ккал").fetchSemanticsNode().boundsInRoot
         val macros = compose.onNodeWithText("Б 0,00 г · Ж 0,00 г · У 10,00 г").fetchSemanticsNode().boundsInRoot

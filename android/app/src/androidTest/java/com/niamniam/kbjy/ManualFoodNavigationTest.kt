@@ -51,6 +51,9 @@ class ManualFoodNavigationTest {
                 }
                 compose.onNodeWithText("Поиск").performTextReplacement("zzzznomatch")
                 compose.onNodeWithText("Ничего не найдено").assertExists()
+                compose.onNodeWithText("Создать продукт").performClick()
+                compose.onNodeWithText("zzzznomatch").assertExists()
+                compose.onNodeWithText("Назад").performClick()
                 compose.onNodeWithText("Поиск").performTextReplacement("")
                 compose.onNodeWithText("Готовые блюда").performClick()
                 val catalog = compose.onNode(hasScrollAction())
@@ -58,7 +61,7 @@ class ManualFoodNavigationTest {
                 compose.onNodeWithText("Бефстроганов из говядины", substring = true).assertExists()
                 catalog.performScrollToIndex(0)
                 compose.onNodeWithText("Готовые блюда").performClick()
-                compose.onNodeWithText("Новый продукт").performClick()
+                compose.onNodeWithText("Создать").performClick()
                 compose.onNodeWithText("Название").performTextInput("Рыба тест")
                 compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("250")
                 compose.onNodeWithText("Считать этикетку").performScrollTo().performClick()
@@ -72,7 +75,7 @@ class ManualFoodNavigationTest {
                 compose.onNodeWithText("Рыба тест").assertExists()
                 compose.onNodeWithText("Назад").performClick()
                 compose.onNodeWithText("Выйти без сохранения").performClick()
-                compose.onNodeWithText("Новый продукт").performClick()
+                compose.onNodeWithText("Создать").performClick()
                 compose.onNodeWithText("Рыба тест").assertDoesNotExist()
                 compose.onNodeWithText("250").assertDoesNotExist()
                 compose.onNodeWithText("Название").performTextInput("Проверка формы OCR")
@@ -86,7 +89,7 @@ class ManualFoodNavigationTest {
                     compose.onAllNodes(hasContentDescription("Добавить на обед")).fetchSemanticsNodes().isNotEmpty()
                 }
                 compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
-                compose.onNodeWithText("Новый продукт").performClick()
+                compose.onNodeWithText("Создать").performClick()
                 compose.onNodeWithText("Проверка формы OCR").assertDoesNotExist()
             }
         } finally {

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: Version name from android/gradle.properties (for example 0.67)
+        description: Version name from android/gradle.properties (for example 0.70)
         required: true
         type: string
       version_code:

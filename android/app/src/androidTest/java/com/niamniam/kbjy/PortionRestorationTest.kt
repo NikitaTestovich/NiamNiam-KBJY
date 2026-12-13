@@ -85,13 +85,20 @@ class PortionRestorationTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
-                val heights = listOf("Новый продукт", "Сканировать", "Рецепт").map {
+                val heights = listOf("Создать", "Сканировать", "Рецепт").map {
                     compose.onNodeWithText(it).getUnclippedBoundsInRoot().let { bounds -> bounds.bottom - bounds.top }
                 }
                 assertEquals(1, heights.distinct().size)
                 compose.onNodeWithText("Поиск", substring = false).performTextReplacement("Рис белый варёный")
                 compose.waitUntil(10_000) { compose.onAllNodesWithText("Рис белый варёный", substring = true).fetchSemanticsNodes().size > 1 }
                 compose.onNodeWithText("Рис белый варёный без добавленного жира", substring = true).performClick()
+                compose.onNodeWithText("Количество порций").performTextReplacement("0")
+                compose.onNodeWithText("Введите число больше нуля.").assertExists()
+                compose.onNodeWithText("Количество порций").performTextReplacement("1")
+                compose.onNodeWithText("Учесть как напиток").performScrollTo().performClick()
+                compose.onNodeWithText("Общий объём, мл").assertExists()
+                compose.onNodeWithText("Учесть как напиток").performClick()
+                compose.onNodeWithText("Общий объём, мл").assertDoesNotExist()
                 compose.onNodeWithText("Размер одной порции", substring = true).performTextReplacement("250")
                 compose.onNodeWithText("Количество порций").performTextReplacement("2")
                 scenario.recreate()

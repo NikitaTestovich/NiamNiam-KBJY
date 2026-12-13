@@ -2,8 +2,10 @@ package com.niamniam.kbjy
 
 import android.app.DatePickerDialog
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -24,6 +26,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.text.NumberFormat
 import java.util.Locale
+
+internal const val HISTORY_BAR_ALPHA = 0.8f
 
 @Composable
 internal fun CaloriesChart(
@@ -103,14 +107,13 @@ internal fun CaloriesChart(
                                 drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
                             }
                         }
-                        val scroll = rememberScrollState()
-                        LaunchedEffect(highlightedDate, scroll.maxValue) {
-                            if (highlightedDate != null && scroll.maxValue in 1 until Int.MAX_VALUE) {
-                                scroll.scrollTo(scroll.maxValue)
-                            }
+                        val scroll = rememberLazyListState()
+                        LaunchedEffect(period, highlightedDate) {
+                            val index = dates.indexOf(highlightedDate)
+                            scroll.scrollToItem(if (index >= 0) index else 0)
                         }
-                        Row(Modifier.horizontalScroll(scroll)) {
-                            for ((index, day) in dates.withIndex()) {
+                        LazyRow(state = scroll, modifier = Modifier.testTag("calorie-days")) {
+                            itemsIndexed(dates, key = { _, day -> day.toEpochDay() }) { index, day ->
                                 val value = calories[day]
                                 val isSelected = day == selectedDay
                                 val valueLabel = value?.let { "${formatDecimal(it, english)} ${if (english) "kcal" else "ккал"}" }
@@ -123,6 +126,7 @@ internal fun CaloriesChart(
                                         contentDescription = "${day.format(fullDate)} · $valueLabel"
                                         selected = isSelected
                                     },
+                                    border = if (isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null,
                                     color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
                                         else MaterialTheme.colorScheme.surface.copy(alpha = 0f),
                                     contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
@@ -142,7 +146,7 @@ internal fun CaloriesChart(
                                                     Modifier.width(22.dp).height((plotHeight * ratio).coerceAtLeast(3.dp)),
                                                     shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp),
                                                     color = MaterialTheme.colorScheme.primary.copy(
-                                                        alpha = if (highlightedDate == null || isSelected) 1f else 0.55f,
+                                                        alpha = if (highlightedDate == null || isSelected) 1f else HISTORY_BAR_ALPHA,
                                                     ),
                                                 ) {}
                                             }

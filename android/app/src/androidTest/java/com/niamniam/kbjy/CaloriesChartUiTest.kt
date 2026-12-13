@@ -10,6 +10,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import com.niamniam.kbjy.profile.AppTheme
 import com.niamniam.kbjy.profile.NiamNiamTheme
@@ -19,6 +21,21 @@ import org.junit.Test
 
 class CaloriesChartUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun sixMonthChartCanReachTheLatestDayWithoutComposingAllBars() {
+        val today = LocalDate.of(2026, 12, 13)
+        val period = CaloriesPeriod(today.minusMonths(6), today)
+        compose.setContent {
+            NiamNiamTheme(AppTheme.LIGHT) {
+                CaloriesChart(today, period, mapOf(today to 2150.0), true) {}
+            }
+        }
+        compose.onNodeWithContentDescription("Dec 13, 2026 · 2150 kcal").assertDoesNotExist()
+        compose.onNodeWithTag("calorie-days").performScrollToIndex(period.dates().lastIndex)
+        compose.onNodeWithContentDescription("Dec 13, 2026 · 2150 kcal").performClick()
+        compose.onNodeWithText("Dec 13, 2026 · 2150 kcal").assertExists()
+    }
 
     @Test
     fun chartShowsUnitsOnlyWithSelectedValueAndLabelsMissingDays() {

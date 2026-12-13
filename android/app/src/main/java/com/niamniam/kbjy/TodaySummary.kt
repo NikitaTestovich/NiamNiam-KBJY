@@ -7,12 +7,16 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -29,7 +33,7 @@ private fun macroColors(): List<Color> = if (MaterialTheme.colorScheme.surface.l
 }
 
 @Composable
-fun TodaySummary(totals: DiaryItem, goal: DailyGoal?, english: Boolean) {
+fun TodaySummary(totals: DiaryItem, goal: DailyGoal?, english: Boolean, onSetGoals: (() -> Unit)? = null) {
     val scheme = MaterialTheme.colorScheme
     val target = goal?.calories?.takeIf { it.isFinite() && it > 0 }
     val difference = target?.minus(totals.calories)
@@ -37,54 +41,64 @@ fun TodaySummary(totals: DiaryItem, goal: DailyGoal?, english: Boolean) {
     val reached = gap == "0"
     val over = difference != null && difference < 0 && !reached
     val kcal = if (english) "kcal" else "ккал"
-    val amount = when {
-        gap == null -> formatDecimal(totals.calories, english)
-        over -> "+$gap"
-        else -> gap
-    }
+    val amount = java.text.NumberFormat.getNumberInstance(if (english) java.util.Locale.US else java.util.Locale.forLanguageTag("ru")).apply {
+        maximumFractionDigits = 2
+        roundingMode = java.math.RoundingMode.HALF_UP
+    }.format(java.math.BigDecimal.valueOf(totals.calories))
     val calorieLabel = when {
-        difference == null -> if (english) "kcal today" else "ккал за день"
-        over -> if (english) "kcal over goal" else "ккал выше цели"
+        over -> if (english) "+$gap\u00A0kcal over goal" else "Выше цели на $gap\u00A0ккал"
         reached -> if (english) "Goal reached" else "Цель достигнута"
-        english -> "kcal left"
-        else -> "ккал осталось"
+        english -> "$gap\u00A0kcal left"
+        else -> "Осталось $gap\u00A0ккал"
     }
     val colors = macroColors()
     val labels = if (english) listOf("Protein", "Fat", "Carbohydrates") else listOf("Белки", "Жиры", "Углеводы")
     val values = listOf(totals.protein, totals.fat, totals.carbohydrate)
     val targets = goal?.takeIf { it.hasMacroGoals }?.let { listOf(it.protein, it.fat, it.carbohydrate) }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Surface(
-            Modifier.fillMaxWidth().testTag("calorie-summary"),
-            shape = MaterialTheme.shapes.large,
-            color = if (over) scheme.errorContainer else scheme.primaryContainer,
-            contentColor = if (over) scheme.onErrorContainer else scheme.onPrimaryContainer,
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(amount, style = MaterialTheme.typography.headlineMedium)
-                Text(calorieLabel, style = MaterialTheme.typography.titleMedium)
+    Surface(
+        Modifier.fillMaxWidth().testTag("calorie-summary"),
+        shape = MaterialTheme.shapes.large,
+        color = if (over) scheme.errorContainer else scheme.primaryContainer,
+        contentColor = if (over) scheme.onErrorContainer else scheme.onPrimaryContainer,
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(amount, Modifier.testTag("calories-consumed"), style = MaterialTheme.typography.headlineMedium)
+                    Text(if (english) "kcal today" else "ккал за день", style = MaterialTheme.typography.labelLarge)
+                }
                 if (target == null) {
-                    Text(if (english) "No daily goal" else "Цель не задана")
+                    if (onSetGoals == null) Text(if (english) "No daily goal" else "Цель не задана")
+                    else TextButton(onClick = onSetGoals, modifier = Modifier.weight(1f)) {
+                        Text(if (english) "Set goals" else "Настроить цели")
+                    }
                 } else {
-                    Text("${formatDecimal(totals.calories, english)} / ${formatDecimal(target, english)} $kcal")
-                    LinearProgressIndicator(
-                        progress = { if (reached) 1f else (totals.calories / target).coerceIn(0.0, 1.0).toFloat() },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = if (over) scheme.error else scheme.primary,
-                        trackColor = scheme.surfaceContainerHighest,
-                    )
+                    Column(Modifier.weight(1.25f), horizontalAlignment = Alignment.End) {
+                        val plan = formatDecimal(target, english)
+                        Text(if (english) "Goal $plan\u00A0$kcal" else "Цель $plan\u00A0$kcal", style = MaterialTheme.typography.bodyMedium)
+                        Text(calorieLabel, style = MaterialTheme.typography.titleSmall,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    }
                 }
             }
-        }
-        Column(Modifier.testTag("macro-legend"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            labels.forEachIndexed { index, label ->
-                Surface(
-                    Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    color = scheme.surfaceContainerLow,
-                ) {
-                    Box(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                        MacroLegendRow(label, values[index], targets?.get(index), english, colors[index])
+            if (target != null) LinearProgressIndicator(
+                progress = { if (reached) 1f else (totals.calories / target).coerceIn(0.0, 1.0).toFloat() },
+                modifier = Modifier.fillMaxWidth(), color = if (over) scheme.error else scheme.primary,
+                trackColor = scheme.onSurface.copy(alpha = 0.12f),
+            )
+            BoxWithConstraints(Modifier.fillMaxWidth().testTag("macro-legend")) {
+                val compact = maxWidth >= 280.dp * LocalDensity.current.fontScale
+                if (compact) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        labels.forEachIndexed { index, label ->
+                            Box(Modifier.weight(1f)) {
+                                MacroLegendRow(label, values[index], targets?.get(index), english, colors[index], true)
+                            }
+                        }
+                    }
+                } else Column {
+                    labels.forEachIndexed { index, label ->
+                        MacroLegendRow(label, values[index], targets?.get(index), english, colors[index], false)
                     }
                 }
             }
@@ -94,7 +108,7 @@ fun TodaySummary(totals: DiaryItem, goal: DailyGoal?, english: Boolean) {
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-private fun MacroLegendRow(name: String, value: Double, goal: Double?, english: Boolean, color: Color) {
+private fun MacroLegendRow(name: String, value: Double, goal: Double?, english: Boolean, color: Color, compact: Boolean) {
     val grams = if (english) "g" else "г"
     val facts = buildAnnotatedString {
         withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(formatDecimal(value, english)) }
@@ -104,7 +118,10 @@ private fun MacroLegendRow(name: String, value: Double, goal: Double?, english: 
         }
     }
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        if (compact) {
+            Text(name, style = MaterialTheme.typography.labelMedium, color = color)
+            Text(facts, style = MaterialTheme.typography.labelLarge)
+        } else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(7.dp).background(color, CircleShape))
                 Text(name, style = MaterialTheme.typography.bodyMedium)
@@ -116,12 +133,20 @@ private fun MacroLegendRow(name: String, value: Double, goal: Double?, english: 
             val difference = goal - value
             val amount = formatDecimal(abs(difference), english)
             val over = difference < 0 && amount != "0"
+            if (goal > 0.0) LinearProgressIndicator(
+                progress = { (value / goal).coerceIn(0.0, 1.0).toFloat() },
+                color = if (over) MaterialTheme.colorScheme.error else color,
+                trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).height(3.dp),
+            )
             Text(when {
                 amount == "0" -> if (english) "Goal reached" else "Цель достигнута"
-                over -> if (english) "$amount g above goal" else "На $amount г выше цели"
-                english -> "$amount g left"
-                else -> "Осталось $amount г"
-            }, Modifier.padding(start = 13.dp), style = MaterialTheme.typography.bodySmall,
+                over -> "+$amount\u00A0$grams"
+                english -> "$amount\u00A0g left"
+                else -> "Ещё $amount\u00A0г"
+            }, Modifier.padding(start = if (compact) 0.dp else 13.dp).semantics {
+                if (over) contentDescription = if (english) "$amount g above goal" else "На $amount г выше цели"
+            }, style = MaterialTheme.typography.bodySmall,
                 color = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

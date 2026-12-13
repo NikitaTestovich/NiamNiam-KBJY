@@ -1,7 +1,9 @@
 package com.niamniam.kbjy
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +54,7 @@ private val forestChannels = listOf(
 )
 
 @Composable
-fun FluidRiver(consumedMl: Double, goalMl: Double?, english: Boolean, compact: Boolean = false, onAddWater: (() -> Unit)? = null) {
+fun FluidRiver(consumedMl: Double, goalMl: Double?, english: Boolean, compact: Boolean = false, onAddWater: (() -> Unit)? = null, onToggle: (() -> Unit)? = null, expanded: Boolean = false) {
     val target = goalMl?.takeIf { it.isFinite() && it > 0 } ?: DEFAULT_WATER_GOAL_ML
     val amount = "${formatDecimal(consumedMl, english)} / ${formatDecimal(target, english)}"
     val label = if (english) "Fluid: $amount ml" else "Жидкость: $amount мл"
@@ -63,20 +65,26 @@ fun FluidRiver(consumedMl: Double, goalMl: Double?, english: Boolean, compact: B
             shape = MaterialTheme.shapes.medium,
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(12.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.weight(1f)) {
-                    if (onAddWater != null) {
-                        FilledTonalButton(onClick = onAddWater, modifier = Modifier.testTag("quick-add-water"),
-                            shape = MaterialTheme.shapes.medium) {
-                            Text(if (english) "Add water" else "Добавить воду")
-                        }
-                    } else Text(if (english) "Water" else "Вода", style = MaterialTheme.typography.titleMedium)
-                    Text("$amount ${if (english) "ml" else "мл"}")
+                val toggle = if (onToggle == null) Modifier else Modifier.clickable(
+                    role = Role.Button, onClick = onToggle,
+                    onClickLabel = if (expanded) (if (english) "Hide drinks" else "Скрыть напитки")
+                        else (if (english) "Show drinks" else "Показать напитки"),
+                )
+                Row(Modifier.weight(1f).heightIn(min = 48.dp).then(toggle).testTag("fluid-details"),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        val arrow = if (onToggle == null) "" else if (expanded) " ▾" else " ›"
+                        Text((if (english) "Fluid" else "Жидкость") + arrow, style = MaterialTheme.typography.titleSmall)
+                        Text("$amount ${if (english) "ml" else "мл"}", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Box(Modifier.width(100.dp)) { RiverProgress(consumedMl, target) }
                 }
-                Box(Modifier.width(116.dp)) { RiverProgress(consumedMl, target) }
+                if (onAddWater != null) DiaryAddButton(if (english) "Add water" else "Добавить воду",
+                    onAddWater, Modifier.testTag("quick-add-water"))
             }
         }
     } else {
