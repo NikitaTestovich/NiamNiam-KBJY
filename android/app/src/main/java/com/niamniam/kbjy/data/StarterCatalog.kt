@@ -3,12 +3,8 @@ package com.niamniam.kbjy.data
 import android.content.Context
 import org.json.JSONObject
 
-data class PackagedFood(val code: String, val food: Food, val sourceLabel: String, val prepared: Boolean)
 enum class RegionalSource(val asset: String, val label: String, val license: String, val foodSource: FoodSource) {
-    SWEDISH_FOOD_AGENCY("swedish_food_agency.json", "Swedish Food Agency", "CC BY 4.0", FoodSource.SWEDISH_FOOD_AGENCY),
-    MAX_RUBNER_INSTITUTE("bls4_sample.json", "Max Rubner-Institut · BLS 4.0", "CC BY 4.0", FoodSource.BLS),
-    PUBLIC_HEALTH_ENGLAND("cofid_2021_sample.json", "Public Health England · CoFID 2021", "OGL 3.0", FoodSource.COFID),
-    NIAMNIAM_RECIPES("reference_recipes.json", "NiamNiam · расчёт / estimate", "USDA · CC0 / BLS · CC BY 4.0",
+    NIAMNIAM_RECIPES("reference_recipes.json", "NiamNiam · расчёт / estimate", "FNDDS / producer labels",
         FoodSource.NIAMNIAM_REFERENCE_RECIPE),
 }
 
@@ -32,16 +28,57 @@ object StarterCatalog {
     }
 
     private val essentials = setOf(2710258, 2707755, 2707600, 2705385, 2709770)
-    fun matches(name: String, query: String): Boolean {
-        fun normalize(value: String) = value.lowercase().replace('ё', 'е').trim()
-        val words = normalize(query).split(Regex("\\s+")).filter { it.isNotEmpty() }
-        val title = normalize(name)
-        return words.all { word ->
-            title.indices.any { index ->
-                (index == 0 || !title[index - 1].isLetterOrDigit()) && title.startsWith(word, index)
+    private val spaces = Regex("\\s+")
+    private val aliases = mapOf("буряк" to "свекла", "коричневый" to "бурый",
+        "овсянка" to "овсяная каша", "геркулес" to "овсяные хлопья", "творожок" to "творог",
+        "греча" to "гречка", "помидор" to "томат", "лапша из риса" to "рисовая лапша")
+    private fun normalize(value: String) = value.lowercase().replace('ё', 'е').trim()
+    private fun alias(value: String) = aliases[value] ?: spaces.split(value).joinToString(" ") { aliases[it] ?: it }
+
+    fun matches(name: String, query: String) = Search(query).matches(name)
+    // A prior portion may already have saved the same catalog card locally.
+    internal fun uniqueResults(results: List<Food>): List<Food> = results.distinctBy { food ->
+        if (food.sourceRecordId.isNullOrBlank()) food
+        else food.copy(id = 0, defaultPortion = null, defaultIsDrink = false)
+    }
+
+    fun rank(name: String, query: String) = Search(query).rank(name)
+
+    class Search(query: String) {
+        private val q = spaces.replace(normalize(query), " ")
+        private val other = alias(q)
+        private val words = spaces.split(q)
+        private val alternatives = spaces.split(other)
+
+        private val sortedWords = words.sorted()
+        private val sortedAlternatives = alternatives.sorted()
+
+        fun rank(name: String): Int {
+            val titles = normalize(name).split(" / ").map { it.substringBefore(" · ") }
+            return when {
+                titles.any { it == q || it == other } -> 0
+                titles.any { title ->
+                    val tokens = spaces.split(title).sorted()
+                    tokens == sortedWords || tokens == sortedAlternatives
+                } -> 1
+                titles.any { it.startsWith("$q ") || it.startsWith("$other ") || it.startsWith("$q,") } -> 2
+                titles.any { it.startsWith(q) || it.startsWith(other) } -> 3
+                else -> 4
             }
         }
+
+        fun matches(name: String): Boolean {
+            if (q.isEmpty()) return true
+            val title = normalize(name)
+            fun containsWords(tokens: List<String>) = tokens.all { word ->
+                title.indices.any { index ->
+                    (index == 0 || !title[index - 1].isLetterOrDigit()) && title.startsWith(word, index)
+                }
+            }
+            return containsWords(words) || (other != q && containsWords(alternatives))
+        }
     }
+
     private val russianNames = mapOf(
         2708408 to "Рис белый варёный без добавленного жира",
         2706029 to "Бедро куриное запечённое с кожей",
@@ -114,6 +151,9 @@ object StarterCatalog {
         2707229 to "Омлет или яичница-болтунья с помидорами, с жиром",
         2707230 to "Омлет или яичница-болтунья с помидорами, без добавленного жира",
         2707156 to "Яичница без добавленного жира",
+        2709474 to "Картофель жареный из свежего картофеля",
+        2707158 to "Яичница глазунья на растительном масле",
+        2708304 to "Оладьи без добавок (панкейки)",
         2707159 to "Яичница на сливочном масле",
         2706002 to "Куриная голень запечённая с кожей",
         2706003 to "Куриная голень запечённая без кожи",
@@ -168,7 +208,7 @@ object StarterCatalog {
         2706088 to "Котлета куриная в панировке",
         2706412 to "Свинина тушёная по-пуэрторикански",
         2706779 to "Шашлык из свинины с овощами (без картофеля)",
-        2706783 to "Шашлык из курицы с овощами (рецептура USDA)",
+        2706783 to "Шашлык из курицы с овощами",
         2707040 to "Бутерброд с варёной колбасой на белом хлебе",
         2707046 to "Бутерброд с колбасой салями на белом хлебе",
         2709161 to "Суп с вермишелью по-мексикански (сопа-де-фидео)",
@@ -177,29 +217,15 @@ object StarterCatalog {
 
     fun isPreparedDish(food: Food): Boolean = food.name.substringBefore(" / ") in preparedDishTitles
 
-    // Individual products reviewed against the bundled Open Food Facts snapshot.
-    private val preparedPackagedCodes = setOf(
-        "2100100337919", "4640107814207", "2090006044519", "4660301759562",
-        "4680009030404", "4607010730727", "2090006041051", "2100100391232", "4660019678735",
-        "2100100580148", "2090006003707", "4620747668668", "4650322719447", "4606411012159",
-        "4607105666818", "2100100667238",
-        "4607025784319", "0001332185069",
-    )
-
-    fun isPreparedPackagedDish(product: PackagedFood): Boolean =
-        product.prepared || product.code in preparedPackagedCodes
-
-    fun findPackagedByBarcode(products: List<PackagedFood>, code: String): PackagedFood? {
-        products.firstOrNull { it.code == code }?.let { return it }
-        val alternate = when {
-            code.length == 12 && code.all { it in '0'..'9' } -> "0$code"
-            code.length == 13 && code.startsWith('0') && code.all { it in '0'..'9' } -> code.drop(1)
-            else -> return null
-        }
-        return products.firstOrNull { it.code == alternate }
+    fun alternateBarcode(code: String): String? = when {
+        code.any { it !in '0'..'9' } -> null
+        code.length == 12 -> "0$code"
+        code.length == 13 && code.startsWith('0') -> code.drop(1)
+        else -> null
     }
 
     fun load(context: Context): List<Food> {
+        val localizedNames = context.assets.open("fndds_ru.json").bufferedReader().use { JSONObject(it.readText()) }
         val text = context.assets.open("fndds_2021_2023.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
         val foods = JSONObject(text).getJSONArray("foods")
         val fndds = List(foods.length()) { foods.getJSONObject(it) }
@@ -216,20 +242,23 @@ object StarterCatalog {
                 val englishName = item.getString("nameEn")
                 val id = item.getInt("fdcId")
                 val russianName = russianNames[id] ?: preparedDishNames[id]
-                val name = if (russianName == null) englishName else "$russianName / $englishName"
+                val name = "${russianName ?: localizedNames.getString(id.toString())} / $englishName"
                 foodPer100g(item, name, FoodSource.USDA_FNDDS, id.toString())
             }
-        val srText = context.assets.open("usda_sr28_sample.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val referenceFoods = JSONObject(srText).getJSONArray("foods")
-        val sr28 = List(referenceFoods.length()) { index ->
-            val item = referenceFoods.getJSONObject(index)
-            foodPer100g(item, bilingualName(item), FoodSource.USDA_SR28, item.get("ndbId").toString().padStart(5, '0'))
+        fun additionalFoods(asset: String, source: FoodSource): List<Food> {
+            val rows = context.assets.open(asset).bufferedReader().use { JSONObject(it.readText()).getJSONArray("foods") }
+            return List(rows.length()) { index ->
+                val row = rows.getJSONObject(index)
+                foodPer100g(row, bilingualName(row), source, row.getString("id"))
+            }
         }
-        val saltPrefix = "Соль поваренная / "
-        val original = sr28.filter { it.name.startsWith(saltPrefix) } + fndds + sr28.filterNot { it.name.startsWith(saltPrefix) }
+        val ingredients = additionalFoods("fndds_ingredients.json", FoodSource.FNDDS_INGREDIENT)
+        val labels = additionalFoods("producer_labels.json", FoodSource.PRODUCER_LABEL)
+        val original = ingredients.filter { it.sourceRecordId == "2047" } + fndds +
+            ingredients.filterNot { it.sourceRecordId == "2047" } + labels
         val basicsBySource = loadBasicFoods(context).map { it.food }.associateBy { it.source to it.sourceRecordId }
         val existingKeys = original.map { it.source to it.sourceRecordId }.toSet()
-        val localized = original.map { basicsBySource[it.source to it.sourceRecordId] ?: it }
+        val localized = original.distinctBy { it.source to it.sourceRecordId }.map { basicsBySource[it.source to it.sourceRecordId] ?: it }
         return localized + basicsBySource.filterKeys { it !in existingKeys }.values
     }
 
@@ -256,27 +285,6 @@ object StarterCatalog {
         sourceRecordId = sourceRecordId,
     )
 
-    fun loadPackaged(context: Context): List<PackagedFood> =
-        (loadPackagedAsset(context, "off_regional_sample.json", "Open Food Facts", FoodSource.OPEN_FOOD_FACTS) +
-            loadPackagedAsset(context, "usda_branded_sample.json", "USDA FoodData Central", FoodSource.USDA_BRANDED))
-            .distinctBy { it.code }
-
-    private fun loadPackagedAsset(context: Context, asset: String, sourceLabel: String, source: FoodSource): List<PackagedFood> {
-        val text = context.assets.open(asset).bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val products = JSONObject(text).getJSONArray("products")
-        return List(products.length()) { index ->
-            val item = products.getJSONObject(index)
-            val brand = item.optString("brand")
-            fun withBrand(title: String) = listOf(title, brand).filter { it.isNotBlank() }.joinToString(" · ")
-            val title = item.getString("name")
-            val translation = item.optString("nameEn")
-            val name = if (translation.isBlank()) withBrand(title) else "${withBrand(title)} / ${withBrand(translation)}"
-            val code = item.getString("code")
-            val recordId = if (source == FoodSource.USDA_BRANDED) item.get("fdcId").toString() else code
-            PackagedFood(code, foodPer100g(item, name, source, recordId), sourceLabel, item.optBoolean("prepared"))
-        }
-    }
-
     fun loadRegional(context: Context, source: RegionalSource): List<RegionalFood> {
         val text = context.assets.open(source.asset).bufferedReader(Charsets.UTF_8).use { it.readText() }
         val foods = JSONObject(text).getJSONArray("foods")
@@ -289,8 +297,8 @@ object StarterCatalog {
                     for (ingredient in 0 until ingredients.length()) {
                         add(when (val key = ingredients.getJSONObject(ingredient).getString("source")) {
                             "USDA FNDDS 2021–2023" -> FoodSource.USDA_FNDDS
-                            "USDA SR28" -> FoodSource.USDA_SR28
-                            "BLS 4.0" -> FoodSource.BLS
+                            "FNDDS ingredients" -> FoodSource.FNDDS_INGREDIENT
+                            "Producer label" -> FoodSource.PRODUCER_LABEL
                             else -> error("Unknown reference ingredient source: $key")
                         })
                     }

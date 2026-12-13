@@ -20,10 +20,25 @@ class BasicFoodCatalogTest(unittest.TestCase):
         for food in foods:
             with self.subTest(food=food["nameRu"]):
                 self.assertTrue(food["nameRu"].strip() and food["nameEn"].strip())
-                self.assertIn(food["source"], ("USDA_FNDDS", "USDA_SR28"))
+                self.assertIn(food["source"], ("USDA_FNDDS", "FNDDS_INGREDIENT"))
                 self.assertTrue(food["sourceRecordId"].isascii() and food["sourceRecordId"].isdigit())
                 for nutrient in NUTRIENTS:
                     self.assertTrue(math.isfinite(food[nutrient]) and food[nutrient] >= 0)
+
+    def test_ingredient_values_and_origins_are_complete(self):
+        ingredients = json.loads((ASSETS / "fndds_ingredients.json").read_text(encoding="utf-8"))
+        indexed = {str(item["id"]): item for item in ingredients["foods"]}
+        self.assertEqual(len(indexed), len(ingredients["foods"]))
+        for item in indexed.values():
+            for field in NUTRIENTS:
+                self.assertTrue(math.isfinite(item[field]) and item[field] >= 0)
+                source, _ = item["valueSources"][field]
+                self.assertTrue(source)
+        basics = json.loads((ASSETS / "basic_foods_060.json").read_text(encoding="utf-8"))
+        for item in basics["foods"]:
+            if item["source"] == "FNDDS_INGREDIENT":
+                for field in NUTRIENTS:
+                    self.assertEqual(indexed[item["sourceRecordId"]][field], item[field])
 
     def test_existing_fndds_values_are_used_without_recalculation(self):
         catalog = json.loads((ASSETS / "basic_foods_060.json").read_text(encoding="utf-8"))

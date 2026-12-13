@@ -255,7 +255,7 @@ private fun HistoryEntryCard(
                 if (entry.drinkMl > 0) {
                     Text(if (english) "Fluid: ${number(entry.drinkMl)} ml" else "Жидкость: ${number(entry.drinkMl)} мл")
                 }
-                DiaryEntryActions(english, onEdit, onDelete, Modifier.fillMaxWidth(), showLabels = true)
+                DiaryEntryActions(english, onEdit, onDelete, Modifier.fillMaxWidth())
             }
         }
     }

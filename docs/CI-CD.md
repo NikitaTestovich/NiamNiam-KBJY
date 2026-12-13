@@ -1,10 +1,10 @@
 # Проверки, покрытие и выпуск Android
 
-Файлы workflow подготовлены локально. До первой отправки версии 0.5 GitHub Actions не запускались; настройки защиты ветки, environment и signing secrets не считаются выполненными наличием YAML.
+Локальный прогон не подтверждает статус GitHub Actions. Для слияния проверьте `merge-check` в PR и на итоговом коммите в `main`.
 
 ## Проверки изменений
 
-`.github/workflows/android.yml` запускается для pull request, push, merge queue (`merge_group`) и вручную. Проверяются модульные тесты, Android lint, сборка debug APK и инструментальные тесты на Android API 35. Обе группы тестов формируют отчёты JaCoCo. Отчёты и тестовая APK сохраняются в артефактах на 14 дней.
+`.github/workflows/android.yml` запускается для pull request, push, merge queue (`merge_group`) и вручную. Проверяются модульные тесты, Android lint, сборка debug и неподписанного ARM release APK, оба генератора каталога и инструментальные тесты на Android API 35. Обе группы тестов формируют отчёты JaCoCo. Отчёты и тестовая APK сохраняются в артефактах на 14 дней.
 
 Дополнительный gate `scripts/ci/verify_test_results.py` требует существующий читаемый JUnit XML, хотя бы один реально выполненный тест и отсутствие ошибок тестов/runner. Один лишь код выхода Gradle 0 недостаточен: установка на физическое устройство может быть запрещена, а тесты не выполнены. Отдельные unit-тесты проверяют классификацию пустого, пропущенного, ошибочного и корректного отчёта.
 
@@ -55,7 +55,7 @@ HTML и XML: `app/build/reports/coverage/test/debug/` для unit и `app/build/
 
 ## Публикация обновления
 
-`.github/workflows/release.yml` запускается вручную с номером версии, возрастающим Android `versionCode` и включённым `confirm_publication`. Сначала повторно выполняется весь workflow проверки. Только затем запускается job публикации через GitHub environment `release`.
+`.github/workflows/release.yml` запускается вручную из `main` с номером версии, возрастающим Android `versionCode` и включённым `confirm_publication`. Версия и код должны совпадать с `android/gradle.properties`. До PR подготовьте файл `docs/releases/v<версия>.md` с текстом публикации. Сначала повторно выполняется весь workflow проверки. Только затем запускается job публикации через GitHub environment `release`.
 
 Перед применением настроить environment `release`: разрешённая основная ветка, required reviewer и секреты `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`. Секреты не записываются в проект. Используется постоянный ключ: смена сертификата нарушает обычное обновление уже установленного APK. Debug и release имеют разные подписи, поэтому debug APK не является проверкой реального release-обновления.
 

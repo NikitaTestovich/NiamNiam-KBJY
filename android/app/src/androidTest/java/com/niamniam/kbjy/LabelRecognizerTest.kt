@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.googlecode.tesseract.android.TessBaseAPI
+import com.niamniam.kbjy.scanner.decodePhoto
 import com.niamniam.kbjy.scanner.LabelBasis
 import com.niamniam.kbjy.scanner.LabelRecognizer
 import com.niamniam.kbjy.scanner.ParsedLabel
@@ -35,6 +36,39 @@ class LabelRecognizerTest {
     fun bundledModelsReadThePer100GramsColumnOfANutritionTable() = verifyLabel(
         "nutrition-two-columns.png", ParsedLabel(LabelBasis.PER_100_GRAMS, 200.0, 10.0, 8.0, 22.0),
     )
+
+    @Test fun largeCameraPhotoRecoversHeaderAndKeepsAmbiguousFatForReview() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val file = File.createTempFile("label", ".jpg", context.cacheDir)
+        try {
+            val source = instrumentation.context.assets.open("ocr/nutrition-ru.png").use {
+                requireNotNull(BitmapFactory.decodeStream(it))
+            }
+            val large = Bitmap.createScaledBitmap(source, 4200, 4200 * source.height / source.width, true)
+            if (source !== large) source.recycle()
+            try {
+                file.outputStream().use { check(large.compress(Bitmap.CompressFormat.JPEG, 95, it)) }
+            } finally {
+                large.recycle()
+            }
+            val image = requireNotNull(decodePhoto(file))
+            try {
+                assertEquals(2100, image.width)
+                val result = LabelRecognizer.recognize(context, image)
+                // JPEG resampling can turn the digit 3 into Cyrillic З. Never guess a value.
+                assertEquals(LabelBasis.PER_100_GRAMS, result.basis)
+                assertEquals(120.0, result.calories)
+                assertEquals(5.0, result.protein)
+                assertEquals(20.0, result.carbs)
+                org.junit.Assert.assertTrue("Unexpected fat: ${result.fat}", result.fat == null || result.fat == 3.0)
+            } finally {
+                image.recycle()
+            }
+        } finally {
+            file.delete()
+        }
+    }
 
     private fun verifyLabel(filename: String, expected: ParsedLabel) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

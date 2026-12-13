@@ -19,6 +19,11 @@ class ThemeReadabilityTest {
                 assertTrue("$theme $label: $contrast < $minimum", contrast >= minimum)
             }
 
+            check("primary action", colors.onPrimary, colors.primary)
+            check("selected tab", colors.onSecondaryContainer, colors.secondaryContainer)
+            check("secondary button", colors.primary, colors.surfaceContainerLow)
+            check("selected theme outline", colors.primary, colors.primaryContainer, 3f)
+            check("background text", colors.onBackground, colors.background)
             check("page text", colors.onSurface, colors.surface)
             check("field value", colors.onSurface, colors.surfaceContainerLow)
             check("field unit", colors.onSurfaceVariant, colors.surfaceContainerLow)

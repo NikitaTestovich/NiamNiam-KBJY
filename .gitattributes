@@ -1,0 +1,3 @@
+
+catalog/public-catalog.json -text
+catalog/public-catalog.json.sig -text

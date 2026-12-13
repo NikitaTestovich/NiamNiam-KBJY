@@ -21,7 +21,7 @@ def matches(name, query):
     return all(re.search(r"(?<![^\W_])" + re.escape(word), title) for word in normalize(query).split())
 
 
-def catalog_names():
+def catalog_names(localized=True):
     source = SOURCE.read_text(encoding="utf-8")
     maps = {}
     for key in ("russianNames", "preparedDishNames"):
@@ -33,48 +33,28 @@ def catalog_names():
     usda = json.loads((ASSETS / "fndds_2021_2023.json").read_text(encoding="utf-8"))["foods"]
     basics = json.loads((ASSETS / "basic_foods_060.json").read_text(encoding="utf-8"))["foods"]
     basic_names = {(food["source"], food["sourceRecordId"]): f'{food["nameRu"]} / {food["nameEn"]}' for food in basics}
-    packaged = json.loads((ASSETS / "off_regional_sample.json").read_text(encoding="utf-8"))["products"]
-    branded = json.loads((ASSETS / "usda_branded_sample.json").read_text(encoding="utf-8"))["products"]
-    packaged_by_code = {item["code"]: item for item in packaged}
-    for item in branded:
-        packaged_by_code.setdefault(item["code"], item)
+    translations = json.loads((ASSETS / "fndds_ru.json").read_text(encoding="utf-8")) if localized else {}
     essentials = set(map(int, re.findall(r"\d+", re.search(r"private val essentials = setOf\(([^)]*)\)", source)[1])))
     priority = {**dict.fromkeys(prepared, 2), **dict.fromkeys(russian, 1), **dict.fromkeys(essentials, 0)}
     usda.sort(key=lambda item: priority.get(item["fdcId"], 3))
     starter_names = []
     for item in usda:
         identifier = item["fdcId"]
-        alias = russian.get(identifier, prepared.get(identifier))
+        alias = russian.get(identifier, prepared.get(identifier)) or translations.get(str(identifier))
         default_name = f'{alias} / {item["nameEn"]}' if alias else item["nameEn"]
         starter_names.append(basic_names.pop(("USDA_FNDDS", str(identifier)), default_name))
-    reference = json.loads((ASSETS / "usda_sr28_sample.json").read_text(encoding="utf-8"))["foods"]
-    for item in reference:
-        default_name = f'{item["nameRu"]} / {item["nameEn"]}'
-        name = basic_names.pop(("USDA_SR28", f'{item["ndbId"]:05d}'), default_name)
-        if item["ndbId"] == 2047:
-            starter_names.insert(0, name)
-        else:
-            starter_names.append(name)
-    starter_names.extend(basic_names.values())
-    packaged_names = [
-        " / ".join(" · ".join(filter(None, (name, item.get("brand"))))
-                   for name in (item["name"], item.get("nameEn")) if name)
-        for item in packaged_by_code.values()
-    ]
-    swedish = json.loads((ASSETS / "swedish_food_agency.json").read_text(encoding="utf-8"))["foods"]
-    swedish_names = [f'{item["nameRu"]} / {item["nameEn"]}' for item in swedish]
-    bls = json.loads((ASSETS / "bls4_sample.json").read_text(encoding="utf-8"))["foods"]
-    german_names = [f'{item["nameRu"]} / {item["nameEn"]}' for item in bls]
-    cofid = json.loads((ASSETS / "cofid_2021_sample.json").read_text(encoding="utf-8"))["foods"]
-    british_names = [f'{item["nameRu"]} / {item["nameEn"]}' for item in cofid]
+    for asset, kind in [("fndds_ingredients", "FNDDS_INGREDIENT"), ("producer_labels", "PRODUCER_LABEL")]:
+        for item in json.loads((ASSETS / (asset + ".json")).read_text(encoding="utf-8"))["foods"]:
+            name = basic_names.pop((kind, str(item["id"])), f'{item["nameRu"]} / {item["nameEn"]}')
+            if kind == "FNDDS_INGREDIENT" and item["id"] == 2047:
+                starter_names.insert(0, name)
+            else:
+                starter_names.append(name)
+    assert not basic_names
     reference_recipes = json.loads((ASSETS / "reference_recipes.json").read_text(encoding="utf-8"))["foods"]
     recipe_names = [f'{item["nameRu"]} / {item["nameEn"]}' for item in reference_recipes]
     return {
-        "Фасованные продукты Open Food Facts и USDA": packaged_names,
-        "USDA": starter_names,
-        "Swedish Food Agency": swedish_names,
-        "BLS": german_names,
-        "CoFID": british_names,
+        "FNDDS и производители": starter_names,
         "NiamNiam": recipe_names,
     }
 

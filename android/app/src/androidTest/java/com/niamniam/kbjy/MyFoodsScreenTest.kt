@@ -14,6 +14,22 @@ import org.junit.Test
 class MyFoodsScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun catalogItemShowsLocalizedNameWithoutDatabaseLabel() {
+        val food = Food(0L, "Кефир / Kefir", "г", 43.0, 3.0, 1.0, 4.0,
+            source = com.niamniam.kbjy.data.FoodSource.USDA_FNDDS, sourceRecordId = "2705394")
+        var clicked = false
+        compose.setContent {
+            androidx.compose.foundation.layout.Column {
+                CatalogItemLink(food, false) { clicked = true }
+                CatalogItemLink(food, true) {}
+            }
+        }
+        compose.onNodeWithText("Кефир").performClick()
+        compose.onNodeWithText("Kefir").assertExists()
+        compose.onNodeWithText("USDA", substring = true).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(true, clicked) }
+    }
+
     @Test fun deletionAsksForConfirmationAndCancellingLeavesTheCard() {
         val soup = Food(1, "Домашний суп", "г", 56.0, 2.0, 3.0, 6.0)
         val selected = androidx.compose.runtime.mutableStateOf<Food?>(null)

@@ -4,7 +4,7 @@ import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import com.niamniam.kbjy.DiaryAction
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
@@ -41,7 +41,7 @@ private enum class CaptureFailure {
 }
 
 /**
- * Captures a full-resolution image through the installed camera app.
+ * Captures a camera image and decodes it within the scanner memory budget.
  * The caller owns recognition and must handle its result.
  */
 @Composable
@@ -127,7 +127,12 @@ fun CaptureScreen(
 }
 
 internal fun decodePhoto(file: File): Bitmap? {
-    val original = BitmapFactory.decodeFile(file.absolutePath) ?: return null
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.absolutePath, options)
+    options.inSampleSize = photoSampleSize(options.outWidth, options.outHeight) ?: return null
+    options.inJustDecodeBounds = false
+    options.inPreferredConfig = Bitmap.Config.ARGB_8888
+    val original = BitmapFactory.decodeFile(file.absolutePath, options) ?: return null
     val orientation = runCatching {
         ExifInterface(file.absolutePath).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
     }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
@@ -142,5 +147,7 @@ internal fun decodePhoto(file: File): Bitmap? {
         ExifInterface.ORIENTATION_TRANSVERSE -> { matrix.postRotate(270f); matrix.postScale(-1f, 1f) }
         else -> return original
     }
-    return Bitmap.createBitmap(original, 0, 0, original.width, original.height, matrix, true)
+    val rotated = Bitmap.createBitmap(original, 0, 0, original.width, original.height, matrix, true)
+    if (rotated !== original) original.recycle()
+    return rotated
 }

@@ -1,6 +1,12 @@
 package com.niamniam.kbjy.update
 
+import android.content.Context
 import androidx.room.withTransaction
+import com.niamniam.kbjy.data.CatalogState
+import java.security.KeyFactory
+import java.security.Signature
+import java.security.spec.X509EncodedKeySpec
+import java.util.Base64
 import com.niamniam.kbjy.data.DiaryDatabase
 import com.niamniam.kbjy.data.DownloadedCatalogFood
 import com.niamniam.kbjy.data.Food
@@ -23,7 +29,7 @@ private val publicCardKeys = setOf("id", "name", "unit", "kcal", "protein", "fat
 
 internal data class SharedCatalogFood(val id: String, val food: Food)
 internal data class CatalogSnapshot(val revision: Long, val foods: List<SharedCatalogFood>)
-internal data class AvailableCatalog(val snapshot: CatalogSnapshot, val newCount: Int)
+internal data class AvailableCatalog(val snapshot: CatalogSnapshot, val newCount: Int, val changedCount: Int = 0)
 
 internal class CatalogChangedException : IOException()
 
@@ -66,30 +72,71 @@ private fun JSONObject.nutrition(key: String, max: Double): Double {
     return value.toDouble().also { require(it in 0.0..max) }
 }
 
+internal class CatalogTrustException : IOException()
+
+internal fun verifyCatalog(bytes: ByteArray, signature: String, key: String): String {
+    try {
+        val decoder = Base64.getDecoder()
+        val publicKey = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(decoder.decode(key.trim())))
+        val verifier = Signature.getInstance("SHA256withRSA")
+        verifier.initVerify(publicKey)
+        verifier.update(bytes)
+        if (!verifier.verify(decoder.decode(signature.trim()))) throw CatalogTrustException()
+        return bytes.decodeToString(throwOnInvalidSequence = true)
+    } catch (_: Exception) {
+        throw CatalogTrustException()
+    }
+}
+
 internal class CatalogUpdates(
     private val database: DiaryDatabase,
-    private val fetch: suspend () -> String = ::downloadPublicCatalog,
+    private val fetch: suspend () -> String,
 ) {
     private val downloads = database.downloadedCatalogDao()
 
     suspend fun check(): AvailableCatalog? {
         val snapshot = load()
-        val installed = downloads.proposalIds().toSet()
-        val count = snapshot.foods.count { it.id !in installed }
-        return if (count > 0) AvailableCatalog(snapshot, count) else null
+        return database.withTransaction {
+            val changes = changes(snapshot)
+            if (changes.isEmpty()) {
+                downloads.saveState(CatalogState(revision = snapshot.revision))
+                null
+            } else {
+                val added = changes.count { it.food.id == 0L }
+                AvailableCatalog(snapshot, added, changes.size - added)
+            }
+        }
+    }
+
+    private suspend fun changes(snapshot: CatalogSnapshot): List<SharedCatalogFood> {
+        val revision = downloads.revision() ?: 0L
+        if (snapshot.revision < revision) throw CatalogTrustException()
+        val installed = downloads.installed().associateBy { it.sourceRecordId }
+        val known = downloads.proposalIds().toSet()
+        val changes = snapshot.foods.mapNotNull { card ->
+            if (card.id !in known) return@mapNotNull card
+            val old = installed[card.id] ?: return@mapNotNull null
+            if (old.unit != card.food.unit) throw CatalogTrustException()
+            val corrected = card.food.copy(id = old.id, defaultPortion = old.defaultPortion, defaultIsDrink = old.defaultIsDrink)
+            if (old == corrected) null else card.copy(food = corrected)
+        }
+        if (snapshot.revision == revision && changes.isNotEmpty()) throw CatalogTrustException()
+        return changes
     }
 
     suspend fun download(update: AvailableCatalog): Int {
         val snapshot = load()
         if (snapshot != update.snapshot) throw CatalogChangedException()
         return database.withTransaction {
-            val installed = downloads.proposalIds().toSet()
-            val newFoods = snapshot.foods.filterNot { it.id in installed }
-            for ((id, food) in newFoods) {
-                val foodId = database.diaryDao().insertFood(food)
-                downloads.insertDownload(DownloadedCatalogFood(id, foodId))
+            val changes = changes(snapshot)
+            val diary = database.diaryDao()
+            for ((id, food) in changes) {
+                if (food.id == 0L) {
+                    downloads.insertDownload(DownloadedCatalogFood(id, diary.insertFood(food)))
+                } else diary.updateFood(food)
             }
-            newFoods.size
+            downloads.saveState(CatalogState(revision = snapshot.revision))
+            changes.size
         }
     }
 
@@ -99,13 +146,24 @@ internal class CatalogUpdates(
     }
 }
 
-private suspend fun downloadPublicCatalog(): String = withContext(Dispatchers.IO) {
-    val connection = URL(CATALOG_ADDRESS).openConnection() as HttpsURLConnection
+internal suspend fun downloadPublicCatalog(context: Context): String = withContext(Dispatchers.IO) {
+    val key = context.assets.open("catalog-public-key.txt").bufferedReader().use { it.readText() }
+    fetchSignedCatalog(key) { it.openConnection() as HttpsURLConnection }
+}
+
+internal fun fetchSignedCatalog(key: String, open: (URL) -> HttpsURLConnection): String {
+    val bytes = downloadBytes(open(URL(CATALOG_ADDRESS)), MAX_CATALOG_BYTES)
+    val signature = downloadBytes(open(URL("$CATALOG_ADDRESS.sig")), 1024).decodeToString()
+    return verifyCatalog(bytes, signature, key)
+}
+
+private fun downloadBytes(connection: HttpsURLConnection, limit: Int): ByteArray {
     try {
         connection.connectTimeout = 10_000
         connection.readTimeout = 10_000
         connection.instanceFollowRedirects = false
         connection.useCaches = false
+        if (connection.responseCode == 404 && connection.url.path.endsWith(".sig")) throw CatalogTrustException()
         if (connection.responseCode != 200) throw IOException("Catalog unavailable")
         connection.inputStream.use { input ->
             val output = ByteArrayOutputStream()
@@ -113,10 +171,10 @@ private suspend fun downloadPublicCatalog(): String = withContext(Dispatchers.IO
             while (true) {
                 val count = input.read(buffer)
                 if (count < 0) break
-                if (count > MAX_CATALOG_BYTES - output.size()) throw IOException("Catalog is too large")
+                if (count > limit - output.size()) throw IOException("Catalog is too large")
                 output.write(buffer, 0, count)
             }
-            output.toString(Charsets.UTF_8.name())
+            return output.toByteArray()
         }
     } finally {
         connection.disconnect()

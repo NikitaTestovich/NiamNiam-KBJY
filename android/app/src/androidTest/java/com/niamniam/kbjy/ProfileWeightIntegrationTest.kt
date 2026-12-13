@@ -32,14 +32,14 @@ class ProfileWeightIntegrationTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.onNodeWithText("Настройки").performClick()
                 compose.onNodeWithText("Профиль").performScrollTo().performClick()
-                compose.onNodeWithText("Последний замер: $date").performScrollTo().assertExists()
+                compose.onNodeWithText("Последний замер: ${formatDiaryDate(LocalDate.parse(date), false)}").performScrollTo().assertExists()
                 compose.onNodeWithText("73,62 кг").assertExists()
                 compose.onNodeWithText("Изменить вес").performScrollTo().performClick()
                 runBlocking { weight.weightDao().insert(WeightMeasurement(date = date, kilograms = nextKilos)) }
                 compose.onNodeWithText("Назад").performScrollTo().performClick()
                 compose.onNodeWithText("76,2 кг").assertExists()
                 compose.onNodeWithText("Изменить цели").performScrollTo().performClick()
-                compose.onNodeWithText("Расчёт поддержания: 2090 kcal").performScrollTo().assertExists()
+                compose.onNodeWithText("Расчёт поддержания: 2090 ккал").performScrollTo().assertExists()
                 compose.onNodeWithText("Сохранить").performClick()
                 compose.waitUntil(10_000) {
                     compose.onAllNodes(androidx.compose.ui.test.hasText("Профиль")).fetchSemanticsNodes().isNotEmpty()

@@ -21,3 +21,18 @@ test('requires imported format, a positive integer revision and unique validated
   assert.throws(() => buildPublicCatalog({ schemaVersion: 1, cards: [recipe, recipe] }, 2));
   assert.throws(() => buildPublicCatalog({ schemaVersion: 1, cards: [{ ...recipe, kcal: '70' }] }, 2));
 });
+
+test('shipped catalog is signed with the public key in the Android app', () => {
+  const { readFileSync } = require('node:fs');
+  const { join } = require('node:path');
+  const { createPublicKey, verify } = require('node:crypto');
+  const read = path => readFileSync(join(__dirname, '..', path));
+  const catalog = read('catalog/public-catalog.json');
+  const signature = Buffer.from(read('catalog/public-catalog.json.sig').toString().trim(), 'base64');
+  const key = createPublicKey({
+    key: Buffer.from(read('android/app/src/main/assets/catalog-public-key.txt').toString().trim(), 'base64'),
+    type: 'spki', format: 'der',
+  });
+  assert.equal(verify('sha256', catalog, key, signature), true);
+  assert.equal(verify('sha256', Buffer.concat([catalog, Buffer.from(' ')]), key, signature), false);
+});

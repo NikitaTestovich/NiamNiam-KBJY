@@ -1,5 +1,6 @@
 package com.niamniam.kbjy
 
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -10,11 +11,71 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.niamniam.kbjy.profile.*
+import com.niamniam.kbjy.data.DiaryDatabase
+import com.niamniam.kbjy.data.DiaryEntry
+import java.time.LocalDate
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
 class PortionRestorationTest {
     @get:Rule val compose = createEmptyComposeRule()
+
+    @Test fun continueThenRepeatAndPickRecent() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("profile", 0)
+        val original = prefs.getString("state", null)
+        val today = LocalDate.now()
+        val date = today.toString()
+        val yesterday = today.minusDays(1).toString()
+        val dao = DiaryDatabase.get(context).diaryDao()
+        fun rows() = runBlocking { dao.entriesBetween(yesterday, date) }
+        val originalFoods = runBlocking { dao.observeFoods().first().map { it.id }.toSet() }
+        val before = rows().map { it.id }.toSet()
+        val sample = DiaryEntry(date = yesterday, meal = "lunch", name = "Суп из тыквы", amount = 250.0,
+            unit = "г", calories = 123.0, protein = 4.0, fat = 5.0, carbohydrate = 15.0)
+        fun added() = rows().filter { it.date == date && it.id !in before }
+        try {
+            runBlocking { dao.insert(sample) }
+            ProfileStore(context).save(Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT), null)
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+                compose.onNodeWithText("Поиск").performTextReplacement("Рис белый варёный")
+                compose.waitUntil(15000) { compose.onAllNodesWithText("Рис белый варёный", substring = true).fetchSemanticsNodes().size > 1 }
+                compose.onAllNodesWithText("Рис белый варёный без добавленного жира", substring = true)[0].performClick()
+                compose.waitForIdle()
+                compose.onNodeWithText("Добавить и продолжить").performClick()
+                compose.waitUntil(10000) { added().isNotEmpty() }
+                compose.waitUntil(10000) { compose.onAllNodesWithText("Добавлено:", substring = true).fetchSemanticsNodes().isNotEmpty() }
+                assertEquals(1, added().size)
+                compose.onNodeWithText("Поиск").performTextReplacement("Рис белый варёный")
+                compose.onNodeWithText("Рис белый варёный без добавленного жира").assertExists()
+                compose.onNodeWithText("Поиск").performTextReplacement("")
+                compose.onNodeWithText("Повторить приём").performClick()
+                compose.waitUntil(10000) { compose.onAllNodesWithText("Добавить (1) · 123 ккал").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithText("Добавить (1) · 123 ккал").performClick()
+                compose.waitUntil(10000) { added().size == 2 }
+                assertEquals(sample.copy(date = date), added().last().copy(id = 0))
+                compose.onNodeWithContentDescription("Добавить на ужин").performScrollTo().performClick()
+                compose.onNodeWithText("Недавние").performClick()
+                compose.waitUntil(10000) { compose.onAllNodesWithText(sample.name).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithText(sample.name).performClick()
+                compose.onNodeWithText("Добавить (1) · 123 ккал").performClick()
+                compose.waitUntil(10000) { added().size == 3 }
+                assertEquals(sample.copy(date = date, meal = "dinner"), added().last().copy(id = 0))
+            }
+        } finally {
+            val created = rows().filter { it.id !in before }
+            runBlocking {
+                created.forEach { dao.delete(it.id) }
+                dao.observeFoods().first().filter { it.id !in originalFoods && it.sourceRecordId == "2708408" }
+                    .forEach { dao.deletePersonalFoodRow(it.id) }
+            }
+            prefs.edit().putString("state", original).commit()
+        }
+    }
 
     @Test fun unfinishedCatalogPortionSurvivesRecreation() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -24,6 +85,10 @@ class PortionRestorationTest {
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+                val heights = listOf("Новый продукт", "Сканировать", "Рецепт").map {
+                    compose.onNodeWithText(it).getUnclippedBoundsInRoot().let { bounds -> bounds.bottom - bounds.top }
+                }
+                assertEquals(1, heights.distinct().size)
                 compose.onNodeWithText("Поиск", substring = false).performTextReplacement("Рис белый варёный")
                 compose.waitUntil(10_000) { compose.onAllNodesWithText("Рис белый варёный", substring = true).fetchSemanticsNodes().size > 1 }
                 compose.onNodeWithText("Рис белый варёный без добавленного жира", substring = true).performClick()

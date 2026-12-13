@@ -76,8 +76,6 @@ fun TodaySummary(totals: DiaryItem, goal: DailyGoal?, english: Boolean) {
                 }
             }
         }
-        Text(if (english) "Protein, fat and carbs" else "Белки, жиры и углеводы",
-            style = MaterialTheme.typography.titleMedium)
         Column(Modifier.testTag("macro-legend"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             labels.forEachIndexed { index, label ->
                 Surface(

@@ -38,12 +38,12 @@ class CatalogAcceptanceTest {
         assertEquals(reviewed.size, reviewed.map { it.second }.distinct().size)
 
         val catalogNames = listOf(
-            StarterCatalog.loadPackaged(context).map { it.food.name },
             StarterCatalog.load(context).map { it.name },
         ) + RegionalSource.entries.map { source -> StarterCatalog.loadRegional(context, source).map { it.food.name } }
         val misses = reviewed.filterNot { (query, expectedName) ->
+            val search = StarterCatalog.Search(query)
             catalogNames.any { source ->
-                expectedName in source.asSequence().filter { StarterCatalog.matches(it, query) }.take(100)
+                expectedName in source.filter(search::matches).sortedBy(search::rank).take(100)
             }
         }
         val found = reviewed.size - misses.size

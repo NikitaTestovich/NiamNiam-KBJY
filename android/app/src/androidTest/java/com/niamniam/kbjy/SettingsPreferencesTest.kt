@@ -28,6 +28,31 @@ class SettingsPreferencesTest {
     private val profile = Profile(Sex.FEMALE, 33, 174.0, 73.0, 1.375, AppLanguage.RUSSIAN, AppTheme.LIGHT)
 
     @Test
+    fun eachPaletteDisplaysDiaryAndHistory() = withProfile { store ->
+        for (theme in AppTheme.entries) {
+            store.save(profile.copy(theme = theme), DailyGoal(2100.0, 110.0, 65.0, 220.0, 1800.0))
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.onNodeWithTag("calorie-summary").assertExists()
+                capturePreview(theme.name)
+                compose.onNodeWithTag("navigation-history").performClick()
+                compose.onNodeWithTag("history-list").assertExists()
+                capturePreview(theme.name + "-history")
+            }
+        }
+    }
+
+    private fun capturePreview(name: String) {
+        if (InstrumentationRegistry.getArguments().getString("themePreview") != "true") return
+        compose.waitForIdle()
+        val runner = InstrumentationRegistry.getInstrumentation()
+        val image = runner.uiAutomation.takeScreenshot()
+        runner.targetContext.openFileOutput("preview-$name.png", 0).use {
+            image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }
+        image.recycle()
+    }
+
+    @Test
     fun allThemesCanBeSelectedAndKeepExistingGoals() = withProfile { store ->
         val firstDate = LocalDate.of(2026, 1, 10)
         val firstGoal = DailyGoal(1900.0, 110.0, 65.0, 220.0, null)

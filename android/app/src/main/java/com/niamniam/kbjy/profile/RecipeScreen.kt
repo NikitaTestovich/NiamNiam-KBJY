@@ -5,6 +5,8 @@ import com.niamniam.kbjy.displayUnit
 
 import com.niamniam.kbjy.BackButton
 
+import androidx.activity.compose.BackHandler
+import com.niamniam.kbjy.DiarySheet
 import com.niamniam.kbjy.DiaryAction
 import com.niamniam.kbjy.DiaryField
 import androidx.compose.foundation.layout.Arrangement
@@ -122,11 +124,32 @@ fun RecipeScreen(
     val showServing = allowDiaryEntry && initialRecipe == null
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
+    var discard by rememberSaveable { mutableStateOf(false) }
+    val dirty = name != initialRecipe?.food?.name.orEmpty() || cookedWeight != displayCookedWeight ||
+        ingredients != initialRecipe?.ingredients.orEmpty() || portion.isNotEmpty() || ingredientAmount.isNotEmpty()
+    val requestBack: () -> Unit = {
+        if (!saving) {
+            if (dirty) discard = true else onBack()
+        }
+    }
+    BackHandler(enabled = !discard, onBack = requestBack)
+    if (discard) {
+        DiarySheet(
+            onDismissRequest = { discard = false },
+            title = { Text(label("Выйти без сохранения?", "Discard your changes?")) },
+            confirmButton = { DiaryAction(destructive = true, onClick = { discard = false; onBack() }) {
+                Text(label("Выйти без сохранения", "Leave without saving"))
+            } },
+            dismissButton = { DiaryAction(secondary = true, onClick = { discard = false }) {
+                Text(label("Редактировать дальше", "Keep editing"))
+            } },
+        )
+    }
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BackButton(english = !russian, enabled = !saving, onClick = onBack)
+            BackButton(english = !russian, enabled = !saving, onClick = requestBack)
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(if (initialRecipe == null) label("Создать рецепт", "Create recipe") else label("Изменить рецепт", "Edit recipe"),
                     Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)

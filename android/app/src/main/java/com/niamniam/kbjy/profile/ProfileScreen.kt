@@ -55,7 +55,9 @@ internal fun ProfileScreen(
     var age by rememberSaveable { mutableStateOf(original?.age?.toString() ?: "") }
     val originalWeight = original?.weightKg
     val measured = currentWeight?.takeIf { it.measurementDate != null }
-    fun display(value: Double?) = value?.let { formatDecimal(it) }.orEmpty()
+    // Compare untouched inputs using their initial separator even if the UI language changes.
+    val inputEnglish = rememberSaveable { language == AppLanguage.ENGLISH }
+    fun display(value: Double?) = value?.let { formatDecimal(it, inputEnglish) }.orEmpty()
     var height by rememberSaveable { mutableStateOf(display(original?.heightCm)) }
     var weight by rememberSaveable { mutableStateOf(display(originalWeight)) }
     val originalActivity = original?.activityFactor ?: 1.2
@@ -72,6 +74,16 @@ internal fun ProfileScreen(
     var protein by rememberSaveable { mutableStateOf(display(originalProtein)) }
     var fat by rememberSaveable { mutableStateOf(display(originalFat)) }
     var carbs by rememberSaveable { mutableStateOf(display(originalCarbs)) }
+    var alternateMacros by rememberSaveable { mutableStateOf(listOf("", "", "")) }
+    fun switchMode(next: MacroMode) {
+        if (mode == next) return
+        val current = listOf(protein, fat, carbs)
+        protein = alternateMacros[0]
+        fat = alternateMacros[1]
+        carbs = alternateMacros[2]
+        alternateMacros = current
+        mode = next
+    }
     var water by rememberSaveable { mutableStateOf(display(originalGoal?.waterMl)) }
     var error by remember { mutableStateOf(false) }
     val ru = language == AppLanguage.RUSSIAN
@@ -167,7 +179,7 @@ internal fun ProfileScreen(
                 }
                 if (estimated != null && activityFactor != null && activityFactor > 0) {
                     val maintenance = estimated * activityFactor
-                    Text(label("Расчёт поддержания: ", "Estimated maintenance: ") + "%.0f".format(maintenance) + " kcal")
+                    Text(label("Расчёт поддержания: ", "Estimated maintenance: ") + "%.0f".format(maintenance) + label(" ккал", " kcal"))
                     OutlinedButton(onClick = { calories = "%.0f".format(java.util.Locale.US, maintenance) }) {
                         Text(label("Использовать оценку", "Use estimate"))
                     }
@@ -185,11 +197,11 @@ internal fun ProfileScreen(
                 ProfileField(label("Цель, ккал", "Goal, kcal"), calories) { calories = it }
                 Text(label("БЖУ — граммы или проценты", "Macros — grams or percentages"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ProfileChoice(label("Граммы", "Grams"), mode == MacroMode.GRAMS) { if (mode != MacroMode.GRAMS) { protein = ""; fat = ""; carbs = "" }; mode = MacroMode.GRAMS }
-                    ProfileChoice(label("Проценты", "Percent"), mode == MacroMode.PERCENT) { if (mode != MacroMode.PERCENT) { protein = ""; fat = ""; carbs = "" }; mode = MacroMode.PERCENT }
+                    ProfileChoice(label("Граммы", "Grams"), mode == MacroMode.GRAMS) { switchMode(MacroMode.GRAMS) }
+                    ProfileChoice(label("Проценты", "Percent"), mode == MacroMode.PERCENT) { switchMode(MacroMode.PERCENT) }
                 }
                 OutlinedButton(onClick = {
-                    mode = MacroMode.PERCENT
+                    switchMode(MacroMode.PERCENT)
                     protein = "20"
                     fat = "30"
                     carbs = "50"

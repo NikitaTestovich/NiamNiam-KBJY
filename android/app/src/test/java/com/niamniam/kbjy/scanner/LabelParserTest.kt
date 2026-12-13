@@ -5,6 +5,13 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LabelParserTest {
+    @Test fun distinguishesUnreadableHeadersFromAmbiguousOrValidOnes() {
+        assertEquals(false, LabelParser.hasBasisHeader("на LOOT\nЭнергия 120 ккал"))
+        assertEquals(true, LabelParser.hasBasisHeader("НА 100 Г"))
+        assertEquals(true, LabelParser.hasBasisHeader("Per 100 ml"))
+        assertEquals(true, LabelParser.hasBasisHeader("per serving and per 100 g"))
+    }
+
     @Test fun parsesRussianPer100GramsWithDecimalComma() {
         val result = LabelParser.parse("Пищевая ценность на 100 г\nЭнергетическая ценность 120 ккал\nБелки 1,5 г\nЖиры 3 г\nУглеводы 20 г")
         assertEquals(LabelBasis.PER_100_GRAMS, result.basis)

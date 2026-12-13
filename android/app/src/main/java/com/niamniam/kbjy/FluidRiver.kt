@@ -1,6 +1,8 @@
 package com.niamniam.kbjy
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +52,7 @@ private val forestChannels = listOf(
 )
 
 @Composable
-fun FluidRiver(consumedMl: Double, goalMl: Double?, english: Boolean, compact: Boolean = false) {
+fun FluidRiver(consumedMl: Double, goalMl: Double?, english: Boolean, compact: Boolean = false, onAddWater: (() -> Unit)? = null) {
     val target = goalMl?.takeIf { it.isFinite() && it > 0 } ?: DEFAULT_WATER_GOAL_ML
     val amount = "${formatDecimal(consumedMl, english)} / ${formatDecimal(target, english)}"
     val label = if (english) "Fluid: $amount ml" else "Жидкость: $amount мл"
@@ -66,7 +68,12 @@ fun FluidRiver(consumedMl: Double, goalMl: Double?, english: Boolean, compact: B
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (english) "Water" else "Вода", style = MaterialTheme.typography.titleMedium)
+                    if (onAddWater != null) {
+                        FilledTonalButton(onClick = onAddWater, modifier = Modifier.testTag("quick-add-water"),
+                            shape = MaterialTheme.shapes.medium) {
+                            Text(if (english) "Add water" else "Добавить воду")
+                        }
+                    } else Text(if (english) "Water" else "Вода", style = MaterialTheme.typography.titleMedium)
                     Text("$amount ${if (english) "ml" else "мл"}")
                 }
                 Box(Modifier.width(116.dp)) { RiverProgress(consumedMl, target) }

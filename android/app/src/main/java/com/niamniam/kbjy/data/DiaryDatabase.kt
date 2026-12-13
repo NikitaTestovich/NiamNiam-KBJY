@@ -65,11 +65,17 @@ interface DiaryDao {
     @Insert
     suspend fun insert(entry: DiaryEntry): Long
 
+    @Insert
+    suspend fun insertEntries(entries: List<DiaryEntry>)
+
     @Update
     suspend fun update(entry: DiaryEntry)
 
     @Query("DELETE FROM diary_entries WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("SELECT MAX(date) FROM diary_entries")
+    suspend fun latestEntryDate(): String?
 
     @Query("SELECT * FROM diary_entries WHERE date BETWEEN :start AND :end ORDER BY date, id")
     suspend fun entriesBetween(start: String, end: String): List<DiaryEntry>
@@ -118,8 +124,20 @@ interface DiaryDao {
     }
 }
 
+@Entity(tableName = "catalog_state")
+internal data class CatalogState(@PrimaryKey val id: Int = 1, val revision: Long)
+
 @Dao
 internal interface DownloadedCatalogDao {
+    @Query("SELECT revision FROM catalog_state WHERE id = 1")
+    suspend fun revision(): Long?
+
+    @Insert(onConflict = androidx.room.OnConflictStrategy.REPLACE)
+    suspend fun saveState(state: CatalogState)
+
+    @Query("SELECT foods.* FROM foods JOIN downloaded_catalog_foods d ON foods.id = d.foodId AND foods.sourceRecordId = d.proposalId WHERE foods.source = 'SHARED_CATALOG'")
+    suspend fun installed(): List<Food>
+
     @Query("SELECT foodId FROM downloaded_catalog_foods")
     fun observeDownloadedFoodIds(): Flow<List<Long>>
 
@@ -130,7 +148,7 @@ internal interface DownloadedCatalogDao {
     suspend fun insertDownload(record: DownloadedCatalogFood)
 }
 
-@Database(entities = [DiaryEntry::class, Food::class, RecipeRecord::class, RecipeIngredientRecord::class, FoodBarcode::class, DownloadedCatalogFood::class], version = 7, exportSchema = false)
+@Database(entities = [DiaryEntry::class, Food::class, RecipeRecord::class, RecipeIngredientRecord::class, FoodBarcode::class, DownloadedCatalogFood::class, CatalogState::class], version = 8, exportSchema = false)
 abstract class DiaryDatabase : RoomDatabase() {
     abstract fun diaryDao(): DiaryDao
     abstract fun recipeDao(): RecipeDao
@@ -189,12 +207,18 @@ abstract class DiaryDatabase : RoomDatabase() {
             }
         }
 
+        val migration7To8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS catalog_state (id INTEGER NOT NULL PRIMARY KEY, revision INTEGER NOT NULL)")
+            }
+        }
+
         fun get(context: Context): DiaryDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext,
                 DiaryDatabase::class.java,
                 "diary.db",
-            ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7).build().also { instance = it }
+            ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7, migration7To8).build().also { instance = it }
         }
     }
 }

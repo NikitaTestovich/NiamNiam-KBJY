@@ -42,10 +42,21 @@ function receiveSubmission(body, deps) {
   return { ok: true, id: card.id, duplicate: !deps.appendOnce(card.id, row) };
 }
 
+// Shared limits for this family catalog. Only new IDs consume a slot.
+function reserveSubmission(properties, timestamp) {
+  const prior = JSON.parse(properties.getProperty('CATALOG_WINDOW') || '{}');
+  const times = (prior.times || []).filter(t => t > timestamp - 60000);
+  const day = new Date(timestamp).toISOString().slice(0, 10);
+  const count = prior.day === day ? prior.count : 0;
+  if (times.length >= 10 || count >= 200) throw new Error('rate_limited');
+  properties.setProperty('CATALOG_WINDOW', JSON.stringify({ day, count: count + 1, times: [...times, timestamp] }));
+}
+
 function doPost(event) {
   let result;
   try {
     const properties = PropertiesService.getScriptProperties();
+    if (properties.getProperty('CATALOG_PAUSED') === 'true') throw new Error('paused');
     const spreadsheetId = properties.getProperty('CATALOG_SPREADSHEET_ID');
     if (!spreadsheetId) throw new Error('not_configured');
     result = receiveSubmission(event && event.postData && event.postData.contents, {
@@ -54,9 +65,11 @@ function doPost(event) {
         const lock = LockService.getScriptLock();
         lock.waitLock(10000);
         try {
-          const ids = Sheets.Spreadsheets.Values.get(spreadsheetId, 'Proposals!A:A').values || [];
+          const ids = Sheets.Spreadsheets.Values.get(spreadsheetId, 'Proposals!A1:A5001').values || [];
           if (ids[0]?.[0] !== proposalColumns[0]) throw new Error('missing_header');
           if (ids.some(cell => cell[0] === id)) return false;
+          if (ids.length >= 5001) throw new Error('paused');
+          reserveSubmission(properties, Date.now());
           Sheets.Spreadsheets.Values.append({ values: [row] }, spreadsheetId, 'Proposals!A:L', {
             valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
           });
@@ -64,8 +77,9 @@ function doPost(event) {
         } finally { lock.releaseLock(); }
       },
     });
-  } catch (_) {
-    result = { ok: false, error: 'temporarily_unavailable' };
+  } catch (error) {
+    const code = ['paused', 'rate_limited'].includes(error.message) ? error.message : 'temporarily_unavailable';
+    result = { ok: false, error: code };
   }
   return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
 }

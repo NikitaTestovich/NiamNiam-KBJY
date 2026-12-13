@@ -2,11 +2,13 @@ package com.niamniam.kbjy.scanner
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.core.graphics.scale
 import com.googlecode.tesseract.android.TessBaseAPI
 import java.io.File
 import kotlin.math.roundToInt
 
 object LabelRecognizer {
+    private const val HEADER_RETRY_EDGE = 1400
     private const val RUSSIAN_RETRY_SCALE = 0.45
 
     fun recognize(context: Context, bitmap: Bitmap): ParsedLabel {
@@ -24,18 +26,37 @@ object LabelRecognizer {
             }
         }
         val primary = checkNotNull(readText(root, bitmap, "eng+rus")) { "Could not initialize label OCR" }
-        return parseLabelWithRetry(
-            primary,
+        // Preserve ambiguous or conflicting headers for manual review.
+        val longest = maxOf(bitmap.width, bitmap.height)
+        if (longest > HEADER_RETRY_EDGE && !LabelParser.hasBasisHeader(primary)) {
+            val ratio = HEADER_RETRY_EDGE.toDouble() / longest
+            val reduced = bitmap.scale(
+                (bitmap.width * ratio).roundToInt().coerceAtLeast(1),
+                (bitmap.height * ratio).roundToInt().coerceAtLeast(1),
+                filter = true,
+            )
+            try {
+                val retry = readText(root, reduced, "eng+rus").orEmpty()
+                return parseImage(root, reduced, retry)
+            } finally {
+                if (reduced !== bitmap) reduced.recycle()
+            }
+        }
+        return parseImage(root, bitmap, primary)
+    }
+
+    private fun parseImage(root: File, bitmap: Bitmap, text: String): ParsedLabel =
+        parseLabelWithRetry(
+            text,
             readEnglish = { readText(root, bitmap, "eng").orEmpty() },
             readSmallerRussian = { readSmallerImage(root, bitmap) },
         )
-    }
 
     private fun readSmallerImage(root: File, bitmap: Bitmap): String {
         val width = (bitmap.width * RUSSIAN_RETRY_SCALE).roundToInt()
         val height = (bitmap.height * RUSSIAN_RETRY_SCALE).roundToInt()
         if (width < 1 || height < 1) return ""
-        val smaller = Bitmap.createScaledBitmap(bitmap, width, height, true)
+        val smaller = bitmap.scale(width, height, filter = true)
         return try {
             readText(root, smaller, "eng+rus").orEmpty()
         } finally {

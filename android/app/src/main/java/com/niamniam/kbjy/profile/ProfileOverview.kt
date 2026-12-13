@@ -58,7 +58,7 @@ internal fun ProfileOverview(
             label("Уровень активности", "Activity level") to activity,
         )) {
             weight.measurementDate?.let { date ->
-                Text(label("Последний замер: ", "Last measurement: ") + date, style = MaterialTheme.typography.bodySmall)
+                Text(label("Последний замер: ", "Last measurement: ") + com.niamniam.kbjy.formatDiaryDate(date, english), style = MaterialTheme.typography.bodySmall)
             }
             DiaryAction(onClick = onManageWeight, secondary = true) { Text(label("Изменить вес", "Change weight")) }
             DiaryAction(onClick = { onEdit(ProfileSection.DETAILS) }, secondary = true) {

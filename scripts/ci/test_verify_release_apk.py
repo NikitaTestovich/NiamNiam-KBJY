@@ -6,6 +6,10 @@ from zipfile import ZipFile
 from verify_release_apk import verify_archive, verify_badging
 
 
+KEY_ENTRY = "assets/catalog-public-key.txt"
+KEY = (Path(__file__).resolve().parents[2] / "android/app/src/main" / KEY_ENTRY).read_bytes()
+
+
 BADGING = "package: name='com.niamniam.kbjy' versionCode='1' versionName='0.5' compileSdkVersion='37'\n"
 ARM_LIBRARIES = {
     "lib/arm64-v8a/libscanner.so": b"arm64 library",
@@ -14,13 +18,15 @@ ARM_LIBRARIES = {
 
 
 class VerifyReleaseApkTest(unittest.TestCase):
-    def apk(self, files: dict[str, bytes]) -> Path:
+    def apk(self, files: dict[str, bytes], *, include_key=True) -> Path:
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         path = Path(directory.name) / "niamniam-kbjy-vc1.apk"
         with ZipFile(path, "w") as archive:
             archive.writestr("AndroidManifest.xml", b"compiled manifest")
             archive.writestr("classes.dex", b"code")
+            if include_key and KEY_ENTRY not in files:
+                archive.writestr(KEY_ENTRY, KEY)
             for name, value in (ARM_LIBRARIES | files).items():
                 archive.writestr(name, value)
         return path
@@ -41,6 +47,19 @@ class VerifyReleaseApkTest(unittest.TestCase):
         verify_archive(self.apk({"assets/tessdata/rus.traineddata": b"\x00model",
                                  "assets/licenses/Apache-2.0.txt": b"license"}))
 
+    def test_catalog_key_must_match_the_build_source(self):
+        verify_archive(self.apk({KEY_ENTRY: KEY.strip() + b"\r\n"}))
+        for path in (self.apk({}, include_key=False), self.apk({KEY_ENTRY: b"wrong"})):
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "catalog public key"):
+                verify_archive(path)
+
+    def test_duplicate_catalog_keys_are_ambiguous(self):
+        path = self.apk({})
+        with ZipFile(path, "a") as archive, self.assertWarns(UserWarning):
+            archive.writestr(KEY_ENTRY, KEY)
+        with self.assertRaisesRegex(ValueError, "catalog public key"):
+            verify_archive(path)
+
     def test_archive_rejects_extra_native_abi(self):
         with self.assertRaisesRegex(ValueError, "APK native ABIs"):
             verify_archive(self.apk({"lib/x86_64/libscanner.so": b"x86 library"}))
@@ -49,6 +68,7 @@ class VerifyReleaseApkTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "arm64-only.apk"
             with ZipFile(path, "w") as archive:
+                archive.writestr(KEY_ENTRY, KEY)
                 archive.writestr("lib/arm64-v8a/libscanner.so", b"arm64 library")
             with self.assertRaisesRegex(ValueError, "APK native ABIs"):
                 verify_archive(path)

@@ -5,6 +5,7 @@ plugins {
 }
 
 android {
+    sourceSets.getByName("androidTest").assets.srcDir("../../data/catalog-acceptance")
     namespace = "com.niamniam.kbjy"
     compileSdk = 37
     defaultConfig {
@@ -45,8 +46,9 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
-    implementation("com.google.mlkit:barcode-scanning:17.3.0")
-    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
+    implementation(libs.androidx.exif)
+    implementation(libs.mlkit.barcode)
+    implementation(libs.tesseract)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.ext.junit)
@@ -55,7 +57,7 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
-    androidTestImplementation("com.google.zxing:core:3.5.3")
+    androidTestImplementation(libs.zxing.core)
 }
 
 // Measured unit-test baseline for hand-written, Android-independent source files.
@@ -74,6 +76,7 @@ tasks.register("verifyUnitCoverageBaseline") {
             "com.niamniam.kbjy/CalorieTicks.kt" to (0 to 0),
             "com.niamniam.kbjy.profile/CurrentWeight.kt" to (0 to 0),
             "com.niamniam.kbjy.profile/ProfileGoals.kt" to (2 to 6),
+            "com.niamniam.kbjy.scanner/PhotoSampling.kt" to (0 to 0),
             "com.niamniam.kbjy.scanner/LabelParser.kt" to (0 to 4),
             "com.niamniam.kbjy.scanner/LabelOcrFallback.kt" to (0 to 4),
             "com.niamniam.kbjy.reports/DailyReport.kt" to (2 to 11),

@@ -36,13 +36,13 @@ class ScannedCodeRestorationTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     @Test
-    fun catalogProductReopensSavedCardForSameBarcode() {
+    fun scannedUpcReopensSavedEanCardWithOriginalPortion() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("profile", 0)
         val original = prefs.getString("state", null)
         val database = DiaryDatabase.get(context)
         val dao = database.diaryDao()
-        val code = "2100100337919"
+        val code = "0797589001046"
         val name = "Сохранённый товар для проверки каталога"
         val id = runBlocking {
             check(dao.findByBarcode(code) == null)
@@ -51,18 +51,24 @@ class ScannedCodeRestorationTest {
                 dao.insertBarcode(FoodBarcode(code, it))
             }
         }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val monitor = barcodeCaptureMonitor(instrumentation, code.drop(1), BarcodeFormat.UPC_A)
+        instrumentation.addMonitor(monitor)
         try {
             ProfileStore(context).save(Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT), null)
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
-                compose.onNodeWithText("Поиск").performTextInput("Борщ с говядиной Вкусвил")
-                val catalogTitle = "Борщ с говядиной · Вкусвил"
-                compose.waitUntil(10_000) { compose.onAllNodesWithText(catalogTitle).fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithText(catalogTitle).performClick()
-                compose.waitUntil(10_000) { compose.onAllNodesWithText("250").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithText(name).assertExists()
+                compose.onNodeWithText("Сканировать").performClick()
+                compose.onNodeWithText("Открыть камеру").performClick()
+                compose.waitUntil(20_000) {
+                    compose.onAllNodesWithText("Размер одной порции, г").fetchSemanticsNodes().isNotEmpty()
+                }
+                val dialog = hasAnyAncestor(isDialog())
+                compose.onNode(hasText("250") and dialog).assertExists()
+                compose.onNode(hasText(name) and dialog).assertExists()
             }
         } finally {
+            instrumentation.removeMonitor(monitor)
             prefs.edit().putString("state", original).commit()
             val sql = database.openHelper.writableDatabase
             sql.execSQL("DELETE FROM food_barcodes WHERE code = ? AND foodId = ?", arrayOf<Any>(code, id))
@@ -71,12 +77,16 @@ class ScannedCodeRestorationTest {
     }
 
     @Test
-    fun scannedUpcOpensThePreparedUsdaProduct() {
+    fun unknownFormerBrandedUpcOpensManualEntryInsteadOfAGenericRecipe() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val prefs = context.getSharedPreferences("profile", 0)
         val original = prefs.getString("state", null)
-        val title = "Вареники с картофелем и луком (готовые) · Delicious Fresh Pierogi"
+        val dao = DiaryDatabase.get(context).diaryDao()
+        runBlocking {
+            check(dao.findByBarcode("797589001046") == null)
+            check(dao.findByBarcode("0797589001046") == null)
+        }
         val monitor = barcodeCaptureMonitor(instrumentation, "797589001046", BarcodeFormat.UPC_A)
         instrumentation.addMonitor(monitor)
         try {
@@ -86,15 +96,14 @@ class ScannedCodeRestorationTest {
             )
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
-                compose.onNodeWithText("Поиск").performTextInput("вареники с картофелем")
-                compose.waitUntil(10_000) {
-                    compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty()
-                }
                 compose.onNodeWithText("Сканировать").performClick()
                 compose.onNodeWithText("Сканировать штрихкод или QR-код").assertExists()
                 compose.onNodeWithText("Открыть камеру").performClick()
-                compose.waitUntil(20_000) { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithText(title).assertExists()
+                compose.waitUntil(20_000) {
+                    compose.onAllNodesWithText("Название").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithText("Считать этикетку").performScrollTo().assertExists()
+                compose.onNodeWithText("Размер одной порции, г").assertDoesNotExist()
             }
         } finally {
             instrumentation.removeMonitor(monitor)

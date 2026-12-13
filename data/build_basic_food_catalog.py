@@ -1,38 +1,29 @@
-"""Build the offline bilingual basics collection from USDA FNDDS and SR28."""
+"""Build the offline bilingual basics collection from USDA FNDDS and its ingredient table."""
 
 import argparse
 import csv
-from hashlib import sha256
 import json
 import math
 from pathlib import Path
-from zipfile import ZipFile
 
 
 DATA = Path(__file__).resolve().parent
 ASSETS = DATA.parent / "android/app/src/main/assets"
-SR28_SHA256 = "39df5c0516a7d343ffb043bb5542ab8c29f2c9998c93608e7fd3feca82ce1cef"
 NUTRIENTS = ("calories", "protein", "fat", "carbohydrate")
 
 
-def sr28_nutrients(archive: Path) -> dict:
-    if sha256(archive.read_bytes()).hexdigest() != SR28_SHA256:
-        raise ValueError("SR28 archive SHA-256 does not match the reviewed release")
-    with ZipFile(archive) as source:
-        rows = csv.reader(source.read("ABBREV.txt").decode("latin-1").splitlines(), delimiter="^", quotechar="~")
-        # ABBREV layout: NDB number, description, water, energy, protein, total lipid,
-        # ash, carbohydrate by difference. Values refer to 100 g of edible portion.
-        return {row[0]: (row[1], [row[3], row[4], row[5], row[7]]) for row in rows}
-
-
-def build(archive: Path) -> dict:
+def build() -> dict:
+    ingredients = json.loads((ASSETS / "fndds_ingredients.json").read_text(encoding="utf-8"))
     fndds = json.loads((ASSETS / "fndds_2021_2023.json").read_text(encoding="utf-8"))
     nutrients_by_source = {
         "USDA_FNDDS": {
             str(food["fdcId"]): (food["nameEn"], [food[key] for key in NUTRIENTS])
             for food in fndds["foods"]
         },
-        "USDA_SR28": sr28_nutrients(archive),
+        "FNDDS_INGREDIENT": {
+            str(food["id"]): (food["nameEn"], [food[key] for key in NUTRIENTS])
+            for food in ingredients["foods"]
+        },
     }
     foods = []
     with (DATA / "basic-foods-060.tsv").open(encoding="utf-8", newline="") as source:
@@ -46,7 +37,7 @@ def build(archive: Path) -> dict:
         "basis": "100 g of edible portion",
         "sourceArchives": {
             "USDA_FNDDS": fndds["archiveSha256"],
-            "USDA_SR28": SR28_SHA256,
+            "FNDDS_INGREDIENT": ingredients["sha256"],
         },
         "foods": foods,
     }
@@ -54,11 +45,10 @@ def build(archive: Path) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sr28_archive", type=Path)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     target = ASSETS / "basic_foods_060.json"
-    rendered = json.dumps(build(args.sr28_archive), ensure_ascii=False, indent=2) + "\n"
+    rendered = json.dumps(build(), ensure_ascii=False, indent=2) + "\n"
     if args.check:
         if target.read_text(encoding="utf-8") != rendered:
             raise SystemExit("Offline basics collection is out of date")

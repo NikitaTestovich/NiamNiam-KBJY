@@ -35,6 +35,7 @@ class WeightScreenTest {
         compose.onNodeWithText("Сохранить").performClick()
 
         compose.waitUntil(5_000) { dao.measurements.value.size == 1 }
+        compose.onNodeWithText("Для сравнения нужен замер за другой день.").assertExists()
         compose.onNodeWithTag("latest-weight").performScrollTo().assertIsDisplayed().assertTextEquals("72,56 кг")
         compose.onNodeWithText("Вес, кг").assertDoesNotExist()
         assertEquals(LocalDate.now().toString(), dao.measurements.value.single().date)
