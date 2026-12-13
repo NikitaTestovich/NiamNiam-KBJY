@@ -20,6 +20,29 @@ class ReportTest {
         DiaryEntry(date = date, meal = "Обед", name = name, amount = 250.0, unit = "мл",
             calories = calories, protein = 0.0, fat = 0.0, carbohydrate = 0.0, drinkMl = drinkMl)
 
+    @Test fun onlySelectedSheetsAreWrittenAndDailyTotalsCannotLeakWeight() {
+        val report = DailyReports.create(first, first, listOf(entry(first.toString(), "Private meal", 100.0)),
+            weights = listOf(WeightMeasurement(1, first.toString(), 81.37)))
+        assertFalse(report.hasSelectedData(emptySet()))
+        assertFalse(DailyReports.create(first, first, emptyList()).hasSelectedData(ReportSheet.entries.toSet()))
+        for (mask in 1..7) {
+            val selection = ReportSheet.entries.filter { mask and (1 shl it.ordinal) != 0 }.toSet()
+            assertTrue(report.hasSelectedData(selection))
+            val bytes = ByteArrayOutputStream()
+            XlsxExporter.write(report, bytes, true, selection)
+            val files = mutableMapOf<String, String>()
+            ZipInputStream(ByteArrayInputStream(bytes.toByteArray())).use { zip ->
+                generateSequence { zip.nextEntry }.forEach { files[it.name] = zip.readBytes().decodeToString() }
+            }
+            assertEquals(selection.size, files.keys.count { it.startsWith("xl/worksheets/") })
+            val xml = files.values.joinToString()
+            assertEquals(ReportSheet.DIARY in selection, xml.contains("Private meal"))
+            assertEquals(ReportSheet.WEIGHT in selection, xml.contains("81.37"))
+            assertEquals(ReportSheet.WEIGHT in selection, xml.contains("Weight, kg"))
+            assertEquals(ReportSheet.DAYS in selection, xml.contains("Calories goal, kcal"))
+        }
+    }
+
     @Test fun calorieOnlyGoalLeavesMacroTargetsBlankInSummaryAndWorkbook() {
         val goal = DailyGoal(2000.0, 0.0, 0.0, 0.0, null, hasMacroGoals = false)
         val report = DailyReports.create(first, first, listOf(entry(first.toString(), "Обед", 450.0)),
@@ -86,7 +109,10 @@ class ReportTest {
         assertEquals(1800.0, report.days[1].goal!!.calories, 0.0)
         assertEquals(81.4, report.days[1].weightKg!!, 0.0)
         assertEquals(2, report.weights.size)
-        assertEquals(-0.6, report.summary().weightChangeKg!!, 0.0001)
+        assertNull(report.summary().weightChangeKg)
+        val longer = DailyReports.create(first, first.plusDays(3), emptyList(),
+            weights = report.weights + WeightMeasurement(3, "2026-11-04", 80.0))
+        assertEquals(-1.4, longer.summary().weightChangeKg!!, 0.0001)
         val output = ByteArrayOutputStream()
         XlsxExporter.write(report, output)
         val files = mutableMapOf<String, String>()

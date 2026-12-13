@@ -5,9 +5,14 @@ import java.time.LocalDate
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
+enum class ReportSheet { DAYS, DIARY, WEIGHT }
+
 /** Writes a self-contained workbook to the stream selected by the user. */
 object XlsxExporter {
-    fun write(report: DailyReport, output: OutputStream, english: Boolean = false) {
+    fun write(report: DailyReport, output: OutputStream, english: Boolean = false,
+              sheets: Set<ReportSheet> = ReportSheet.entries.toSet()) {
+        require(sheets.isNotEmpty())
+        val includeWeight = ReportSheet.WEIGHT in sheets
         val names = if (english) listOf("Days", "Diary", "Weight") else listOf("По дням", "Дневник", "Вес")
         val dailyHeaders = if (english) {
             listOf("Date", "Calories, kcal", "Calories goal, kcal", "Protein, g", "Protein goal, g", "Fat, g", "Fat goal, g", "Carbohydrate, g", "Carbohydrate goal, g", "Drinks, ml", "Drinks goal, ml", "Weight, kg")
@@ -27,15 +32,31 @@ object XlsxExporter {
         }
         val weightHeaders = if (english) listOf("Date", "Weight, kg") else listOf("Дата", "Вес, кг")
         val weightRows = listOf(weightHeaders) + report.weights.map { listOf(LocalDate.parse(it.date), it.kilograms) }
+        val selected = ReportSheet.entries.filter { it in sheets }
+        val tables = selected.map {
+            when (it) {
+                ReportSheet.DAYS -> if (includeWeight) dailyRows else dailyRows.map { row -> row.dropLast(1) }
+                ReportSheet.DIARY -> entryRows
+                ReportSheet.WEIGHT -> weightRows
+            }
+        }
+        val numbers = 1..tables.size
+        val contentTypes = numbers.joinToString("") {
+            """<Override PartName="/xl/worksheets/sheet$it.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>"""
+        }
+        val sheetNames = numbers.joinToString("") {
+            """<sheet name="${names[selected[it - 1].ordinal]}" sheetId="$it" r:id="rId$it"/>"""
+        }
+        val links = numbers.joinToString("") {
+            """<Relationship Id="rId$it" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet$it.xml"/>"""
+        }
         ZipOutputStream(output).use { zip ->
-            zip.file("[Content_Types].xml", """<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>""")
+            zip.file("[Content_Types].xml", """<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>$contentTypes</Types>""")
             zip.file("_rels/.rels", """<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>""")
-            zip.file("xl/workbook.xml", """<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${names[0]}" sheetId="1" r:id="rId1"/><sheet name="${names[1]}" sheetId="2" r:id="rId2"/><sheet name="${names[2]}" sheetId="3" r:id="rId4"/></sheets></workbook>""")
-            zip.file("xl/_rels/workbook.xml.rels", """<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/></Relationships>""")
+            zip.file("xl/workbook.xml", """<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>$sheetNames</sheets></workbook>""")
+            zip.file("xl/_rels/workbook.xml.rels", """<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">$links<Relationship Id="styles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>""")
             zip.file("xl/styles.xml", """<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>""")
-            zip.file("xl/worksheets/sheet1.xml", sheet(dailyRows))
-            zip.file("xl/worksheets/sheet2.xml", sheet(entryRows))
-            zip.file("xl/worksheets/sheet3.xml", sheet(weightRows))
+            for (number in numbers) zip.file("xl/worksheets/sheet$number.xml", sheet(tables[number - 1]))
         }
     }
 

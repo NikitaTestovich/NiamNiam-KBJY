@@ -83,6 +83,9 @@ class DiaryDatabaseTest {
     @Test
     fun migratesPublishedV6WithoutGuessingOriginsForPersonalFood() = verifyMigrationFrom(6)
 
+    @Test
+    fun migratesV7WithSharedFoods() = verifyMigrationFrom(7)
+
     private fun verifyMigrationFrom(version: Int): Unit = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "migration-${version}-${UUID.randomUUID()}.db"
@@ -96,7 +99,7 @@ class DiaryDatabaseTest {
                 .addMigrations(
                     DiaryDatabase.migration1To2, DiaryDatabase.migration2To3,
                     DiaryDatabase.migration3To4, DiaryDatabase.migration4To5, DiaryDatabase.migration5To6,
-                    DiaryDatabase.migration6To7,
+                    DiaryDatabase.migration6To7, DiaryDatabase.migration7To8,
                 ).build()
             try {
                 val diary = db.diaryDao()
@@ -105,7 +108,7 @@ class DiaryDatabaseTest {
                     DiaryEntry(1, "2026-11-20", "lunch", "Рис", 150.0, "г", 180.0, 4.0, 1.0, 40.0, 0.0),
                     DiaryEntry(2, "2026-11-20", "snack", "Сок", 250.0, "мл", 100.0, 0.0, 0.0, 25.0, 250.0),
                 ), entries)
-                assertEquals(7, db.openHelper.readableDatabase.version)
+                assertEquals(8, db.openHelper.readableDatabase.version)
                 assertEquals(if (version >= 6) listOf(3L) else emptyList<Long>(),
                     db.downloadedCatalogDao().observeDownloadedFoodIds().first())
                 val rice = Food(1, "Рис", "г", 120.0, 2.5, 0.5, 27.0, 150.0.takeIf { version >= 4 })
@@ -175,6 +178,11 @@ class DiaryDatabaseTest {
         if (version >= 6) {
             db.execSQL("CREATE TABLE downloaded_catalog_foods (proposalId TEXT NOT NULL PRIMARY KEY, foodId INTEGER NOT NULL)")
             db.execSQL("INSERT INTO downloaded_catalog_foods VALUES ('61e80e2a-8848-4faf-8fec-39292ded534a', 3)")
+        }
+        if (version >= 7) {
+            db.execSQL("ALTER TABLE foods ADD COLUMN source TEXT NOT NULL DEFAULT 'LEGACY_UNKNOWN'")
+            db.execSQL("ALTER TABLE foods ADD COLUMN sourceRecordId TEXT")
+            db.execSQL("UPDATE foods SET source = 'SHARED_CATALOG', sourceRecordId = '61e80e2a-8848-4faf-8fec-39292ded534a' WHERE id = 3")
         }
         db.version = version
     }

@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -81,6 +82,7 @@ class ReportScreenRestorationTest {
                 compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
             }
             waitForText("Среднее за день")
+            compose.onNodeWithText("Вес и столбец веса по дням").performScrollTo().performClick()
             compose.onNodeWithText("Сохранить XLSX").performScrollTo().performClick()
             waitForText("Не удалось сохранить XLSX")
             compose.onNodeWithText("Месяц").assertIsSelected()
@@ -90,6 +92,9 @@ class ReportScreenRestorationTest {
             compose.onNodeWithText(expectedPeriod).assertExists()
             assertEquals(2, attempts.get())
             ZipFile(file).use { zip ->
+                assertFalse(zip.getEntry("xl/worksheets/sheet3.xml") != null)
+                val daily = zip.getInputStream(zip.getEntry("xl/worksheets/sheet1.xml")).bufferedReader().use { it.readText() }
+                assertFalse(daily.contains("Вес, кг"))
                 val diary = zip.getInputStream(zip.getEntry("xl/worksheets/sheet2.xml")).bufferedReader().use { it.readText() }
                 assertTrue(diary.contains(included.name))
                 assertFalse(diary.contains(excluded.name))
@@ -153,6 +158,29 @@ class ReportScreenRestorationTest {
             }
         } finally {
             instrumentation.removeMonitor(monitor)
+            database.close()
+        }
+    }
+
+    @Test
+    fun emptyFutureMonthOffersLastRecordedMonth() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder(context, DiaryDatabase::class.java).build()
+        try {
+            val dao = database.diaryDao()
+            runBlocking {
+                dao.insert(DiaryEntry(date = LocalDate.now().toString(), meal = "lunch", name = "Рис",
+                    amount = 100.0, unit = "г", calories = 130.0, protein = 2.0, fat = 0.1, carbohydrate = 28.0))
+            }
+            compose.setContent { ReportScreen(dao, AppLanguage.RUSSIAN, onBack = {}) }
+            compose.onNodeWithText("Месяц").performClick()
+            compose.onNodeWithText("Следующий период").performClick()
+            val link = "К последнему периоду с записями"
+            compose.waitUntil(10000) { compose.onAllNodes(hasText(link)).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Сохранить XLSX").assertIsNotEnabled()
+            compose.onNodeWithText(link).performScrollTo().performClick()
+            compose.waitUntil(10000) { compose.onAllNodes(hasText("Дни с едой: 1/", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        } finally {
             database.close()
         }
     }

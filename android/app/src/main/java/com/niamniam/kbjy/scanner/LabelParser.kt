@@ -24,6 +24,11 @@ object LabelParser {
     // A printed divider can add one stray OCR character attached to the next heading.
     private val dividerNoise = Regex("""([|_—–-])[a-zа-я]$""")
 
+    internal fun hasBasisHeader(text: String): Boolean {
+        val normalized = text.lowercase(Locale.ROOT)
+        return basisPatterns.any { (_, pattern) -> pattern.containsMatchIn(normalized) }
+    }
+
     fun parse(text: String): ParsedLabel = parse(text, allowRussianGramLookalike = false)
 
     internal fun parse(text: String, allowRussianGramLookalike: Boolean): ParsedLabel {

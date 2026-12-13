@@ -26,6 +26,10 @@ data class DailyReport(
     val weights: List<WeightMeasurement> = emptyList(),
 )
 
+internal fun DailyReport.hasSelectedData(sheets: Set<ReportSheet>): Boolean =
+    (entries.isNotEmpty() && (ReportSheet.DAYS in sheets || ReportSheet.DIARY in sheets)) ||
+        (weights.isNotEmpty() && ReportSheet.WEIGHT in sheets)
+
 data class ReportAverage(val count: Int, val actual: Double?, val goal: Double?, val goalDays: Int)
 
 data class ReportSummary(
@@ -54,7 +58,7 @@ fun DailyReport.summary(): ReportSummary {
         average({ it.fat }, { it.goal?.fatTarget }),
         average({ it.carbohydrate }, { it.goal?.carbohydrateTarget }),
         average({ it.drinkMl }, { it.goal?.waterMl }),
-        if (weights.size >= 2) weights.last().kilograms - weights.first().kilograms else null,
+        days.mapNotNull { it.weightKg }.let { if (it.size >= 2) it.last() - it.first() else null },
     )
 }
 

@@ -1,6 +1,7 @@
 package com.niamniam.kbjy.profile
 
 import android.content.Context
+import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -81,13 +82,16 @@ class ProfileStore(context: Context) {
             .put("language", profile.language.name)
             .put("theme", profile.theme.name)
             .put("goals", goals)
-        check(preferences.edit().putString("state", root.toString()).remove("welcomeDraft").commit()) { "Could not save profile" }
+        // The KTX edit helper discards the result. Report write failures to the caller.
+        val editor = preferences.edit()
+        editor.putString("state", root.toString()).remove("welcomeDraft")
+        check(editor.commit()) { "Could not save profile" }
     }
 
     internal fun loadWelcomeDraft(): WelcomeDraft = preferences.getString("welcomeDraft", null)
         ?.let { text -> runCatching { WelcomeDraft.fromJson(JSONObject(text)) }.getOrNull() } ?: WelcomeDraft()
 
     internal fun saveWelcomeDraft(draft: WelcomeDraft) {
-        preferences.edit().putString("welcomeDraft", draft.toJson().toString()).apply()
+        preferences.edit { putString("welcomeDraft", draft.toJson().toString()) }
     }
 }

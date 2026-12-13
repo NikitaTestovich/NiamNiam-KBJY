@@ -55,6 +55,8 @@ class WelcomeSetupTest {
             }
             compose.onNodeWithText("Skip").performClick()
             compose.onNodeWithText("Finish setup").assertIsNotEnabled()
+            compose.onNodeWithText("Protein, g").performScrollTo().performTextInput("-5")
+            compose.onNodeWithText("Enter zero or a positive number.").assertExists()
             compose.onNodeWithText("Skip").performClick()
             compose.runOnIdle {
                 val (profile, goal) = requireNotNull(saved)

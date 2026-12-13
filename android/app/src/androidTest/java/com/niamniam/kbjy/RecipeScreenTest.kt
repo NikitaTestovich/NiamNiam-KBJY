@@ -59,6 +59,9 @@ class RecipeScreenTest {
                 )
             }
             compose.onNodeWithText("Название блюда").performTextInput("Рисовая тарелка")
+            compose.onNodeWithText("Назад").performClick()
+            compose.onNodeWithText("Редактировать дальше").performClick()
+            compose.onNodeWithText("Рисовая тарелка").assertExists()
             compose.onNodeWithText("Добавить ингредиент").performScrollTo().performClick()
             compose.onNodeWithText("Найти ингредиент").performTextInput("рис")
             compose.onNodeWithText("Рис варёный · г").performClick()

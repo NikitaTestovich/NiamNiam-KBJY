@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.niamniam.kbjy.data.FoodSource
 import com.niamniam.kbjy.data.Food
 import com.niamniam.kbjy.profile.RecipeIngredientRecord
 import org.junit.Assert.assertEquals
@@ -29,7 +30,7 @@ class CatalogProposalTest {
     }
 
     @Test fun retryUsesTheSameProposalIdAndAcceptsADuplicateAcknowledgement() {
-        val food = Food(42, "Суп", "г", 60.0, 3.0, 2.0, 8.0)
+        val food = Food(42, "Суп", "г", 60.0, 3.0, 2.0, 8.0, source = FoodSource.LOCAL_MANUAL)
         val endpoint = "https://script.google.com/macros/s/test/exec"
         val attempts = CopyOnWriteArrayList<String>()
         compose.setContent {
@@ -57,6 +58,34 @@ class CatalogProposalTest {
         assertEquals(2, attempts.size)
         assertEquals(attempts[0], attempts[1])
     }
+    @Test fun labelPreviewMatchesSubmittedNameAndPrecision() {
+        val food = Food(42, "Сок / Juice", "мл", 49.555, 3.0, 2.0, 8.0, source = FoodSource.LOCAL_LABEL)
+        val sent = CopyOnWriteArrayList<JSONObject>()
+        compose.setContent {
+            CatalogProposalDialog(food, null, emptyList(), false, {}, "test") { _, payload ->
+                sent.add(payload)
+                JSONObject().put("error", "rate_limited")
+            }
+        }
+        compose.onNodeWithText("Сок / Juice").assertExists()
+        compose.onNodeWithText("Этикетка").assertExists()
+        compose.onNodeWithText("49,56 / 3 / 2 / 8").assertExists()
+        compose.onNodeWithText("Отправить").performClick()
+        compose.waitUntil(5000) { compose.onAllNodesWithText("Достигнут лимит заявок.", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("label", sent.single().getString("source"))
+        assertEquals(49.56, sent.single().getDouble("kcal"), 0.0)
+        assertEquals(food.name, sent.single().getString("name"))
+    }
+
+    @Test fun unknownAndExternalCardsCannotBeReportedAsManual() {
+        for (source in listOf(FoodSource.LEGACY_UNKNOWN, FoodSource.USDA_FNDDS, FoodSource.SHARED_CATALOG)) {
+            val food = Food(42, "Суп", "г", 60.0, 3.0, 2.0, 8.0, source = source)
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+                catalogProposal("test", food, null, emptyList())
+            }
+        }
+    }
+
     @Test fun recipePayloadContainsOnlyNutritionAndRecipeFields() {
         val food = Food(42, "Суп", "г", 60.0, 3.0, 2.0, 8.0, defaultPortion = 250.0)
         val ingredient = RecipeIngredientRecord(12, 42, 7, "Вода", "мл", 0.0, 0.0, 0.0, 0.0, 750.0)

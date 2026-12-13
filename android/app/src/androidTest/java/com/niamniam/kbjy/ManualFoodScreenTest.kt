@@ -26,6 +26,22 @@ class ManualFoodScreenTest {
     private val compactForm = Modifier.heightIn(max = 500.dp)
 
     @Test
+    fun secondLabelCannotReuseProteinFromFirstLabel() {
+        val label = mutableStateOf(ParsedLabel(LabelBasis.PER_100_GRAMS, 200.0, 17.0, 5.0, 20.0))
+        var saved: ManualFoodEntry? = null
+        compose.setContent {
+            ManualFoodScreen(onSave = { saved = it }, modifier = compactForm, recognized = label.value)
+        }
+        compose.onNodeWithText("Название").performTextInput("Рыба")
+        compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("250")
+        compose.onNodeWithText("17").assertExists()
+        compose.runOnIdle { label.value = ParsedLabel(LabelBasis.PER_100_GRAMS, 120.0, null, 2.0, 10.0) }
+        compose.onNodeWithText("17").assertDoesNotExist()
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.runOnIdle { assertNull(saved) }
+    }
+
+    @Test
     fun appliesNewLabelWithoutLosingNameOrPortion() {
         var saved: ManualFoodEntry? = null
         val label = mutableStateOf<ParsedLabel?>(null)

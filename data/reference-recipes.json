@@ -22,7 +22,7 @@
     "nameEn": "Buckwheat porridge with butter",
     "ingredients": [
       {
-        "source": "USDA SR28",
+        "source": "FNDDS ingredients",
         "id": 20010,
         "grams": 150
       },
@@ -39,7 +39,7 @@
     "nameEn": "Buckwheat with mushrooms and onion",
     "ingredients": [
       {
-        "source": "USDA SR28",
+        "source": "FNDDS ingredients",
         "id": 20010,
         "grams": 150
       },
@@ -310,7 +310,7 @@
     "nameEn": "Layered beet and potato salad with pickled herring",
     "ingredients": [
       {
-        "source": "USDA SR28",
+        "source": "FNDDS ingredients",
         "id": 15041,
         "grams": 55
       },
@@ -347,7 +347,7 @@
     "nameEn": "Red kidney bean lobio with walnuts",
     "ingredients": [
       {
-        "source": "USDA SR28",
+        "source": "FNDDS ingredients",
         "id": 16033,
         "grams": 175
       },
@@ -385,12 +385,12 @@
   },
   {
     "id": "lean-borscht",
-    "nameRu": "Борщ постный на овощном бульоне",
-    "nameEn": "Meatless borscht with vegetable broth",
+    "nameRu": "Борщ постный с капустой и свёклой",
+    "nameEn": "Meatless cabbage and beet borscht",
     "ingredients": [
       {
-        "source": "USDA SR28",
-        "id": 6700,
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710707,
         "grams": 145
       },
       {
@@ -399,8 +399,8 @@
         "grams": 55
       },
       {
-        "source": "USDA SR28",
-        "id": 11110,
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709889,
         "grams": 30
       },
       {
@@ -419,7 +419,7 @@
         "grams": 10
       },
       {
-        "source": "USDA SR28",
+        "source": "FNDDS ingredients",
         "id": 11546,
         "grams": 8
       },
@@ -441,12 +441,12 @@
     "nameEn": "Sauerkraut shchi with beef",
     "ingredients": [
       {
-        "source": "USDA SR28",
-        "id": 6188,
+        "source": "FNDDS ingredients",
+        "id": 6008,
         "grams": 150
       },
       {
-        "source": "USDA SR28",
+        "source": "FNDDS ingredients",
         "id": 11439,
         "grams": 65
       },
@@ -483,8 +483,8 @@
     "nameEn": "Meat solyanka with beef and cooked sausage",
     "ingredients": [
       {
-        "source": "USDA SR28",
-        "id": 6188,
+        "source": "FNDDS ingredients",
+        "id": 6008,
         "grams": 160
       },
       {
@@ -508,7 +508,7 @@
         "grams": 12
       },
       {
-        "source": "USDA SR28",
+        "source": "FNDDS ingredients",
         "id": 11546,
         "grams": 10
       },
@@ -535,12 +535,12 @@
     "nameEn": "Rassolnik with pearl barley and chicken",
     "ingredients": [
       {
-        "source": "USDA SR28",
+        "source": "FNDDS ingredients",
         "id": 6194,
         "grams": 150
       },
       {
-        "source": "USDA SR28",
+        "source": "FNDDS ingredients",
         "id": 20006,
         "grams": 35
       },
@@ -582,12 +582,12 @@
     "nameEn": "Cod ukha with fish broth",
     "ingredients": [
       {
-        "source": "USDA SR28",
+        "source": "FNDDS ingredients",
         "id": 6963,
         "grams": 160
       },
       {
-        "source": "USDA SR28",
+        "source": "FNDDS ingredients",
         "id": 15016,
         "grams": 80
       },
@@ -624,7 +624,7 @@
         "grams": 150
       },
       {
-        "source": "USDA SR28",
+        "source": "FNDDS ingredients",
         "id": 23570,
         "grams": 80
       },
@@ -651,7 +651,7 @@
         "grams": 110
       },
       {
-        "source": "USDA SR28",
+        "source": "FNDDS ingredients",
         "id": 6194,
         "grams": 65
       },
@@ -671,7 +671,7 @@
         "grams": 4
       },
       {
-        "source": "USDA SR28",
+        "source": "FNDDS ingredients",
         "id": 4528,
         "grams": 4
       },
@@ -681,13 +681,13 @@
         "grams": 4
       },
       {
-        "source": "USDA SR28",
-        "id": 2013,
+        "source": "FNDDS ingredients",
+        "id": 2012,
         "grams": 1
       },
       {
-        "source": "USDA SR28",
-        "id": 2019,
+        "source": "FNDDS ingredients",
+        "id": 2030,
         "grams": 1
       }
     ]
@@ -703,13 +703,13 @@
         "grams": 110
       },
       {
-        "source": "USDA SR28",
-        "id": 11530,
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710795,
         "grams": 50
       },
       {
-        "source": "USDA SR28",
-        "id": 11823,
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709977,
         "grams": 40
       },
       {
@@ -741,18 +741,33 @@
   },
   {
     "id": "mushroom-risotto",
-    "nameRu": "Ризотто с грибами на овощном бульоне",
-    "nameEn": "Mushroom risotto with vegetable stock",
+    "nameRu": "Ризотто с грибами и пармезаном",
+    "nameEn": "Mushroom risotto with Parmesan",
     "ingredients": [
       {
-        "source": "BLS 4.0",
-        "id": "X850123",
-        "grams": 170
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708408,
+        "grams": 150
       },
       {
-        "source": "BLS 4.0",
-        "id": "K701182",
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709941,
         "grams": 60
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 6194,
+        "grams": 30
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1032,
+        "grams": 8
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 5
       }
     ]
   },
@@ -799,8 +814,8 @@
     "nameEn": "Pork ojakhuri with fried potatoes",
     "ingredients": [
       {
-        "source": "USDA SR28",
-        "id": 10178,
+        "source": "FNDDS ingredients",
+        "id": 10073,
         "grams": 100
       },
       {
@@ -836,31 +851,31 @@
     },
     "ingredients": [
       {
+        "source": "FNDDS ingredients",
         "id": 1123,
-        "grams": 75,
-        "source": "USDA SR28"
+        "grams": 75
       },
       {
+        "source": "FNDDS ingredients",
         "id": 1211,
-        "grams": 30,
-        "source": "USDA SR28"
+        "grams": 30
       },
       {
+        "source": "FNDDS ingredients",
         "id": 2047,
-        "grams": 0.25,
-        "source": "USDA SR28"
+        "grams": 0.25
       },
       {
+        "source": "FNDDS ingredients",
         "id": 1145,
-        "grams": 2,
-        "source": "USDA SR28"
+        "grams": 2
       }
     ]
   },
   {
     "id": "baked-syrniki",
-    "nameRu": "Сырники запечённые из творога с манкой",
-    "nameEn": "Baked quark syrniki with semolina",
+    "nameRu": "Сырники запечённые из творога с мукой",
+    "nameEn": "Baked quark pancakes with flour",
     "cookedYield": {
       "grams": 100,
       "reference": "Карта «Сырники из творога запеченные»",
@@ -868,49 +883,44 @@
     },
     "ingredients": [
       {
-        "id": "M713300",
-        "grams": 90,
-        "source": "BLS 4.0"
+        "source": "Producer label",
+        "id": "curd5",
+        "grams": 90
       },
       {
-        "id": "M111300",
-        "grams": 8,
-        "source": "BLS 4.0"
+        "source": "FNDDS ingredients",
+        "id": 1211,
+        "grams": 8
       },
       {
-        "id": "Q630000",
-        "grams": 3,
-        "source": "BLS 4.0"
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 3
       },
       {
-        "id": "C218000",
-        "grams": 8,
-        "source": "BLS 4.0"
+        "source": "FNDDS ingredients",
+        "id": 20081,
+        "grams": 16
       },
       {
-        "id": "E111100",
-        "grams": 4,
-        "source": "BLS 4.0"
+        "source": "FNDDS ingredients",
+        "id": 1123,
+        "grams": 4
       },
       {
-        "id": "S111000",
-        "grams": 8,
-        "source": "BLS 4.0"
+        "source": "FNDDS ingredients",
+        "id": 19335,
+        "grams": 8
       },
       {
-        "id": "R111000",
-        "grams": 1,
-        "source": "BLS 4.0"
+        "source": "FNDDS ingredients",
+        "id": 2047,
+        "grams": 1
       },
       {
-        "id": "C214100",
-        "grams": 8,
-        "source": "BLS 4.0"
-      },
-      {
-        "id": "M172500",
-        "grams": 3,
-        "source": "BLS 4.0"
+        "source": "FNDDS ingredients",
+        "id": 1179,
+        "grams": 3
       }
     ]
   },
@@ -925,44 +935,44 @@
     },
     "ingredients": [
       {
+        "source": "FNDDS ingredients",
         "id": 5062,
-        "grams": 80,
-        "source": "USDA SR28"
+        "grams": 80
       },
       {
+        "source": "FNDDS ingredients",
         "id": 20444,
-        "grams": 34,
-        "source": "USDA SR28"
+        "grams": 34
       },
       {
+        "source": "FNDDS ingredients",
         "id": 11547,
-        "grams": 8,
-        "source": "USDA SR28"
+        "grams": 8
       },
       {
+        "source": "USDA FNDDS 2021–2023",
         "id": 2709795,
-        "grams": 5,
-        "source": "USDA FNDDS 2021–2023"
+        "grams": 5
       },
       {
+        "source": "USDA FNDDS 2021–2023",
         "id": 2709660,
-        "grams": 8,
-        "source": "USDA FNDDS 2021–2023"
+        "grams": 8
       },
       {
+        "source": "USDA FNDDS 2021–2023",
         "id": 2710192,
-        "grams": 5,
-        "source": "USDA FNDDS 2021–2023"
+        "grams": 5
       },
       {
+        "source": "FNDDS ingredients",
         "id": 2047,
-        "grams": 0.3,
-        "source": "USDA SR28"
+        "grams": 0.3
       },
       {
+        "source": "USDA FNDDS 2021–2023",
         "id": 2710707,
-        "grams": 136.1,
-        "source": "USDA FNDDS 2021–2023"
+        "grams": 136.1
       }
     ]
   },
@@ -977,54 +987,54 @@
     },
     "ingredients": [
       {
+        "source": "FNDDS ingredients",
         "id": 20081,
-        "grams": 21.3,
-        "source": "USDA SR28"
+        "grams": 21.3
       },
       {
+        "source": "FNDDS ingredients",
         "id": 19335,
-        "grams": 1.4,
-        "source": "USDA SR28"
+        "grams": 1.4
       },
       {
+        "source": "FNDDS ingredients",
         "id": 1145,
-        "grams": 0.6,
-        "source": "USDA SR28"
+        "grams": 0.6
       },
       {
+        "source": "FNDDS ingredients",
         "id": 2047,
-        "grams": 0.6,
-        "source": "USDA SR28"
+        "grams": 0.6
       },
       {
+        "source": "FNDDS ingredients",
         "id": 18375,
-        "grams": 0.6,
-        "source": "USDA SR28"
+        "grams": 0.6
       },
       {
+        "source": "USDA FNDDS 2021–2023",
         "id": 2710707,
-        "grams": 9.6,
-        "source": "USDA FNDDS 2021–2023"
+        "grams": 9.6
       },
       {
+        "source": "FNDDS ingredients",
         "id": 11109,
-        "grams": 30.2,
-        "source": "USDA SR28"
+        "grams": 30.2
       },
       {
+        "source": "USDA FNDDS 2021–2023",
         "id": 2710192,
-        "grams": 2.5,
-        "source": "USDA FNDDS 2021–2023"
+        "grams": 2.5
       },
       {
+        "source": "FNDDS ingredients",
         "id": 1123,
-        "grams": 2.5,
-        "source": "USDA SR28"
+        "grams": 2.5
       },
       {
+        "source": "USDA FNDDS 2021–2023",
         "id": 2709796,
-        "grams": 0.3,
-        "source": "USDA FNDDS 2021–2023"
+        "grams": 0.3
       }
     ]
   },
@@ -1039,39 +1049,39 @@
     },
     "ingredients": [
       {
+        "source": "FNDDS ingredients",
         "id": 20081,
-        "grams": 28.93,
-        "source": "USDA SR28"
+        "grams": 28.93
       },
       {
+        "source": "FNDDS ingredients",
         "id": 1123,
-        "grams": 2.21,
-        "source": "USDA SR28"
+        "grams": 2.21
       },
       {
+        "source": "FNDDS ingredients",
         "id": 2047,
-        "grams": 0.5,
-        "source": "USDA SR28"
+        "grams": 0.5
       },
       {
-        "id": 9068,
-        "grams": 41.21,
-        "source": "USDA SR28"
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709233,
+        "grams": 41.21
       },
       {
+        "source": "FNDDS ingredients",
         "id": 19335,
-        "grams": 9.67,
-        "source": "USDA SR28"
+        "grams": 9.67
       },
       {
+        "source": "FNDDS ingredients",
         "id": 1145,
-        "grams": 5,
-        "source": "USDA SR28"
+        "grams": 5
       },
       {
+        "source": "USDA FNDDS 2021–2023",
         "id": 2710707,
-        "grams": 10.2,
-        "source": "USDA FNDDS 2021–2023"
+        "grams": 10.2
       }
     ]
   },
@@ -1086,39 +1096,39 @@
     },
     "ingredients": [
       {
+        "source": "FNDDS ingredients",
         "id": 20081,
-        "grams": 25.02,
-        "source": "USDA SR28"
+        "grams": 25.02
       },
       {
+        "source": "FNDDS ingredients",
         "id": 1123,
-        "grams": 1.91,
-        "source": "USDA SR28"
+        "grams": 1.91
       },
       {
+        "source": "FNDDS ingredients",
         "id": 2047,
-        "grams": 1.15,
-        "source": "USDA SR28"
+        "grams": 1.15
       },
       {
+        "source": "FNDDS ingredients",
         "id": 23562,
-        "grams": 34.4,
-        "source": "USDA SR28"
+        "grams": 34.4
       },
       {
+        "source": "FNDDS ingredients",
         "id": 11282,
-        "grams": 3.36,
-        "source": "USDA SR28"
+        "grams": 3.36
       },
       {
+        "source": "FNDDS ingredients",
         "id": 1145,
-        "grams": 1.5,
-        "source": "USDA SR28"
+        "grams": 1.5
       },
       {
+        "source": "USDA FNDDS 2021–2023",
         "id": 2710707,
-        "grams": 15.22,
-        "source": "USDA FNDDS 2021–2023"
+        "grams": 15.22
       }
     ]
   },
@@ -1133,54 +1143,54 @@
     },
     "ingredients": [
       {
+        "source": "FNDDS ingredients",
         "id": 20081,
-        "grams": 29.43,
-        "source": "USDA SR28"
+        "grams": 29.43
       },
       {
+        "source": "FNDDS ingredients",
         "id": 19335,
-        "grams": 2,
-        "source": "USDA SR28"
+        "grams": 2
       },
       {
+        "source": "FNDDS ingredients",
         "id": 1145,
-        "grams": 0.9,
-        "source": "USDA SR28"
+        "grams": 0.9
       },
       {
+        "source": "FNDDS ingredients",
         "id": 2047,
-        "grams": 0.7,
-        "source": "USDA SR28"
+        "grams": 0.7
       },
       {
+        "source": "FNDDS ingredients",
         "id": 18375,
-        "grams": 0.9,
-        "source": "USDA SR28"
+        "grams": 0.9
       },
       {
+        "source": "FNDDS ingredients",
         "id": 11352,
-        "grams": 27.2,
-        "source": "USDA SR28"
+        "grams": 27.2
       },
       {
+        "source": "FNDDS ingredients",
         "id": 11282,
-        "grams": 7.9,
-        "source": "USDA SR28"
+        "grams": 7.9
       },
       {
+        "source": "FNDDS ingredients",
         "id": 1123,
-        "grams": 1.61,
-        "source": "USDA SR28"
+        "grams": 1.61
       },
       {
+        "source": "USDA FNDDS 2021–2023",
         "id": 2710707,
-        "grams": 13.1,
-        "source": "USDA FNDDS 2021–2023"
+        "grams": 13.1
       },
       {
+        "source": "USDA FNDDS 2021–2023",
         "id": 2710192,
-        "grams": 0.35,
-        "source": "USDA FNDDS 2021–2023"
+        "grams": 0.35
       }
     ]
   },
@@ -1195,29 +1205,29 @@
     },
     "ingredients": [
       {
+        "source": "FNDDS ingredients",
         "id": 1123,
-        "grams": 80,
-        "source": "USDA SR28"
+        "grams": 80
       },
       {
+        "source": "FNDDS ingredients",
         "id": 20081,
-        "grams": 90,
-        "source": "USDA SR28"
+        "grams": 90
       },
       {
+        "source": "FNDDS ingredients",
         "id": 19335,
-        "grams": 66.5,
-        "source": "USDA SR28"
+        "grams": 66.5
       },
       {
+        "source": "FNDDS ingredients",
         "id": 9004,
-        "grams": 500,
-        "source": "USDA SR28"
+        "grams": 500
       },
       {
+        "source": "FNDDS ingredients",
         "id": 1145,
-        "grams": 25,
-        "source": "USDA SR28"
+        "grams": 25
       }
     ]
   },
@@ -1232,50 +1242,900 @@
     },
     "ingredients": [
       {
-        "id": 5011,
-        "grams": 128,
-        "source": "USDA SR28"
+        "source": "FNDDS ingredients",
+        "id": 5062,
+        "grams": 128
       },
       {
+        "source": "FNDDS ingredients",
         "id": 1145,
-        "grams": 10,
-        "source": "USDA SR28"
+        "grams": 10
       },
       {
+        "source": "FNDDS ingredients",
         "id": 11282,
-        "grams": 16,
-        "source": "USDA SR28"
+        "grams": 16
       },
       {
+        "source": "FNDDS ingredients",
         "id": 20081,
-        "grams": 5,
-        "source": "USDA SR28"
+        "grams": 5
       },
       {
+        "source": "FNDDS ingredients",
         "id": 11297,
-        "grams": 3,
-        "source": "USDA SR28"
+        "grams": 3
       },
       {
+        "source": "FNDDS ingredients",
         "id": 1125,
-        "grams": 4.25,
-        "source": "USDA SR28"
+        "grams": 4.25
       },
       {
-        "id": 2068,
-        "grams": 5,
-        "source": "USDA SR28"
+        "source": "FNDDS ingredients",
+        "id": 2048,
+        "grams": 5
       },
       {
+        "source": "FNDDS ingredients",
         "id": 2030,
-        "grams": 0.05,
-        "source": "USDA SR28"
+        "grams": 0.05
       },
       {
+        "source": "FNDDS ingredients",
         "id": 2047,
-        "grams": 6,
-        "source": "USDA SR28"
+        "grams": 6
       }
     ]
+  },
+  {
+    "id": "beef-borscht",
+    "nameRu": "Борщ с говядиной",
+    "nameEn": "Beef borscht",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 6008,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705849,
+        "grams": 15
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709872,
+        "grams": 15
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709889,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709664,
+        "grams": 4
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709950,
+        "grams": 3
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11546,
+        "grams": 2
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 1
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "fresh-shchi",
+    "nameRu": "Щи из свежей капусты",
+    "nameEn": "Fresh cabbage soup",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 6008,
+        "grams": 50
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709889,
+        "grams": 25
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 12
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709664,
+        "grams": 6
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709950,
+        "grams": 4
+      },
+      {
+        "source": "Producer label",
+        "id": "cream20",
+        "grams": 3
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "mushroom-soup",
+    "nameRu": "Суп грибной с картофелем",
+    "nameEn": "Mushroom and potato soup",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710707,
+        "grams": 43
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709941,
+        "grams": 25
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 20
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709664,
+        "grams": 5
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709950,
+        "grams": 4
+      },
+      {
+        "source": "Producer label",
+        "id": "cream20",
+        "grams": 3
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "kharcho",
+    "nameRu": "Харчо с говядиной и рисом",
+    "nameEn": "Beef kharcho with rice",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 6008,
+        "grams": 42
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705849,
+        "grams": 20
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708408,
+        "grams": 15
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710795,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709950,
+        "grams": 5
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707531,
+        "grams": 5
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 1
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709351,
+        "grams": 2
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "broccoli-soup",
+    "nameRu": "Суп-пюре из брокколи",
+    "nameEn": "Cream of broccoli soup",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710792,
+        "grams": 45
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 6194,
+        "grams": 30
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 15
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1211,
+        "grams": 8
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 2
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "vareniki-potato",
+    "nameRu": "Вареники с картофелем и луком",
+    "nameEn": "Potato and onion dumplings",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708357,
+        "grams": 50
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 42
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709950,
+        "grams": 5
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 3
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn. Dough proxy: cooked pasta for boiled dumplings, flatbread with oil for fried dough."
+  },
+  {
+    "id": "vareniki-curd",
+    "nameRu": "Вареники с творогом",
+    "nameEn": "Quark dumplings",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708357,
+        "grams": 50
+      },
+      {
+        "source": "Producer label",
+        "id": "curd5",
+        "grams": 43
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 19335,
+        "grams": 4
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 3
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn. Dough proxy: cooked pasta for boiled dumplings, flatbread with oil for fried dough."
+  },
+  {
+    "id": "cheburek",
+    "nameRu": "Чебурек с мясом (говядина)",
+    "nameEn": "Beef cheburek",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707616,
+        "grams": 48
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 23570,
+        "grams": 34
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709950,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 8
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn. Dough proxy: cooked pasta for boiled dumplings, flatbread with oil for fried dough."
+  },
+  {
+    "id": "curd-bake",
+    "nameRu": "Запеканка творожная",
+    "nameEn": "Quark casserole",
+    "ingredients": [
+      {
+        "source": "Producer label",
+        "id": "curd5",
+        "grams": 70
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707154,
+        "grams": 12
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 19335,
+        "grams": 6
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709212,
+        "grams": 8
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 4
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "moussaka",
+    "nameRu": "Мусака с баклажанами и говядиной",
+    "nameEn": "Eggplant and beef moussaka",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709929,
+        "grams": 32
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 23570,
+        "grams": 25
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 15
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11549,
+        "grams": 13
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1029,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 5
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "rice-porridge",
+    "nameRu": "Каша рисовая молочная",
+    "nameEn": "Rice porridge with milk",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708408,
+        "grams": 55
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1211,
+        "grams": 40
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 19335,
+        "grams": 3
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 2
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "bolognese",
+    "nameRu": "Паста болоньезе с говядиной",
+    "nameEn": "Pasta Bolognese",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708357,
+        "grams": 56
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 23570,
+        "grams": 20
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11549,
+        "grams": 18
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709950,
+        "grams": 4
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1032,
+        "grams": 2
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "carbonara",
+    "nameRu": "Паста карбонара с беконом",
+    "nameEn": "Pasta carbonara with bacon",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708357,
+        "grams": 68
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 10862,
+        "grams": 12
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707154,
+        "grams": 13
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1032,
+        "grams": 7
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "spaghetti-tomato",
+    "nameRu": "Спагетти с томатным соусом",
+    "nameEn": "Spaghetti with tomato sauce",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708357,
+        "grams": 70
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11549,
+        "grams": 27
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 2
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2044,
+        "grams": 1
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "beef-patty",
+    "nameRu": "Котлета говяжья с луком",
+    "nameEn": "Beef patty with onion",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 23570,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709950,
+        "grams": 9
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707600,
+        "grams": 8
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 3
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "chicken-stew",
+    "nameRu": "Курица тушёная с овощами",
+    "nameEn": "Chicken stewed with vegetables",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705966,
+        "grams": 48
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709664,
+        "grams": 15
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709950,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710795,
+        "grams": 15
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 6194,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 2
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "goulash",
+    "nameRu": "Гуляш из говядины с подливкой",
+    "nameEn": "Beef goulash",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705849,
+        "grams": 60
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 6008,
+        "grams": 15
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709950,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709664,
+        "grams": 7
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11546,
+        "grams": 5
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 3
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "cabbage-stew",
+    "nameRu": "Капуста тушёная с морковью",
+    "nameEn": "Braised cabbage with carrots",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709889,
+        "grams": 78
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709664,
+        "grams": 9
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709950,
+        "grams": 7
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 4
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11546,
+        "grams": 2
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "pollock-stew",
+    "nameRu": "Минтай тушёный в томатном соусе",
+    "nameEn": "Pollock stewed in tomato sauce",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 15066,
+        "grams": 70
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11549,
+        "grams": 15
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709950,
+        "grams": 5
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709664,
+        "grams": 7
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 3
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "kelp-salad",
+    "nameRu": "Салат из морской капусты",
+    "nameEn": "Kelp salad",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 11445,
+        "grams": 80
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11282,
+        "grams": 8
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709660,
+        "grams": 5
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 5
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2048,
+        "grams": 2
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "vinaigrette",
+    "nameRu": "Винегрет с квашеной капустой",
+    "nameEn": "Beet and sauerkraut vinaigrette",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709872,
+        "grams": 30
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 25
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709664,
+        "grams": 15
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11439,
+        "grams": 15
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710078,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 5
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "caesar",
+    "nameRu": "Салат цезарь с курицей",
+    "nameEn": "Chicken Caesar salad",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 100281,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705966,
+        "grams": 30
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707697,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710199,
+        "grams": 15
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1032,
+        "grams": 5
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "green-bean-stew",
+    "nameRu": "Фасоль стручковая тушёная с томатами",
+    "nameEn": "Green beans stewed with tomatoes",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709852,
+        "grams": 70
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710795,
+        "grams": 18
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709950,
+        "grams": 8
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 4
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "margherita",
+    "nameRu": "Пицца Маргарита на пите",
+    "nameEn": "Margherita pizza on pita",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707616,
+        "grams": 45
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1029,
+        "grams": 25
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11549,
+        "grams": 20
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710795,
+        "grams": 9
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2044,
+        "grams": 1
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "skillet-syrniki",
+    "nameRu": "Сырники на сковороде",
+    "nameEn": "Pan-fried quark pancakes",
+    "ingredients": [
+      {
+        "source": "Producer label",
+        "id": "curd5",
+        "grams": 70
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1123,
+        "grams": 10
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 20081,
+        "grams": 12
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 19335,
+        "grams": 4
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 4
+      }
+    ],
+    "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
   }
 ]

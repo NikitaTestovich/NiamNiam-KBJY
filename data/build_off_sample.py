@@ -43,7 +43,9 @@ for product in products:
     result.append({"code": code, "name": name.strip(), "brand": product.get("brands", ""),
                    "calories": calories, "protein": protein, "fat": fat, "carbohydrate": carbohydrate})
 
-output = Path("android/app/src/main/assets/off_regional_sample.json")
+# Historical research only. Never publish this result in the current APK.
+output = Path(".android/off_regional_sample.json")
+output.parent.mkdir(exist_ok=True)
 output.write_text(json.dumps({"source": "Open Food Facts contributors", "license": "ODbL-1.0",
                               "products": result}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 print(f"Included {len(result)} of {len(products)} products with complete plausible values")

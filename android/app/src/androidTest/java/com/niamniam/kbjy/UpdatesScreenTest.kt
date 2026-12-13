@@ -15,6 +15,16 @@ import org.junit.Test
 class UpdatesScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun invalidCatalogSignatureDoesNotOfferDownload() {
+        compose.setContent {
+            CatalogUpdateSection(false, check = { throw com.niamniam.kbjy.update.CatalogTrustException() },
+                download = { error("unexpected download") }, hasNetwork = { true })
+        }
+        compose.onNodeWithText("Проверить").performClick()
+        compose.onNodeWithText("Не удалось подтвердить подпись", substring = true).assertExists()
+        compose.onNodeWithText("Скачать").assertDoesNotExist()
+    }
+
     @Test fun offlineCheckExplainsHowToRetry() {
         compose.setContent { UpdatesScreen(false, onBack = {}, check = { ReleaseCheckResult.Offline }) }
         compose.onNodeWithText("Проверить обновления").performClick()

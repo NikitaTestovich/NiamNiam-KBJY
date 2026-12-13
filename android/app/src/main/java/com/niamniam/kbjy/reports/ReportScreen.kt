@@ -16,6 +16,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.selection.selectableGroup
@@ -43,7 +47,6 @@ import com.niamniam.kbjy.profile.WeightDatabase
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -60,6 +63,10 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
     var period by rememberSaveable { mutableStateOf(ReportPeriod.WEEK) }
     var anchorText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     val anchor = LocalDate.parse(anchorText)
+    var selectedMask by rememberSaveable { mutableStateOf(7) }
+    fun selection(mask: Int) = ReportSheet.entries.filter { mask and (1 shl it.ordinal) != 0 }.toSet()
+    val sheets = selection(selectedMask)
+    var pendingMask by rememberSaveable { mutableStateOf(0) }
     var pendingPeriod by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingAnchor by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -67,6 +74,7 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
     var exportFailed by rememberSaveable { mutableStateOf(false) }
     var shareFailed by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf<DailyReport?>(null) }
+    var latestDate by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf(false) }
     var loadAttempt by remember { mutableStateOf(0) }
@@ -75,7 +83,12 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
         loadError = false
         report = null
         try {
-            report = withContext(Dispatchers.IO) { loadReport(dao, context, period, anchor) }
+            val loaded = withContext(Dispatchers.IO) { loadReport(dao, context, period, anchor) }
+            latestDate = if (loaded.entries.isEmpty() && loaded.weights.isEmpty()) {
+                val lastWeight = WeightDatabase.get(context).weightDao().observeAll().first().maxOfOrNull { it.date }
+                listOfNotNull(dao.latestEntryDate(), lastWeight).maxOrNull()
+            } else null
+            report = loaded
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -88,6 +101,7 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
         ActivityResultContracts.CreateDocument(XLSX_MIME_TYPE)
     ) { uri ->
         if (uri != null) {
+            val requested = selection(pendingMask)
             val selectedPeriod = pendingPeriod?.let { runCatching { ReportPeriod.valueOf(it) }.getOrNull() }
             val selectedAnchor = pendingAnchor?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
             pendingPeriod = null
@@ -101,7 +115,7 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
                         val selectedReport = loadReport(dao, context, checkNotNull(selectedPeriod), checkNotNull(selectedAnchor))
                         val output = context.contentResolver.openOutputStream(uri)
                             ?: error("Could not open selected file")
-                        output.use { XlsxExporter.write(selectedReport, it, english) }
+                        output.use { XlsxExporter.write(selectedReport, it, english, requested) }
                     }
                     message = if (english) "Report saved" else "Отчёт сохранён"
                     exportFailed = false
@@ -171,15 +185,55 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
                 Text(if (english) "Could not read the diary." else "Не удалось прочитать дневник.", color = MaterialTheme.colorScheme.error)
                 OutlinedButton(onClick = { loadAttempt++ }) { Text(if (english) "Retry loading" else "Повторить загрузку") }
             }
-            report != null -> ReportSummaryView(checkNotNull(report).summary(), english)
+            report != null -> {
+                val data = checkNotNull(report)
+                if (data.entries.isEmpty() && data.weights.isEmpty()) {
+                    Text(if (english) "No entries or measurements in this period. Choose another period."
+                        else "За этот период нет записей и замеров. Выберите другой период.")
+                    latestDate?.let { last ->
+                        OutlinedButton(onClick = { anchorText = last }) {
+                            Text(if (english) "Last period with data" else "К последнему периоду с записями")
+                        }
+                    }
+                } else {
+                    val summary = data.summary()
+                    val total = data.days.size
+                    Text(if (english) "Days with food: ${summary.calories.count}/$total · Drinks: ${summary.drinkMl.count}/$total"
+                        else "Дни с едой: ${summary.calories.count}/$total · С напитками: ${summary.drinkMl.count}/$total")
+                    ReportSummaryView(summary, english)
+                    Text(if (english) "Sheets to include" else "Листы XLSX", style = MaterialTheme.typography.titleMedium)
+                    ReportSheet.entries.forEach { sheet ->
+                        val label = when (sheet) {
+                            ReportSheet.DAYS -> if (english) "Daily totals" else "По дням"
+                            ReportSheet.DIARY -> if (english) "Diary entries" else "Записи дневника"
+                            ReportSheet.WEIGHT -> if (english) "Weight and daily weight column" else "Вес и столбец веса по дням"
+                        }
+                        Row(Modifier.fillMaxWidth().toggleable(sheet in sheets, enabled = !busy, role = Role.Checkbox) {
+                            selectedMask = selectedMask xor (1 shl sheet.ordinal)
+                        }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(sheet in sheets, onCheckedChange = null)
+                            Text(label, Modifier.padding(start = 12.dp))
+                        }
+                    }
+                    if (data.hasSelectedData(sheets)) {
+                        val range = "${formatDiaryDate(data.from, english)} – ${formatDiaryDate(data.to, english)}"
+                        Text(if (english) "Before sharing, check the selected sheets for personal data. $range"
+                            else "Перед отправкой проверьте, хотите ли вы делиться данными выбранных листов. $range",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (!data.hasSelectedData(sheets)) Text(if (english) "Choose a sheet with data."
+                        else "Выберите лист с данными.", color = MaterialTheme.colorScheme.error)
+                }
+            }
         }
         DiaryAction(
             onClick = {
+                pendingMask = selectedMask
                 pendingPeriod = period.name
                 pendingAnchor = anchor.toString()
                 save.launch("NiamNiam-${LocalDate.now()}.xlsx")
             },
-            enabled = !busy && !loading && report != null,
+            enabled = !busy && !loading && report?.hasSelectedData(sheets) == true,
         ) { Text(if (exportFailed) {
             if (english) "Retry saving" else "Повторить сохранение"
         } else if (english) "Save XLSX" else "Сохранить XLSX") }
@@ -195,7 +249,7 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
                     try {
                         val chooser = withContext(Dispatchers.IO) {
                             val selectedReport = loadReport(dao, context, selectedPeriod, selectedAnchor)
-                            reportShareIntent(context, selectedReport, english)
+                            reportShareIntent(context, selectedReport, english, sheets)
                         }
                         context.startActivity(chooser)
                     } catch (error: CancellationException) {
@@ -209,7 +263,7 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
                     }
                 }
             },
-            enabled = !busy && !loading && report != null,
+            enabled = !busy && !loading && report?.hasSelectedData(sheets) == true,
         ) { Text(if (english) "Share XLSX" else "Поделиться XLSX") }
         message?.let {
             Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -220,7 +274,7 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
 
 @Composable
 private fun ReportSummaryView(summary: ReportSummary, english: Boolean) {
-    fun format(value: Double) = String.format(if (english) Locale.US else Locale.forLanguageTag("ru"), "%.1f", value)
+    fun format(value: Double) = com.niamniam.kbjy.formatDecimal(value, english)
     fun line(label: String, value: ReportAverage, unit: String): String {
         val actual = value.actual ?: return "$label: —"
         val goal = value.goal?.let {

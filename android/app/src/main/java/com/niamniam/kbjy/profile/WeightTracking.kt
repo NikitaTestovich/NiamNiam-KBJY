@@ -160,10 +160,21 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, profileWeight: Double? =
             Text(if (latest == null) label("Добавьте замер веса", "Add a weight measurement")
                 else label("За выбранный период нет замеров.", "No measurements in this period."))
         } else {
-            WeightChart(visible)
-            if (visible.size >= 2) {
-                val delta = visible.last().kilograms - visible.first().kilograms
-                Text(label("Изменение: ", "Change: ") + formatDecimal(delta, !isRussian) + label(" кг", " kg"))
+            val daily = visible.asReversed().distinctBy { it.date }.asReversed()
+            val first = daily.first()
+            val last = daily.last()
+            val unit = label(" кг", " kg")
+            Text(label("Замеров за период: ", "Measurements: ") + visible.size)
+            if (daily.size < visible.size) {
+                Text(label("Для каждого дня учитывается последний замер.", "Each day uses its last measurement."))
+            }
+            if (daily.size == 1) {
+                Text(label("Для сравнения нужен замер за другой день.", "Add a measurement on a different day to compare."))
+            } else {
+                Text(formatDecimal(first.kilograms, !isRussian) + " → " + formatDecimal(last.kilograms, !isRussian) + unit)
+                WeightChart(daily)
+                val delta = last.kilograms - first.kilograms
+                Text(label("Изменение: ", "Change: ") + (if (delta > 0) "+" else "") + formatDecimal(delta, !isRussian) + unit)
             }
         }
         Button(enabled = !busy, onClick = {

@@ -6,7 +6,7 @@ import com.niamniam.kbjy.data.DiaryDatabase
 
 import android.content.Intent
 import android.net.ConnectivityManager
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
@@ -80,9 +80,9 @@ fun UpdatesScreen(english: Boolean, onBack: () -> Unit,
                                 try {
                                     if (!hasNetwork()) {
                                         error = offlineMessage
-                                    } else if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
+                                    } else if (!context.packageManager.canRequestPackageInstalls()) {
                                         error = label("В настройках Android разрешите установку приложений из этого источника. Затем снова нажмите «Скачать и установить».", "In Android settings, allow installs from this source. Then tap Download and install again.")
-                                        context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
+                                        context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri()))
                                     } else context.startActivity(UpdateInstaller(context.applicationContext).prepare(state.asset))
                                 } catch (cancelled: CancellationException) { throw cancelled }
                                 catch (_: Exception) { error = if (!hasNetwork()) offlineMessage else label("Не удалось загрузить или проверить APK. Повторите попытку.", "Couldn't download or verify the APK. Try again.") }
@@ -96,7 +96,7 @@ fun UpdatesScreen(english: Boolean, onBack: () -> Unit,
                     color = MaterialTheme.colorScheme.error) }
             }
         }
-        val catalog = remember(context) { CatalogUpdates(DiaryDatabase.get(context)) }
+        val catalog = remember(context) { CatalogUpdates(DiaryDatabase.get(context)) { downloadPublicCatalog(context) } }
         Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

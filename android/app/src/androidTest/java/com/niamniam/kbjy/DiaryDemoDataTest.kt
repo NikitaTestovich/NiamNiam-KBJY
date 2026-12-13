@@ -4,6 +4,8 @@ import androidx.room.withTransaction
 import androidx.test.platform.app.InstrumentationRegistry
 import com.niamniam.kbjy.data.DiaryDatabase
 import com.niamniam.kbjy.data.DiaryEntry
+import com.niamniam.kbjy.data.WATER_MEAL
+import com.niamniam.kbjy.data.isWaterEntry
 import com.niamniam.kbjy.profile.AppLanguage
 import com.niamniam.kbjy.profile.AppTheme
 import com.niamniam.kbjy.profile.DailyGoal
@@ -135,6 +137,78 @@ class DiaryDemoDataTest {
         }
         assertTrue(fixture.map { it.name }.distinct().size >= 20)
         assertTrue(fixture.groupBy { it.name }.values.any { rows -> rows.map { it.amount }.distinct().size > 1 })
+    }
+
+    private fun missingMonth(end: LocalDate, entries: List<DiaryEntry>, weights: List<WeightMeasurement>):
+        Pair<List<DiaryEntry>, List<WeightMeasurement>> {
+        val start = end.minusDays(29)
+        val meals = entries.filterNot { it.isWaterEntry() }.map { it.date to it.meal }.toSet()
+        val water = entries.filter { it.isWaterEntry() }.map { it.date }.toSet()
+        val measured = weights.map { it.date }.toSet()
+        val food = demoEntries().take(120).mapIndexed { index, row ->
+            row.copy(id = 0, date = start.plusDays(index / 4L).toString())
+        }.filterNot { (it.date to it.meal) in meals }
+        val drinks = demoDrinks().take(90).mapIndexed { index, row ->
+            row.copy(id = 0, date = start.plusDays(index / 3L).toString(), meal = WATER_MEAL)
+        }.filterNot { it.date in water }
+        val scale = demoWeights()
+        val measurements = List(30) { day ->
+            scale[day % scale.size].copy(id = 0, date = start.plusDays(day.toLong()).toString())
+        }.filterNot { it.date in measured }
+        return (food + drinks) to measurements
+    }
+
+    @Test fun monthOnlyFillsMissingSlotsAndSecondPassIsEmpty() {
+        val end = LocalDate.of(2026, 12, 12)
+        val day = end.minusDays(29).toString()
+        val entries = listOf(demoEntries().first().copy(date = day), demoDrinks().first().copy(date = day))
+        val weights = listOf(demoWeights().first().copy(date = day))
+        val (food, scale) = missingMonth(end, entries, weights)
+        assertEquals(119, food.count { !it.isWaterEntry() })
+        assertEquals(87, food.count { it.meal == WATER_MEAL })
+        assertEquals(29, scale.size)
+        assertTrue(food.none { it.date == day && (it.meal == "breakfast" || it.isWaterEntry()) })
+        assertTrue(food.all { it.id == 0L && it.date in day..end.toString() })
+        val next = missingMonth(end, entries + food, weights + scale)
+        assertTrue(next.first.isEmpty() && next.second.isEmpty())
+    }
+
+    @Test
+    @DemoDataCommand
+    fun fillMissingQaMonth() {
+        val args = InstrumentationRegistry.getArguments()
+        val endDate = args.getString("fillMissingQaMonth") ?: return
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        check(context.packageName == "com.niamniam.kbjy.v067qa")
+        val end = LocalDate.parse(endDate)
+        val start = end.minusDays(29).toString()
+        runBlocking {
+            val database = DiaryDatabase.get(context)
+            val weights = WeightDatabase.get(context)
+            val added = database.withTransaction {
+                val dao = database.diaryDao()
+                val old = dao.entriesBetween(start, endDate)
+                val missing = missingMonth(end, old, emptyList()).first
+                missing.forEach { dao.insert(it) }
+                val rows = dao.entriesBetween(start, endDate)
+                check(rows.containsAll(old) && rows.size == old.size + missing.size)
+                check(missingMonth(end, rows, emptyList()).first.isEmpty())
+                missing
+            }
+            val count = weights.withTransaction {
+                val dao = weights.weightDao()
+                val old = dao.observeAll().first()
+                val missing = missingMonth(end, emptyList(), old).second
+                missing.forEach { dao.insert(it) }
+                val rows = dao.observeAll().first()
+                check(rows.containsAll(old) && rows.size == old.size + missing.size)
+                check(missingMonth(end, emptyList(), rows).second.isEmpty())
+                missing.size
+            }
+            val report = "Verified 30 days: meals added=${added.count { !it.isWaterEntry() }}, " +
+                "water added=${added.count { it.isWaterEntry() }}, weight added=$count"
+            InstrumentationRegistry.getInstrumentation().sendStatus(0, android.os.Bundle().apply { putString("report", report) })
+        }
     }
 
     @Test

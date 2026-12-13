@@ -154,9 +154,10 @@ internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) ->
                             }
                         }
                         val unit = if (draft.macroMode == MacroMode.PERCENT) "%" else label("г", "g")
-                        WelcomeField(label("Белки, $unit", "Protein, $unit"), draft.protein) { update(draft.copy(protein = it)) }
-                        WelcomeField(label("Жиры, $unit", "Fat, $unit"), draft.fat) { update(draft.copy(fat = it)) }
-                        WelcomeField(label("Углеводы, $unit", "Carbohydrates, $unit"), draft.carbs) { update(draft.copy(carbs = it)) }
+                        val macroError = label("Введите число от 0 и выше.", "Enter zero or a positive number.")
+                        WelcomeField(label("Белки, $unit", "Protein, $unit"), draft.protein, errorMessage = macroError, allowZero = true) { update(draft.copy(protein = it)) }
+                        WelcomeField(label("Жиры, $unit", "Fat, $unit"), draft.fat, errorMessage = macroError, allowZero = true) { update(draft.copy(fat = it)) }
+                        WelcomeField(label("Углеводы, $unit", "Carbohydrates, $unit"), draft.carbs, errorMessage = macroError, allowZero = true) { update(draft.copy(carbs = it)) }
                         if (draft.macroMode == MacroMode.PERCENT) {
                             val total = draft.percentTotal
                             Text(if (total == null) label("Введите три значения, чтобы увидеть сумму.", "Enter all three values to see the total.")
@@ -193,10 +194,10 @@ internal fun WelcomeSetup(store: ProfileStore, onFinish: (Profile, DailyGoal) ->
 
 @Composable
 private fun WelcomeField(label: String, value: String, type: KeyboardType = KeyboardType.Decimal,
-                         errorMessage: String? = null, onChange: (String) -> Unit) {
+                         errorMessage: String? = null, allowZero: Boolean = false, onChange: (String) -> Unit) {
     val number = if (type == KeyboardType.Number) value.trim().toIntOrNull()?.toDouble()
         else value.trim().replace(',', '.').toDoubleOrNull()
-    val invalid = errorMessage != null && value.isNotBlank() && (number == null || !number.isFinite() || number <= 0)
+    val invalid = errorMessage != null && value.isNotBlank() && (number == null || !number.isFinite() || number < 0 || (!allowZero && number == 0.0))
     DiaryField(value, onChange, label, error = errorMessage.takeIf { invalid },
         keyboardOptions = KeyboardOptions(keyboardType = type))
 }

@@ -13,8 +13,8 @@ OUTPUT = ASSETS / "reference_recipes.json"
 NUTRIENTS = ("calories", "protein", "fat", "carbohydrate")
 SOURCES = {
     "USDA FNDDS 2021–2023": ("fndds_2021_2023.json", "fdcId"),
-    "USDA SR28": ("usda_sr28_sample.json", "ndbId"),
-    "BLS 4.0": ("bls4_sample.json", "id"),
+    "FNDDS ingredients": ("fndds_ingredients.json", "id"),
+    "Producer label": ("producer_labels.json", "id"),
 }
 
 
@@ -74,12 +74,7 @@ def build_catalog():
         "source": "NiamNiam reference recipes",
         "ingredientSources": {
             "USDA": {"license": "CC0-1.0", "url": "https://fdc.nal.usda.gov/"},
-            "BLS 4.0": {
-                "author": "Max Rubner-Institut",
-                "license": "CC BY 4.0",
-                "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-                "url": "https://blsdb.de/download",
-            },
+            "Producer label": {"references": "producer_labels.json"},
         },
         "basis": "100 g of the finished dish",
         "method": "Weighted ingredient values using either assembled weight or a published cooked yield.",

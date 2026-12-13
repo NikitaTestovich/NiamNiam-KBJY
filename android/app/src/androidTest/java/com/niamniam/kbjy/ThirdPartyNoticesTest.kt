@@ -16,6 +16,7 @@ import com.niamniam.kbjy.profile.DailyGoal
 import com.niamniam.kbjy.profile.Profile
 import com.niamniam.kbjy.profile.ProfileStore
 import com.niamniam.kbjy.profile.Sex
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -28,7 +29,7 @@ class ThirdPartyNoticesTest {
             compose.onNodeWithText("Настройки").performClick()
             compose.onNodeWithText("Источники и лицензии").performScrollTo().performClick()
             compose.onNodeWithText("Об источниках и компонентах").performClick()
-            waitForNoticeText("Open Food Facts contributors")
+            waitForNoticeText("FNDDS 2021")
             activity.recreate()
             compose.onNodeWithText("Об источниках и компонентах").assertExists()
             activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -45,23 +46,6 @@ class ThirdPartyNoticesTest {
             compose.onNodeWithText("Sources and licenses").performScrollTo().performClick()
             compose.onNodeWithText("Leptonica 1.85.0").performClick()
             waitForNoticeText("Copyright (C) 2001-2020 Leptonica")
-        }
-    }
-
-    @Test
-    fun wrapsLicenseProseAtTheScreenWidthAndKeepsSectionsSeparate() {
-        withProfile(AppLanguage.ENGLISH) {
-            compose.onNodeWithText("Settings").performClick()
-            compose.onNodeWithText("Sources and licenses").performScrollTo().performClick()
-            compose.onNodeWithText("Database Contents License 1.0").performClick()
-            waitForNoticeText("Database Contents License (DbCL)")
-            val document = compose.onNode(hasScrollAction())
-            val prose = hasText("worldwide, royalty-free", substring = true)
-            val nextSection = hasText("2.2 Conditions of Use. You must comply with the ODbL.")
-            document.performScrollToNode(prose)
-            compose.onNode(prose).assertIsDisplayed()
-            document.performScrollToNode(nextSection)
-            compose.onNode(nextSection).assertIsDisplayed()
         }
     }
 
@@ -96,5 +80,35 @@ class ThirdPartyNoticesTest {
         } finally {
             prefs.edit().putString("state", previous).commit()
         }
+    }
+}
+
+class LegacyCatalogNoticeTest {
+    @get:Rule val compose = androidx.compose.ui.test.junit4.createComposeRule()
+
+    @Test fun omitsOldSourcesAndLicensesFromEveryInstallation() {
+        compose.setContent { ThirdPartyNoticesScreen(english = true) {} }
+        val files = InstrumentationRegistry.getInstrumentation().targetContext.assets.list("licenses")!!.toSet()
+        assertTrue(files.intersect(setOf("legacy-catalog.txt", "ODbL-1.0.txt", "DbCL-1.0.txt")).isEmpty())
+        compose.onNodeWithText("Open Database License 1.0").assertDoesNotExist()
+        compose.onNodeWithText("Database Contents License 1.0").assertDoesNotExist()
+        compose.onNodeWithText("Earlier catalog sources").assertDoesNotExist()
+        compose.onNodeWithText("Apache License 2.0").assertExists()
+    }
+
+    @Test
+    fun wrapsLicenseProseAtTheScreenWidthAndKeepsSectionsSeparate() {
+        compose.setContent { ThirdPartyNoticesScreen(english = true) {} }
+        compose.onNodeWithText("Apache License 2.0").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("Version 2.0, January 2004", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        val document = compose.onNode(hasScrollAction())
+        val prose = hasText("2. Grant of Copyright License.", substring = true)
+        val nextSection = hasText("3. Grant of Patent License.", substring = true)
+        document.performScrollToNode(prose)
+        compose.onNode(prose).assertIsDisplayed()
+        document.performScrollToNode(nextSection)
+        compose.onNode(nextSection).assertIsDisplayed()
     }
 }

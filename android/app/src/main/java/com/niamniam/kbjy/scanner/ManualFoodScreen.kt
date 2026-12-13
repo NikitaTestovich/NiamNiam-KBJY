@@ -90,6 +90,7 @@ fun ManualFoodScreen(
         val label = recognized ?: return@LaunchedEffect
         showRecognitionNotice = true
         if (label.basis != null) {
+            labelServingSize = ""
             fromLabel = true
             perServing = label.basis == LabelBasis.PER_SERVING
             when (label.basis) {
@@ -97,10 +98,10 @@ fun ManualFoodScreen(
                 LabelBasis.PER_100_MILLILITERS -> { unit = ManualFoodUnit.MILLILITERS; isDrink = true }
                 LabelBasis.PER_SERVING -> Unit
             }
-            label.calories?.let { calories = display(it) }
-            label.protein?.let { protein = display(it) }
-            label.fat?.let { fat = display(it) }
-            label.carbs?.let { carbs = display(it) }
+            calories = display(label.calories)
+            protein = display(label.protein)
+            fat = display(label.fat)
+            carbs = display(label.carbs)
         }
         onRecognitionApplied()
     }

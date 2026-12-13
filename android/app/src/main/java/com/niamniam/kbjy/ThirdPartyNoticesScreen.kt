@@ -32,8 +32,6 @@ import kotlinx.coroutines.withContext
 
 private enum class NoticeDocument(val file: String, val title: String) {
     OVERVIEW("README.txt", "About the sources and components"),
-    ODBL("ODbL-1.0.txt", "Open Database License 1.0"),
-    DBCL("DbCL-1.0.txt", "Database Contents License 1.0"),
     APACHE("Apache-2.0.txt", "Apache License 2.0"),
     LEPTONICA("Leptonica-1.85.0.txt", "Leptonica 1.85.0"),
     JPEG("libjpeg-9f-README.txt", "libjpeg 9f"),
@@ -77,8 +75,8 @@ internal fun ThirdPartyNoticesScreen(english: Boolean, onBack: () -> Unit) {
         if (document == null) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                 val groups = listOf(
-                    (if (english) "Sources" else "Источники") to NoticeDocument.entries.take(3),
-                    (if (english) "Libraries" else "Библиотеки") to NoticeDocument.entries.drop(3),
+                    (if (english) "Sources" else "Источники") to listOf(NoticeDocument.OVERVIEW),
+                    (if (english) "Libraries" else "Библиотеки") to NoticeDocument.entries.filterNot { it == NoticeDocument.OVERVIEW },
                 )
                 for ((heading, documents) in groups) {
                     item { Text(heading, style = MaterialTheme.typography.titleMedium) }

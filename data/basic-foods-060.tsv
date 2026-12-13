@@ -7,9 +7,9 @@ vegetable	USDA_FNDDS	2709614	Шпинат сырой	Spinach, raw
 vegetable	USDA_FNDDS	2709643	Брокколи сырая	Broccoli, raw
 vegetable	USDA_FNDDS	2709777	Цветная капуста сырая	Cauliflower, raw
 vegetable	USDA_FNDDS	2709773	Капуста белокочанная зелёная сырая	Green cabbage, raw
-vegetable	USDA_SR28	11352	Картофель сырой с кожурой	Potatoes, flesh and skin, raw
-vegetable	USDA_SR28	11422	Тыква сырая	Pumpkin, raw
-vegetable	USDA_SR28	11429	Редис сырой	Radishes, raw
+vegetable	FNDDS_INGREDIENT	11352	Картофель сырой с кожурой	Potatoes, flesh and skin, raw
+vegetable	FNDDS_INGREDIENT	11422	Тыква сырая	Pumpkin, raw
+vegetable	FNDDS_INGREDIENT	11429	Редис сырой	Radishes, raw
 vegetable	USDA_FNDDS	2709808	Кабачок зелёный сырой (цукини)	Green summer squash (zucchini), raw
 vegetable	USDA_FNDDS	2709785	Баклажан сырой	Eggplant, raw
 vegetable	USDA_FNDDS	2709800	Перец сладкий зелёный сырой	Green bell pepper, raw
@@ -27,15 +27,15 @@ fruit	USDA_FNDDS	2709175	Мандарин сырой	Tangerine, raw
 fruit	USDA_FNDDS	2709168	Лимон сырой	Lemon, raw
 fruit	USDA_FNDDS	2709170	Лайм сырой	Lime, raw
 fruit	USDA_FNDDS	2709165	Грейпфрут сырой	Grapefruit, raw
-fruit	USDA_SR28	09295	Помело сырое	Pomelo, raw
+fruit	USDA_FNDDS	2709228	Карамбола свежая	Starfruit, raw
 fruit	USDA_FNDDS	2709164	Клементин сырой	Clementine, raw
 fruit	USDA_FNDDS	2709167	Кумкват сырой	Kumquat, raw
 fruit	USDA_FNDDS	2709249	Персик сырой	Peach, raw
 fruit	USDA_FNDDS	2709245	Нектарин сырой	Nectarine, raw
 fruit	USDA_FNDDS	2709221	Абрикос сырой	Apricot, raw
 fruit	USDA_FNDDS	2709265	Слива сырая	Plum, raw
-fruit	USDA_SR28	09070	Черешня сырая	Sweet cherries, raw
-fruit	USDA_SR28	09063	Вишня кислая сырая	Sour red cherries, raw
+fruit	FNDDS_INGREDIENT	9070	Черешня сырая	Sweet cherries, raw
+fruit	USDA_FNDDS	2709233	Вишня замороженная	Cherries, frozen
 fruit	USDA_FNDDS	2709237	Виноград сырой	Grapes, raw
 fruit	USDA_FNDDS	2709239	Киви сырое	Kiwi fruit, raw
 fruit	USDA_FNDDS	2709260	Ананас сырой	Pineapple, raw
@@ -46,9 +46,9 @@ fruit	USDA_FNDDS	2709248	Маракуйя сырая	Passion fruit, raw
 fruit	USDA_FNDDS	2709267	Гранат сырой	Pomegranate, raw
 fruit	USDA_FNDDS	2709259	Хурма сырая	Persimmon, raw
 fruit	USDA_FNDDS	2709235	Инжир свежий	Fig, fresh
-fruit	USDA_SR28	09421	Финики Меджул	Medjool dates
-fruit	USDA_SR28	09296	Айва сырая	Quince, raw
-fruit	USDA_SR28	09334	Фейхоа сырая	Feijoa, raw
+fruit	FNDDS_INGREDIENT	9087	Финики Деглет Нур	Dates, Deglet Noor
+fruit	USDA_FNDDS	2709255	Груша азиатская свежая	Pear, Asian, raw
+fruit	USDA_FNDDS	2709234	Питахайя (драконий фрукт)	Dragon fruit
 fruit	USDA_FNDDS	2709270	Арбуз сырой	Watermelon, raw
 fruit	USDA_FNDDS	2709223	Авокадо сырое	Avocado, raw
 fruit	USDA_FNDDS	2709241	Дыня медовая сырая	Honeydew melon, raw
@@ -57,12 +57,12 @@ fruit	USDA_FNDDS	2709275	Голубика сырая	Blueberries, raw
 fruit	USDA_FNDDS	2709279	Клюква сырая	Cranberries, raw
 fruit	USDA_FNDDS	2709281	Малина сырая	Raspberries, raw
 fruit	USDA_FNDDS	2709283	Клубника сырая	Strawberries, raw
-fruit	USDA_SR28	09083	Смородина чёрная сырая	European black currants, raw
-fruit	USDA_SR28	09107	Крыжовник сырой	Gooseberries, raw
+fruit	USDA_FNDDS	2709212	Изюм	Raisins
+fruit	USDA_FNDDS	2709211	Чернослив	Prune, dried
 nut	USDA_FNDDS	2707486	Миндаль нежареный	Almonds, unroasted
 nut	USDA_FNDDS	2707492	Бразильский орех	Brazil nuts
 nut	USDA_FNDDS	2707494	Кешью нежареный	Cashews, unroasted
-nut	USDA_SR28	12167	Каштан съедобный жареный	European chestnuts, roasted
+nut	FNDDS_INGREDIENT	12167	Каштан съедобный жареный	European chestnuts, roasted
 nut	USDA_FNDDS	2707500	Кокос свежий (мякоть)	Coconut meat, fresh
 nut	USDA_FNDDS	2707502	Фундук (лесной орех)	Hazelnuts
 nut	USDA_FNDDS	2707503	Макадамия	Macadamia nuts
@@ -71,6 +71,6 @@ nut	USDA_FNDDS	2707522	Пекан нежареный	Pecans, unroasted
 nut	USDA_FNDDS	2707526	Кедровые орехи	Pine nuts
 nut	USDA_FNDDS	2707530	Фисташки несолёные	Pistachio nuts, unsalted
 nut	USDA_FNDDS	2707531	Грецкий орех (без медовой обжарки)	Walnuts, excluding honey roasted
-nut	USDA_SR28	12085	Кешью сухой обжарки без соли	Cashews, dry roasted, unsalted
-nut	USDA_SR28	12652	Фисташки сухой обжарки солёные	Pistachios, dry roasted, salted
+nut	FNDDS_INGREDIENT	12085	Кешью сухой обжарки без соли	Cashews, dry roasted, unsalted
+nut	USDA_FNDDS	2707528	Фисташки солёные	Pistachio nuts, salted
 nut	USDA_FNDDS	2707505	Смесь нежареных орехов	Mixed nuts, unroasted

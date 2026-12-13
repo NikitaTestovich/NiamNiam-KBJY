@@ -1,0 +1,35 @@
+{
+  "basis": "100 g",
+  "foods": [
+    {
+      "id": "curd5",
+      "nameRu": "Творог 5% рассыпчатый · Простоквашино",
+      "nameEn": "Quark 5% · Prostokvashino",
+      "calories": 121,
+      "protein": 16,
+      "fat": 5,
+      "carbohydrate": 3,
+      "sourceUrl": "https://prostokvashino.ru/product/tvorog-rassypchatyy-5--480-g/"
+    },
+    {
+      "id": "cream20",
+      "nameRu": "Сметана 20% · Простоквашино",
+      "nameEn": "Sour cream 20% · Prostokvashino",
+      "calories": 204,
+      "protein": 2.5,
+      "fat": 20,
+      "carbohydrate": 3.4,
+      "sourceUrl": "https://prostokvashino.ru/product/smetana-20-300-g/"
+    },
+    {
+      "id": "buckwheat",
+      "nameRu": "Гречка сухая · Макфа",
+      "nameEn": "Dry buckwheat groats · Makfa",
+      "calories": 350,
+      "protein": 13,
+      "fat": 2.5,
+      "carbohydrate": 68,
+      "sourceUrl": "https://www.makfa.ru/catalog/krupy-makfa/grechka-makfa/"
+    }
+  ]
+}

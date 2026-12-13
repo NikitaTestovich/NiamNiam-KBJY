@@ -36,6 +36,13 @@ class ProfileScreenTest {
         fill("Белки", "120")
         fill("Жиры", "70")
         fill("Углеводы", "240")
+        compose.onNodeWithText("Проценты").performScrollTo().performClick()
+        fill("Белки", "25")
+        compose.onNodeWithText("Граммы").performScrollTo().performClick()
+        compose.onNodeWithText("120").assertExists()
+        compose.onNodeWithText("Проценты").performScrollTo().performClick()
+        compose.onNodeWithText("25").assertExists()
+        compose.onNodeWithText("Граммы").performScrollTo().performClick()
         compose.onNodeWithText("Сохранить").performClick()
         compose.runOnIdle {
             assertEquals(30, profile!!.age)

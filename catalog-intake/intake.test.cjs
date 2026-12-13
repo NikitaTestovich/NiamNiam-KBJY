@@ -42,7 +42,7 @@ test('a duplicate submission is acknowledged without a second row', () => {
 test('Apps Script accepts a card without an invite and writes literal values with RAW mode', () => {
   let append;
   Object.assign(context, {
-    PropertiesService: { getScriptProperties: () => ({ getProperty: key => key === 'CATALOG_SPREADSHEET_ID' ? 'test-sheet' : null }) },
+    PropertiesService: { getScriptProperties: () => ({ setProperty() {}, getProperty: key => key === 'CATALOG_SPREADSHEET_ID' ? 'test-sheet' : null }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     Sheets: { Spreadsheets: { Values: {
       get: () => ({ values: [['id']] }), append: (body, sheet, range, options) => { append = { body, sheet, range, options }; },
@@ -54,4 +54,32 @@ test('Apps Script accepts a card without an invite and writes literal values wit
   assert.equal(append.options.valueInputOption, 'RAW');
   assert.equal(append.range, 'Proposals!A:L');
   assert.equal(append.body.values[0][3], '=Текст карточки');
+});
+
+test('rolling minute and UTC day caps survive new calls', () => {
+  const state = new Map();
+  const properties = { getProperty: key => state.get(key), setProperty: (key, value) => state.set(key, value) };
+  const start = Date.UTC(2026, 11, 12);
+  for (let i = 0; i < 10; i++) context.reserveSubmission(properties, start);
+  assert.throws(() => context.reserveSubmission(properties, start + 59999), /rate_limited/);
+  for (let i = 1; i <= 190; i++) context.reserveSubmission(properties, start + i * 60000);
+  assert.throws(() => context.reserveSubmission(properties, start + 191 * 60000), /rate_limited/);
+  context.reserveSubmission(properties, start + 86400000);
+});
+
+test('paused intake does not access Sheets', () => {
+  context.PropertiesService = { getScriptProperties: () => ({ getProperty: () => 'true' }) };
+  context.ContentService = { MimeType: { JSON: 0 }, createTextOutput: result => ({ setMimeType: () => result }) };
+  assert.equal(JSON.parse(context.doPost({})).error, 'paused');
+});
+
+test('full queue acknowledges existing IDs without accepting more rows', () => {
+  context.PropertiesService = { getScriptProperties: () => ({ getProperty: k => k === 'CATALOG_SPREADSHEET_ID' ? 'sheet' : null }) };
+  context.LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
+  const rows = [['id'], [id], ...Array(4999).fill(['other'])];
+  context.Sheets = { Spreadsheets: { Values: { get: () => ({ values: rows }) } } };
+  context.ContentService = { MimeType: { JSON: 0 }, createTextOutput: result => ({ setMimeType: () => result }) };
+  const post = card => JSON.parse(context.doPost({ postData: { contents: JSON.stringify(card) } }));
+  assert.equal(post(valid).duplicate, true);
+  assert.equal(post({ ...valid, id: '3f6edd03-b4e0-4765-86fe-56f925e36a96' }).error, 'paused');
 });

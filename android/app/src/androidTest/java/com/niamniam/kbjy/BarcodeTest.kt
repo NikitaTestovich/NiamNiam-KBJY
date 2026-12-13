@@ -1,6 +1,9 @@
 package com.niamniam.kbjy
 
 import android.graphics.Bitmap
+import androidx.test.core.app.ApplicationProvider
+import com.niamniam.kbjy.scanner.decodePhoto
+import java.io.File
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
@@ -23,11 +26,39 @@ class BarcodeTest {
                     if (matrix[index % 800, index / 800]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
                 }
                 val bitmap = Bitmap.createBitmap(pixels, 800, 800, Bitmap.Config.ARGB_8888)
-                val result = Tasks.await(scanner.process(InputImage.fromBitmap(bitmap, 0)))
-                assertEquals(value, result.single().rawValue)
+                try {
+                    val result = Tasks.await(scanner.process(InputImage.fromBitmap(bitmap, 0)))
+                    assertEquals(value, result.single().rawValue)
+                    val sampled = simulateLargePhoto(bitmap)
+                    try {
+                        assertEquals(1280, sampled.width)
+                        val scan = Tasks.await(scanner.process(InputImage.fromBitmap(sampled, 0)))
+                        assertEquals(value, scan.single().rawValue)
+                    } finally {
+                        sampled.recycle()
+                    }
+                } finally {
+                    bitmap.recycle()
+                }
             }
         } finally {
             scanner.close()
+        }
+    }
+
+    private fun simulateLargePhoto(bitmap: Bitmap): Bitmap {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val file = File.createTempFile("barcode", ".jpg", context.cacheDir)
+        try {
+            val photo = Bitmap.createScaledBitmap(bitmap, 2560, 2560, false)
+            try {
+                file.outputStream().use { check(photo.compress(Bitmap.CompressFormat.JPEG, 90, it)) }
+            } finally {
+                photo.recycle()
+            }
+            return requireNotNull(decodePhoto(file))
+        } finally {
+            file.delete()
         }
     }
 }

@@ -1,5 +1,9 @@
 package com.niamniam.kbjy
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -32,6 +36,43 @@ import org.junit.Test
 class WaterDiaryTest {
     @get:Rule val compose = createEmptyComposeRule()
 
+    // IME animation can move the sheet between querying its bounds and injecting a touch.
+    // Require a visible enabled action, invoke it once, and wait for the sheet to close.
+    private fun submitSheet(label: String) {
+        compose.onNodeWithText(label).assertIsEnabled().assertIsDisplayed()
+            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitUntil(8_000) { compose.onAllNodes(hasTestTag("diary-sheet")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun waterFromHistoryUsesSelectedDayAndReturnsToIt() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("profile", 0)
+        val previous = prefs.getString("state", null)
+        val dao = DiaryDatabase.get(context).diaryDao()
+        val day = LocalDate.now().minusDays(1).toString()
+        val before = runBlocking { dao.entriesBetween(day, day).map { it.id }.toSet() }
+        try {
+            ProfileStore(context).save(Profile(Sex.MALE, 30, 180.0, 80.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT), null)
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.onNodeWithTag("navigation-history").performClick()
+                compose.onNodeWithContentDescription("День назад").performClick()
+                compose.onNodeWithText("Добавить запись").performClick()
+                compose.onNodeWithText("Добавить воду").performScrollTo().performClick()
+                compose.onNodeWithText("Объём, мл").performTextReplacement("243,25")
+                submitSheet("Записать воду")
+                compose.waitUntil(8000) { compose.onAllNodes(hasTestTag("history-list")).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithTag("history-list").performScrollToNode(hasText("Вода · 243,25 мл"))
+                val entry = runBlocking { dao.entriesBetween(day, day).single { it.id !in before } }
+                assertEquals("water", entry.meal)
+                assertEquals(243.25, entry.drinkMl, 0.0)
+            }
+        } finally {
+            runBlocking { dao.entriesBetween(day, day).filter { it.id !in before }.forEach { dao.delete(it.id) } }
+            prefs.edit().putString("state", previous).commit()
+        }
+    }
+
     @Test
     fun quickWaterHasItsOwnSectionRegardlessOfSelectedMeal() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -58,9 +99,10 @@ class WaterDiaryTest {
                 compose.onNodeWithText("250 мл").performClick()
                 compose.onNodeWithText("250").assertExists()
                 compose.onNodeWithText("Объём, мл").performTextReplacement("361,25")
-                compose.onNodeWithText("Записать воду").performClick()
+                compose.onNodeWithText("361,25").assertExists()
+                submitSheet("Записать воду")
                 val newWater = hasText("361,25 мл") and hasAnyAncestor(hasTestTag("today-water"))
-                compose.waitUntil(8_000) { compose.onAllNodes(hasText("361,25 мл", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+                compose.waitUntil(8_000) { compose.onAllNodes(newWater).fetchSemanticsNodes().isNotEmpty() }
                 val saved = runBlocking { dao.entriesBetween(date, date).single { it.id !in before && it.id != legacyId && it.id != teaId } }
                 assertEquals("water", saved.meal)
                 assertEquals(361.25, saved.drinkMl, 0.0)
@@ -84,13 +126,13 @@ class WaterDiaryTest {
                     .fetchSemanticsNodes().isNotEmpty())
                 compose.onNode(hasContentDescription("Изменить") and breakfast).performScrollTo().performClick()
                 compose.onNodeWithText("Количество (мл)").performTextReplacement("384")
-                compose.onNodeWithText("Сохранить").performClick()
+                submitSheet("Сохранить")
                 compose.waitUntil(8_000) { compose.onAllNodes(hasText("384 мл · 181 ккал")).fetchSemanticsNodes().isNotEmpty() }
 
                 val waterActions = hasAnyAncestor(hasTestTag("today-water-entry-${saved.id}"))
                 compose.onNode(hasContentDescription("Изменить") and waterActions).performScrollTo().performClick()
                 compose.onNodeWithText("Объём воды, мл").performTextReplacement("410")
-                compose.onNodeWithText("Сохранить").performClick()
+                submitSheet("Сохранить")
                 compose.waitUntil(8_000) { compose.onAllNodes(hasText("410 мл") and waterActions).fetchSemanticsNodes().isNotEmpty() }
                 val edited = runBlocking { dao.entriesBetween(date, date).associateBy { it.id } }
                 assertEquals(181.0, checkNotNull(edited[teaId]).calories, 0.0)

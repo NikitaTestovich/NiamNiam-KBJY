@@ -11,6 +11,8 @@ from zipfile import BadZipFile, ZipFile
 from verify_public_files import LOCAL_FILE, inspect_content
 
 
+CATALOG_KEY_ENTRY = "assets/catalog-public-key.txt"
+CATALOG_KEY_SOURCE = Path(__file__).resolve().parents[2] / "android/app/src/main" / CATALOG_KEY_ENTRY
 APPLICATION_ID = "com.niamniam.kbjy"
 TEST_ASSETS = {"assets/basic-products-ru.tsv", "assets/prepared-dishes-ru.tsv"}
 RELEASE_ABIS = {"arm64-v8a", "armeabi-v7a"}
@@ -42,6 +44,11 @@ def verify_archive(path: Path, *, catalog_intake_url: str = "") -> None:
         damaged = archive.testzip()
         if damaged is not None:
             raise ValueError(f"Corrupt APK entry: {json.dumps(damaged)}")
+        if archive.namelist().count(CATALOG_KEY_ENTRY) != 1:
+            raise ValueError("APK must contain exactly one catalog public key")
+        expected_key = CATALOG_KEY_SOURCE.read_bytes().strip()
+        if not expected_key or archive.read(CATALOG_KEY_ENTRY).strip() != expected_key:
+            raise ValueError("APK catalog public key differs from the build source")
         abis = set()
         for entry in archive.infolist():
             name = entry.filename

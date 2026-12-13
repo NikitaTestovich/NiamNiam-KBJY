@@ -1,6 +1,6 @@
 package com.niamniam.kbjy
 
-import com.niamniam.kbjy.data.StarterCatalog
+import com.niamniam.kbjy.data.FoodSource
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,24 +25,41 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URL
-import java.util.Locale
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.util.UUID
 import javax.net.ssl.HttpsURLConnection
 
 private fun proposalUnit(unit: String) = if (unit == "мл" || unit == "ml") "ml" else "g"
 
-internal fun catalogProposal(id: String, food: Food, cookedGrams: Double?, ingredients: List<RecipeIngredientRecord>): JSONObject =
-    JSONObject().put("id", id).put("name", food.name)
-        .put("unit", proposalUnit(food.unit)).put("kcal", food.caloriesPer100)
-        .put("protein", food.proteinPer100).put("fat", food.fatPer100).put("carbs", food.carbohydratePer100)
-        .put("source", if (cookedGrams == null) "manual" else "recipe").apply {
+private fun proposalSource(food: Food, cooked: Double?) = when {
+    cooked != null && food.source in setOf(FoodSource.LOCAL_RECIPE, FoodSource.LEGACY_UNKNOWN) -> "recipe"
+    cooked != null -> null
+    food.source == FoodSource.LOCAL_LABEL -> "label"
+    food.source == FoodSource.LOCAL_MANUAL -> "manual"
+    else -> null
+}
+
+private fun proposalNumber(value: Double): Double =
+    BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).toDouble()
+
+internal fun catalogProposal(id: String, food: Food, cookedGrams: Double?, ingredients: List<RecipeIngredientRecord>): JSONObject {
+    require(food.unit in setOf("g", "г", "ml", "мл"))
+    val source = requireNotNull(proposalSource(food, cookedGrams))
+    return JSONObject().put("id", id).put("name", food.name.trim())
+        .put("unit", proposalUnit(food.unit)).put("kcal", proposalNumber(food.caloriesPer100))
+        .put("protein", proposalNumber(food.proteinPer100)).put("fat", proposalNumber(food.fatPer100))
+        .put("carbs", proposalNumber(food.carbohydratePer100)).put("source", source).apply {
             if (cookedGrams != null) {
-                put("cookedGrams", cookedGrams)
+                require(ingredients.size in 1..40 && proposalNumber(cookedGrams) > 0)
+                put("cookedGrams", proposalNumber(cookedGrams))
                 put("ingredients", JSONArray(ingredients.map {
-                    JSONObject().put("name", it.name).put("amount", it.amount).put("unit", proposalUnit(it.unit))
+                    require(it.unit in setOf("g", "г", "ml", "мл") && proposalNumber(it.amount) > 0)
+                    JSONObject().put("name", it.name.trim()).put("amount", proposalNumber(it.amount)).put("unit", proposalUnit(it.unit))
                 }))
             }
         }
+}
 
 private fun sendCatalogProposal(endpoint: String, body: JSONObject): JSONObject {
     fun connect(url: URL) = (url.openConnection() as HttpsURLConnection).apply {
@@ -88,10 +105,6 @@ private data class ProposalRecipe(val cookedGrams: Double?, val ingredients: Lis
 
 @Composable
 internal fun SavedCatalogProposalDialog(food: Food, database: DiaryDatabase, english: Boolean, onDismiss: () -> Unit) {
-    if (BuildConfig.CATALOG_INTAKE_URL.isBlank()) {
-        CatalogProposalDialog(food, null, emptyList(), english, onDismiss)
-        return
-    }
     val snapshot by produceState<Result<ProposalRecipe>?>(null, food.id, database) {
         value = runCatching {
             database.withTransaction {
@@ -131,25 +144,48 @@ internal fun CatalogProposalDialog(food: Food, cookedGrams: Double?, ingredients
     var busy by remember { mutableStateOf(false) }
     var result by rememberSaveable { mutableStateOf<String?>(null) }
     fun tr(ru: String, en: String) = if (english) en else ru
-    val formatted = "%.2f / %.2f / %.2f / %.2f".format(if (english) Locale.ENGLISH else Locale.forLanguageTag("ru"),
-        food.caloriesPer100, food.proteinPer100, food.fatPer100, food.carbohydratePer100)
+    val payload = remember(id, food, cookedGrams, ingredients) {
+        runCatching { catalogProposal(id, food, cookedGrams, ingredients) }.getOrNull()
+    }
+    val canSend = endpoint.isNotBlank() && payload != null
     DiarySheet(busy = busy, onDismissRequest = { if (!busy) onDismiss() }, title = { Text(catalogProposalLabel(english)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(StarterCatalog.displayName(food.name, english))
-                val unit = displayUnit(food.unit, english)
-                Text(tr("Ккал / белки / жиры / углеводы на 100 $unit", "Calories / protein / fat / carbs per 100 $unit"))
-                Text(formatted)
-                if (cookedGrams != null) {
-                    val weight = formatDecimal(cookedGrams, english)
-                    Text(tr("Вес готового блюда: $weight г", "Cooked weight: $weight g"))
-                    ingredients.forEach { ingredient ->
-                        Text("${StarterCatalog.displayName(ingredient.name, english)} · ${formatDecimal(ingredient.amount, english)} ${displayUnit(ingredient.unit, english)}")
+                Text(payload?.getString("name") ?: food.name)
+                if (payload != null) {
+                    val source = when (payload.getString("source")) {
+                        "label" -> tr("Этикетка", "Nutrition label")
+                        "recipe" -> tr("Рецепт", "Recipe")
+                        else -> tr("Ручной ввод", "Manual entry")
                     }
+                    val unit = displayUnit(payload.getString("unit"), english)
+                    Text(source)
+                    Text(tr("Ккал / белки / жиры / углеводы на 100 $unit", "Calories / protein / fat / carbs per 100 $unit"))
+                    Text(listOf("kcal", "protein", "fat", "carbs").joinToString(" / ") {
+                        formatDecimal(payload.getDouble(it), english)
+                    })
+                    payload.optJSONArray("ingredients")?.let { rows ->
+                        val weight = formatDecimal(payload.getDouble("cookedGrams"), english)
+                        Text(tr("Вес готового блюда: $weight г", "Cooked weight: $weight g"))
+                        for (index in 0 until rows.length()) {
+                            val row = rows.getJSONObject(index)
+                            Text("${row.getString("name")} · ${formatDecimal(row.getDouble("amount"), english)} ${displayUnit(row.getString("unit"), english)}")
+                        }
+                    }
+                    Text(tr("Модератор получит данные выше и номер заявки. После одобрения название и КБЖУ станут общими. Состав рецепта увидит только модератор.",
+                        "The moderator receives these details and a submission ID. Once approved, the name and nutrition become public. Only the moderator sees the ingredients."))
                 }
                 val message = if (endpoint.isBlank()) {
                     tr("Отправка предложений не настроена для этой сборки.", "Catalog submissions are not configured for this build.")
+                } else if (payload == null) {
+                    if (proposalSource(food, cookedGrams) == null)
+                        tr("Можно отправить только свою карточку с подтверждённым источником или рецепт.",
+                            "Only your own food with a known source or a recipe can be submitted.")
+                    else tr("Проверьте единицы, вес и состав. Допустимо до 40 ингредиентов.",
+                        "Check units, weight and ingredients. Up to 40 ingredients are allowed.")
                 } else when (result) {
+                    "paused" -> tr("Приём заявок приостановлен. Попробуйте позже.", "Submissions are paused. Try again later.")
+                    "rate_limited" -> tr("Достигнут лимит заявок. Повторите позже.", "Submission limit reached. Try again later.")
                     "sent" -> tr("Заявка отправлена на проверку.", "Suggestion submitted for review.")
                     "invalid_submission" -> tr("Проверьте название, КБЖУ и состав блюда.", "Check the name, nutrition and recipe details.")
                     "unavailable" -> tr("Не удалось отправить заявку. Проверьте интернет и повторите попытку.", "Couldn't submit. Check your connection and try again.")
@@ -162,18 +198,20 @@ internal fun CatalogProposalDialog(food: Food, cookedGrams: Double?, ingredients
             }
         },
         confirmButton = {
-            if (endpoint.isBlank()) DiaryAction(onClick = onDismiss) { Text(tr("Вернуться к карточке", "Back to food")) }
+            if (!canSend) DiaryAction(onClick = onDismiss) { Text(tr("Вернуться к карточке", "Back to food")) }
             else if (result == "sent") DiaryAction(onClick = onDismiss) { Text(tr("Готово", "Done")) }
             else DiaryAction(enabled = !busy, onClick = {
+                if (busy) return@DiaryAction
                 busy = true
                 scope.launch {
                     try {
                         val response = withContext(Dispatchers.IO) {
-                            submit(endpoint, catalogProposal(id, food, cookedGrams, ingredients))
+                            submit(endpoint, checkNotNull(payload))
                         }
                         result = when {
                             response.optBoolean("ok") && response.optString("id") == id -> "sent"
                             response.optString("error") == "invalid_submission" -> "invalid_submission"
+                            response.optString("error") in setOf("paused", "rate_limited") -> response.getString("error")
                             else -> "unavailable"
                         }
                     } catch (error: CancellationException) {
@@ -184,6 +222,6 @@ internal fun CatalogProposalDialog(food: Food, cookedGrams: Double?, ingredients
                 }
             }) { Text(if (busy) tr("Отправка…", "Sending…") else tr("Отправить", "Submit")) }
         },
-        dismissButton = { if (endpoint.isNotBlank() && result != "sent") BackButton(english, enabled = !busy, onClick = onDismiss) },
+        dismissButton = { if (canSend && result != "sent") BackButton(english, enabled = !busy, onClick = onDismiss) },
     )
 }

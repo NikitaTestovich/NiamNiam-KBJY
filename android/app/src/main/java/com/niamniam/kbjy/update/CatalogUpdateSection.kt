@@ -45,6 +45,10 @@ internal fun CatalogUpdateSection(
                 operation()
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (_: CatalogTrustException) {
+                available = null
+                error = label("Не удалось подтвердить подпись или версию каталога. Данные не изменены.",
+                    "Could not verify the catalog signature or version. Nothing was changed.")
             } catch (_: CatalogChangedException) {
                 available = null
                 error = label("Каталог изменился. Нажмите «Проверить» ещё раз.", "The catalog changed. Tap Check again.")
@@ -68,12 +72,14 @@ internal fun CatalogUpdateSection(
             }
         }) { Text(label("Проверить", "Check")) }
         available?.let { update ->
+            if (update.changedCount > 0) Text(label("Исправлений: ${update.changedCount}", "Corrections: ${update.changedCount}"))
             Text(label("Новых блюд: ${update.newCount}", "New dishes: ${update.newCount}"))
             DiaryAction(enabled = !busy, onClick = {
                 runUpdate {
                     val added = download(update)
                     available = null
                     status = if (added == 0) label("Каталог актуален", "The catalog is up to date")
+                        else if (update.changedCount > 0) label("Добавлено или обновлено: $added", "Added or updated: $added")
                         else label("Добавлено блюд: $added", "Dishes added: $added")
                 }
             }) { Text(label("Скачать", "Download")) }
