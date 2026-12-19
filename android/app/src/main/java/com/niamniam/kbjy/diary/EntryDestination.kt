@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -46,12 +47,16 @@ internal fun EntryDestination(
         }
     }
     if (meal != null) {
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            diaryMeals.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    pair.forEach { id ->
-                        DiaryChoice(mealName(id, english), id == meal, Modifier.weight(1f), enabled = !busy) {
-                            onMeal(id)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val columns = if (maxWidth >= 360.dp * scale) 4 else 2
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                diaryMeals.chunked(columns).forEach { choices ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        choices.forEach { id ->
+                            DiaryChoice(mealName(id, english), id == meal, Modifier.weight(1f), enabled = !busy) {
+                                onMeal(id)
+                            }
                         }
                     }
                 }

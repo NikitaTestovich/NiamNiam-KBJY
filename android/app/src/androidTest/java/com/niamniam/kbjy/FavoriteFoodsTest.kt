@@ -73,6 +73,18 @@ class FavoriteFoodsTest {
         }
     }
 
+    @Test fun singleFavoriteNeedsNoSortingControls() {
+        compose.setContent {
+            androidx.compose.foundation.lazy.LazyColumn {
+                favoriteFoodsSection(listOf(soup), true, true, {}, {}, { _, _ -> }, {})
+            }
+        }
+        compose.onNodeWithText("Soup").assertExists()
+        compose.onNodeWithContentDescription("Remove from favorites · Soup").assertExists()
+        compose.onNodeWithContentDescription("Up · Soup").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Down · Soup").assertDoesNotExist()
+    }
+
     @Test fun favoriteActionsAreIndependentOfOpeningThePortion() {
         val bread = soup.copy(id = 2, name = "Хлеб")
         var selected: Food? = null

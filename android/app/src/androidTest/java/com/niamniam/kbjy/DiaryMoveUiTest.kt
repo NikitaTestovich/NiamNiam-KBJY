@@ -1,6 +1,8 @@
 package com.niamniam.kbjy
 
 import android.content.Context
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -82,6 +84,28 @@ class DiaryMoveUiTest {
         assertEquals(2, attempts.get())
         assertEquals(juice.copy(date = previous.toString(), meal = "dinner", amount = 300.0, calories = 135.0,
             protein = 1.5, carbohydrate = 32.25, drinkMl = 300.0), saved.get())
+    }
+
+    @Test fun mealChoicesUseAvailableWidthAndRespectFontScale() {
+        compose.setContent {
+            androidx.compose.foundation.layout.Column {
+                listOf(1f, 1.5f).forEach { scale ->
+                    val base = androidx.compose.ui.platform.LocalDensity.current
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(base.density, scale)
+                    ) {
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.requiredWidth(370.dp)) {
+                            androidx.compose.foundation.layout.Column {
+                                com.niamniam.kbjy.diary.EntryDestination(date, false, false, {}, "lunch")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        fun top(label: String, index: Int) = compose.onAllNodesWithText(label)[index].fetchSemanticsNode().boundsInRoot.top
+        assertEquals(top("Завтрак", 0), top("Перекус", 0), 0.1f)
+        assertTrue(top("Завтрак", 1) < top("Перекус", 1))
     }
 
     @Test fun cancelWaterDateChangeKeepsOriginalAndHidesMeals() {

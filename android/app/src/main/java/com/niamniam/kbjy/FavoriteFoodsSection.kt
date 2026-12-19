@@ -64,12 +64,14 @@ internal fun LazyListScope.favoriteFoodsSection(
                     Text(if (english) "$value kcal per 100 $unit" else "$value ккал на 100 $unit",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(enabled = index > 0, onClick = { onMove(key, -1) }) {
-                    Icon(painterResource(R.drawable.ic_nav_expand), if (english) "Up · $title" else "Выше · $title",
-                        Modifier.rotate(180f))
-                }
-                IconButton(enabled = index < foods.lastIndex, onClick = { onMove(key, 1) }) {
-                    Icon(painterResource(R.drawable.ic_nav_expand), if (english) "Down · $title" else "Ниже · $title")
+                if (foods.size > 1) {
+                    IconButton(enabled = index > 0, onClick = { onMove(key, -1) }) {
+                        Icon(painterResource(R.drawable.ic_nav_expand), if (english) "Up · $title" else "Выше · $title",
+                            Modifier.rotate(180f))
+                    }
+                    IconButton(enabled = index < foods.lastIndex, onClick = { onMove(key, 1) }) {
+                        Icon(painterResource(R.drawable.ic_nav_expand), if (english) "Down · $title" else "Ниже · $title")
+                    }
                 }
                 FavoriteStar(food, true, english, onRemove)
             }
