@@ -69,7 +69,11 @@ interface DiaryDao {
     suspend fun insertEntries(entries: List<DiaryEntry>)
 
     @Update
-    suspend fun update(entry: DiaryEntry)
+    suspend fun updateRow(entry: DiaryEntry): Int
+
+    suspend fun update(entry: DiaryEntry) {
+        check(updateRow(entry) == 1) { "The diary entry no longer exists" }
+    }
 
     @Query("DELETE FROM diary_entries WHERE id = :id")
     suspend fun delete(id: Long)
