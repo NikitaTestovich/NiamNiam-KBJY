@@ -76,8 +76,10 @@ class Upgrade072Test {
     @Test
     @DemoDataCommand
     fun measureBundledSearch() {
+        val start = android.os.SystemClock.elapsedRealtime()
         val names = StarterCatalog.load(context).map { it.name } +
             RegionalSource.entries.flatMap { source -> StarterCatalog.loadRegional(context, source).map { it.food.name } }
+        val loadMs = android.os.SystemClock.elapsedRealtime() - start
         val queries = listOf("basic-products-ru.tsv", "prepared-dishes-ru.tsv").flatMap { asset ->
             instrumentation.context.assets.open(asset).bufferedReader().useLines { lines ->
                 lines.map { it.substringBefore('\t') }.toList()
@@ -95,7 +97,7 @@ class Upgrade072Test {
             "$found/150 in $elapsed ms"
         }
         instrumentation.sendStatus(0, Bundle().apply {
-            putString("report", "Cards: ${names.size}. Warmup: ${timings.first()}. Measured: ${timings.drop(1)}")
+            putString("report", "Cards: ${names.size}. Loaded in $loadMs ms. Warmup: ${timings.first()}. Measured: ${timings.drop(1)}")
         })
     }
 }

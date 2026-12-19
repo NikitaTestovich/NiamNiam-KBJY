@@ -53,6 +53,11 @@ object StarterCatalog {
         private val sortedWords = words.sorted()
         private val sortedAlternatives = alternatives.sorted()
 
+        internal fun regionalResults(entries: List<RegionalFood>, browseDishes: Boolean): List<RegionalFood> {
+            if (q.isEmpty()) return entries.filter { it.prepared == browseDishes }
+            return entries.filter { matches(it.food.name) }.sortedBy { rank(it.food.name) }.take(100)
+        }
+
         fun rank(name: String): Int {
             val titles = normalize(name).split(" / ").map { it.substringBefore(" · ") }
             return when {

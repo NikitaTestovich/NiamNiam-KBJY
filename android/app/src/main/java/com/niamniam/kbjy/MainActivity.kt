@@ -579,9 +579,7 @@ class MainActivity : ComponentActivity() {
                             }
                             val regionalMatches = remember(regionalFoods, query, browseDishes) {
                                 regionalFoods.mapValues { (_, entries) ->
-                                    entries.filter { entry ->
-                                        if (query.isBlank()) entry.prepared == browseDishes else search.matches(entry.food.name)
-                                    }.sortedBy { search.rank(it.food.name) }.take(100)
+                                    search.regionalResults(entries, browseDishes)
                                 }
                             }
                             val unsaved = remember(savedMatches, available) {
