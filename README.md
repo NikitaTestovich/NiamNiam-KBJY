@@ -19,7 +19,7 @@ NiamNiam KBJY — личный офлайн-дневник питания для
 
 ## Сборка
 
-Откройте каталог `android/` в Android Studio или соберите проект из командной строки с JDK 21 и установленной Android SDK Platform 37. На Windows используйте `gradlew.bat`.
+Откройте каталог `android/` в Android Studio или соберите проект из командной строки с JDK 21 и установленной Android SDK Platform 37.1. На Windows используйте `gradlew.bat`.
 
 ```bash
 cd android

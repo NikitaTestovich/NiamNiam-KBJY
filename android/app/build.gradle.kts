@@ -7,7 +7,9 @@ plugins {
 android {
     sourceSets.getByName("androidTest").assets.srcDir("../../data/catalog-acceptance")
     namespace = "com.niamniam.kbjy"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig {
         applicationId = providers.gradleProperty("deviceTestApplicationId").getOrElse("com.niamniam.kbjy")
         minSdk = 26
