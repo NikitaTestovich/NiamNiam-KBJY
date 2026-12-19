@@ -20,11 +20,120 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.niamniam.kbjy.profile.*
 import com.niamniam.kbjy.data.DiaryDatabase
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.lifecycle.Lifecycle
+import java.time.LocalDate
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
 class ManualFoodNavigationTest {
     @get:Rule val compose = createEmptyComposeRule()
+
+    private val fields = listOf("Название", "Калории, ккал", "Белки, г", "Жиры, г", "Углеводы, г", "Порция, г")
+
+    private fun assertFreshForm(name: String = "", catalogOnly: Boolean = false) {
+        val labels = if (catalogOnly) fields.dropLast(1) + "Обычная порция, г" else fields
+        labels.forEachIndexed { index, label ->
+            val field = compose.onNodeWithText(label).performScrollTo().fetchSemanticsNode()
+            val expected = when {
+                index == 0 -> name
+                index == 5 && catalogOnly -> "100"
+                else -> ""
+            }
+            assertEquals(label, expected, field.config[SemanticsProperties.EditableText].text)
+        }
+        compose.onNodeWithText("г").assertIsSelected()
+        compose.onNodeWithText("Учесть как напиток").assertDoesNotExist()
+    }
+
+    private fun fillForm(vararg values: String) {
+        fields.zip(values.toList()).forEach { (label, value) ->
+            compose.onNodeWithText(label).performScrollTo().performTextReplacement(value)
+        }
+    }
+
+    private fun withDiary(test: (ActivityScenario<MainActivity>, com.niamniam.kbjy.data.DiaryDao) -> Unit) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("profile", 0)
+        val original = prefs.getString("state", null)
+        val database = DiaryDatabase.get(context)
+        val dao = database.diaryDao()
+        val day = LocalDate.now().toString()
+        val rows = runBlocking { dao.entriesBetween(day, day).map { it.id }.toSet() }
+        val cards = runBlocking { dao.observeFoods().first().map { it.id }.toSet() }
+        try {
+            ProfileStore(context).save(Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT), null)
+            ActivityScenario.launch(MainActivity::class.java).use { test(it, dao) }
+        } finally {
+            prefs.edit().putString("state", original).commit()
+            runBlocking {
+                dao.entriesBetween(day, day).filter { it.id !in rows && it.name in setOf("DEMO A", "DEMO B") }
+                    .forEach { dao.delete(it.id) }
+                dao.observeFoods().first().filter { it.id !in cards && it.name in setOf("DEMO A", "DEMO B") }
+                    .forEach { database.deletePersonalFood(it.id) }
+            }
+        }
+    }
+
+    @Test fun secondCreateStartsEmpty() = withDiary { scenario, dao ->
+        val day = LocalDate.now().toString()
+        fun addToLunch() {
+            compose.waitUntil(10000) { compose.onAllNodes(hasContentDescription("Добавить на обед")).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+            compose.onNodeWithText("Создать").performClick()
+        }
+        addToLunch()
+        fillForm("DEMO A", "173", "11", "5", "21", "125")
+        scenario.moveToState(Lifecycle.State.CREATED)
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        scenario.recreate()
+        compose.onNodeWithText("DEMO A").assertExists()
+        compose.onNodeWithText("125").assertExists()
+        compose.onNodeWithText("Сохранить").performClick()
+        addToLunch()
+        val first = runBlocking { dao.entriesBetween(day, day).last { it.name == "DEMO A" } }
+        assertEquals(216.25, first.calories, 0.0)
+        assertFreshForm()
+        fillForm("DEMO B", "120", "8", "4", "13", "50")
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.waitUntil(10000) { compose.onAllNodes(hasContentDescription("Добавить на ужин")).fetchSemanticsNodes().isNotEmpty() }
+        val both = runBlocking { dao.entriesBetween(day, day).takeLast(2) }
+        assertEquals(first, both.first())
+        assertEquals("DEMO B", both.last().name)
+        assertEquals("lunch", both.last().meal)
+        assertEquals(60.0, both.last().calories, 0.0)
+        compose.onNodeWithContentDescription("Добавить на ужин").performScrollTo().performClick()
+        compose.onNodeWithText("Создать").performClick()
+        assertFreshForm()
+    }
+
+    @Test fun emptySearchCarriesOnlyNewName() = withDiary { _, _ ->
+        compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+        compose.onNodeWithText("Создать").performClick()
+        fillForm("DEMO A", "173", "11", "5", "21", "125")
+        compose.onNodeWithText("мл").performScrollTo().performClick()
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.waitUntil(10000) { compose.onAllNodes(hasText("История")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("История").performClick()
+        compose.onNodeWithText("Добавить запись").performClick()
+        compose.onNodeWithText("Ужин").performClick()
+        val next = "DEMO B новый продукт"
+        compose.onNodeWithText("Поиск").performTextReplacement(next)
+        compose.onNodeWithText("Создать продукт").performClick()
+        assertFreshForm(next)
+        compose.onNodeWithText("Назад").performClick()
+        compose.onNodeWithText("Назад").performClick()
+        compose.onNodeWithText("Назад").performClick()
+        compose.onNodeWithTag("navigation-today").performClick()
+        compose.onNodeWithText("Мои блюда").performScrollTo().performClick()
+        compose.onNodeWithText("Создать").performClick()
+        assertFreshForm(catalogOnly = true)
+    }
 
     @Test
     fun formSurvivesUnavailableCameraAndIsClearedAfterCancelAndSave() {

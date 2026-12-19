@@ -119,6 +119,7 @@ class ScannedCodeRestorationTest {
         val original = prefs.getString("state", null)
         val code = "NIAMNIAM-RESTORE-${System.nanoTime()}"
         val name = "Проверка QR и этикетки ${System.nanoTime()}"
+        val next = "Второй продукт ${System.nanoTime()}"
         val dao = DiaryDatabase.get(context).diaryDao()
         ProfileStore(context).save(
             Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT),
@@ -162,6 +163,22 @@ class ScannedCodeRestorationTest {
 
                 compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Добавить на обед")).fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+                compose.onNodeWithText("Создать").performClick()
+                compose.onNodeWithText(name).assertDoesNotExist()
+                compose.onNodeWithText("Проверьте все распознанные значения по этикетке.").assertDoesNotExist()
+                mapOf("Название" to next, "Калории, ккал" to "173", "Белки, г" to "11", "Жиры, г" to "5",
+                    "Углеводы, г" to "21", "Порция, г" to "125").forEach { (label, value) ->
+                    val field = compose.onNodeWithText(label).performScrollTo()
+                    assertEquals("", field.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+                    field.performTextInput(value)
+                }
+                compose.onNodeWithText("Сохранить").performClick()
+                compose.waitUntil(10_000) { runBlocking { dao.entriesBetween(today, today).any { it.name == next } } }
+                assertEquals(saved, runBlocking { dao.findByBarcode(code) })
+                assertEquals(lunch, runBlocking { dao.entriesBetween(today, today).single { it.name == name } })
+
+                compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Добавить на обед")).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
                 compose.onNodeWithText("Сканировать").performClick()
                 compose.onNodeWithText("Открыть камеру").performClick()
                 compose.waitUntil(20_000) {
@@ -182,6 +199,8 @@ class ScannedCodeRestorationTest {
             sql.execSQL("DELETE FROM food_barcodes WHERE code = ?", arrayOf(code))
             sql.execSQL("DELETE FROM foods WHERE name = ?", arrayOf(name))
             sql.execSQL("DELETE FROM diary_entries WHERE name = ?", arrayOf(name))
+            sql.execSQL("DELETE FROM foods WHERE name = ?", arrayOf(next))
+            sql.execSQL("DELETE FROM diary_entries WHERE name = ?", arrayOf(next))
         }
     }
 
