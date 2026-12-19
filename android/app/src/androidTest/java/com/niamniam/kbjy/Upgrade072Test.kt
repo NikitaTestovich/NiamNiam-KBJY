@@ -44,8 +44,8 @@ class Upgrade072Test {
         val profiles = ProfileStore(context)
         val date = LocalDate.parse(day)
         runBlocking {
+            check(database.openHelper.readableDatabase.version == 9)
             if (mode == "prepare") {
-                check(database.openHelper.readableDatabase.version == 8)
                 database.withTransaction {
                     if (diary.observeFoods().first().isEmpty() && diary.latestEntryDate() == null) {
                         listOf(juice, recipe, shared).forEach { diary.insertFood(it) }
@@ -68,6 +68,8 @@ class Upgrade072Test {
             assertEquals(juice.id, ingredient.sourceFoodId)
             assertEquals(listOf(shared), catalog.installed())
             assertEquals(1L, catalog.revision())
+            check(catalog.lastAppliedAtMillis() == null)
+            check(database.favoriteDao().observeKeys().first().isEmpty())
             assertEquals(listOf(weight), weights.observeAll().first())
             assertEquals(ProfileState(profile, listOf(DatedGoal(date, goal))), profiles.load())
         }

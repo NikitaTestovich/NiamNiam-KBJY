@@ -23,6 +23,40 @@ import org.junit.Test
 class PortionRestorationTest {
     @get:Rule val compose = createEmptyComposeRule()
 
+    @Test fun starFromSearchOpensTheSamePortionAfterRecreation() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("profile", 0)
+        val original = prefs.getString("state", null)
+        val db = DiaryDatabase.get(context)
+        val title = "Шурпа с бараниной"
+        val key = com.niamniam.kbjy.data.FavoriteKey("NIAMNIAM_REFERENCE_RECIPE", "shurpa-lamb")
+        val dao = db.favoriteDao()
+        val before = runBlocking { dao.observeKeys().first() }
+        try {
+            ProfileStore(context).save(Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT), null)
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+                compose.onNodeWithText("Поиск").performTextReplacement("шурпа")
+                compose.waitUntil(15000) { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithContentDescription("В избранное · $title").performClick()
+                compose.waitUntil(10000) { runBlocking { key in dao.observeKeys().first() } }
+                compose.onNodeWithText("Количество порций").assertDoesNotExist()
+                compose.onNodeWithText("Поиск").performTextReplacement("")
+                scenario.recreate()
+                compose.waitUntil(15000) {
+                    compose.onAllNodesWithText("Избранное", substring = true).fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithText("Избранное", substring = true).performClick()
+                compose.onNodeWithText(title).performScrollTo().performClick()
+                compose.onNodeWithText("Количество порций").assertExists()
+                compose.onNodeWithText("Добавить и продолжить").assertExists()
+            }
+        } finally {
+            if (key !in before) runBlocking { dao.setPinned(key, false) }
+            prefs.edit().putString("state", original).commit()
+        }
+    }
+
     @Test fun continueThenRepeatAndPickRecent() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("profile", 0)

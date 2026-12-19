@@ -33,6 +33,8 @@ import com.niamniam.kbjy.data.DiaryEntry
 import com.niamniam.kbjy.data.DiaryDao
 import com.niamniam.kbjy.data.Food
 import com.niamniam.kbjy.data.FoodSource
+import com.niamniam.kbjy.data.favoriteKey
+import com.niamniam.kbjy.data.isSavedCopyOf
 import com.niamniam.kbjy.data.StarterCatalog
 import com.niamniam.kbjy.data.RegionalFood
 import com.niamniam.kbjy.data.RegionalSource
@@ -164,6 +166,21 @@ class MainActivity : ComponentActivity() {
                 val historyEntries by key(historyDate) { historyFlow.collectAsState(initial = emptyList()) }
                 val language = profileState?.profile?.language ?: AppLanguage.RUSSIAN
                 val english = language == AppLanguage.ENGLISH
+                val favoritesDao = remember { database.favoriteDao() }
+                val pinned by remember { favoritesDao.observeKeys() }.collectAsState(initial = emptyList())
+                fun updateFavorites(action: suspend () -> Unit) {
+                    scope.launch {
+                        try { action() }
+                        catch (e: CancellationException) { throw e }
+                        catch (_: Exception) { saveError = true }
+                    }
+                }
+                val favorites = remember(pinned) {
+                    val keys = pinned.toSet()
+                    FavoriteControls(keys) { food ->
+                        food.favoriteKey()?.let { key -> updateFavorites { favoritesDao.setPinned(key, key !in keys) } }
+                    }
+                }
                 LaunchedEffect(screen, editingRecipeId) {
                     val id = editingRecipeId
                     if (screen == "recipe" && id != null && editingRecipe == null) {
@@ -339,7 +356,7 @@ class MainActivity : ComponentActivity() {
                         "my-foods" -> myFoodsState.SaveableStateProvider("my-foods") {
                             val recipeIdsFlow = remember { database.recipeDao().observeRecipeFoodIds() }
                             val recipeIds by recipeIdsFlow.collectAsState(initial = null)
-                            MyFoodsScreen(foods.filterNot { it.id in sharedFoodIds }, english,
+                            MyFoodsScreen(foods.filterNot { it.id in sharedFoodIds }, english, favorites = favorites,
                                 onBack = {
                                     myFoodsState.removeState("my-foods")
                                     screen = "today"
@@ -536,6 +553,19 @@ class MainActivity : ComponentActivity() {
                         "foods" -> Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             val query = foodQuery
                             var showSaved by rememberSaveable { mutableStateOf(false) }
+                            var showFavorites by rememberSaveable { mutableStateOf(false) }
+                            val favoriteFoods = remember(pinned, foods, starterFoods, regionalFoods) {
+                                if (pinned.isEmpty()) emptyList() else {
+                                    val cards = foods.asSequence() + starterFoods.asSequence() +
+                                        regionalFoods.values.asSequence().flatten().map { it.food }
+                                    val index = cards.filter { it.favoriteKey() in favorites.keys }.associateBy { it.favoriteKey() }
+                                    pinned.mapNotNull { index[it] }
+                                }
+                            }
+                            fun openPortion(food: Food) {
+                                scannedCode = null
+                                selected = food
+                            }
                             fun startManual(name: String) {
                                 suggestedName = name
                                 scannedCode = null
@@ -596,6 +626,11 @@ class MainActivity : ComponentActivity() {
                                     maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
                             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (query.isBlank()) {
+                                    favoriteFoodsSection(favoriteFoods, english, showFavorites,
+                                        { showFavorites = !showFavorites }, ::openPortion,
+                                        { key, delta -> updateFavorites { favoritesDao.move(key, delta) } }, favorites.toggle)
+                                }
                                 if (query.isBlank()) item {
                                     MealShortcuts(dao, saveDate, meal, mealName(meal, english), english) {
                                         screen = if (entryDate == null) "today" else "history"
@@ -628,10 +663,7 @@ class MainActivity : ComponentActivity() {
                                             else -> "${formatDecimal(food.caloriesPer100, english)} " +
                                                 (if (english) "kcal per 100 " else "ккал на 100 ") + displayUnit(food.unit, english)
                                         }
-                                        SettingsLink(StarterCatalog.displayName(food.name, english), detail) {
-                                            scannedCode = null
-                                            selected = food
-                                        }
+                                        CatalogItemLink(food, english, favorites, detail) { openPortion(food) }
                                     }
                                     return@LazyColumn
                                 }
@@ -645,17 +677,18 @@ class MainActivity : ComponentActivity() {
                                     val detail = if (food.id in sharedFoodIds) {
                                         if (english) "Shared catalog" else "Общий каталог"
                                     } else if (english) "My foods" else "Мои блюда"
-                                    SettingsLink(StarterCatalog.displayName(food.name, english), detail) { scannedCode = null; selected = food }
+                                    CatalogItemLink(food, english, favorites, detail) { openPortion(food) }
                                 }
                                 if (query.isBlank() && !browseDishes && available.isNotEmpty()) item {
                                     Text(if (english) "Basic foods" else "Базовые продукты", style = MaterialTheme.typography.titleMedium)
                                 }
                                 items(unsaved) { food ->
-                                    CatalogItemLink(food, english) { scannedCode = null; selected = food }
+                                    CatalogItemLink(food, english, favorites) { openPortion(food) }
                                 }
                                 regionalMatches.forEach { (source, availableRegional) ->
                                     items(availableRegional, key = { "${source.name}-${it.id}" }) { entry ->
-                                        CatalogItemLink(entry.food, english) { scannedCode = null; selected = entry.food }
+                                        val card = foods.firstOrNull { it.isSavedCopyOf(entry.food) } ?: entry.food
+                                        CatalogItemLink(card, english, favorites) { openPortion(card) }
                                     }
                                 }
                             }
@@ -992,9 +1025,13 @@ private fun PrimaryNavigation(current: String, english: Boolean, enabled: Boolea
 }
 
 @Composable
-internal fun CatalogItemLink(food: Food, english: Boolean, onClick: () -> Unit) {
-    val detail = if (food.source == FoodSource.NIAMNIAM_REFERENCE_RECIPE) recipeEstimate(food, english) else null
-    SettingsLink(StarterCatalog.displayName(food.name, english), detail, onClick)
+internal fun CatalogItemLink(
+    food: Food, english: Boolean, favorites: FavoriteControls? = null,
+    detail: String? = if (food.source == FoodSource.NIAMNIAM_REFERENCE_RECIPE) recipeEstimate(food, english) else null,
+    onClick: () -> Unit,
+) {
+    SettingsLink(StarterCatalog.displayName(food.name, english), detail,
+        trailing = favorites?.let { { it.Star(food, english) } }, onClick = onClick)
 }
 
 private fun recipeEstimate(food: Food, english: Boolean): String {
@@ -1003,12 +1040,14 @@ private fun recipeEstimate(food: Food, english: Boolean): String {
 }
 
 @Composable
-private fun SettingsLink(title: String, detail: String?, onClick: () -> Unit) {
+private fun SettingsLink(
+    title: String, detail: String?, trailing: (@Composable () -> Unit)? = null, onClick: () -> Unit,
+) {
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         ListItem(
             headlineContent = { Text(title) },
             supportingContent = detail?.let { { Text(it) } },
-            trailingContent = { Icon(painterResource(R.drawable.ic_nav_next), contentDescription = null) },
+            trailingContent = trailing ?: { Icon(painterResource(R.drawable.ic_nav_next), contentDescription = null) },
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
         )

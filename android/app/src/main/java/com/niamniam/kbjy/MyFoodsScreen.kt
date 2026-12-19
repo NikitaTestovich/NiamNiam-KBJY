@@ -49,7 +49,8 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
                            onNewFood: () -> Unit, onNewRecipe: () -> Unit,
                            recipeIds: Set<Long>? = emptySet(), onEditRecipe: (Long) -> Unit = {},
                            onEditFood: (Food) -> Unit = {}, onSuggest: (Food) -> Unit,
-                           onDelete: ((Food) -> Unit)? = null) {
+                           onDelete: ((Food) -> Unit)? = null,
+                           favorites: FavoriteControls? = null) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(MyFoodsFilter.ALL) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -117,6 +118,7 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
                         ) {
                             androidx.compose.material3.ListItem(
                                 headlineContent = { Text(StarterCatalog.displayName(food.name, english)) },
+                                trailingContent = favorites?.let { { it.Star(food, english) } },
                                 supportingContent = {
                                     val unit = displayUnit(food.unit, english)
                                     val calories = formatDecimal(food.caloriesPer100, english)

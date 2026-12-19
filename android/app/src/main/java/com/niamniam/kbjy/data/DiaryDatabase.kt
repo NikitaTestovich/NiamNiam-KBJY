@@ -116,21 +116,35 @@ interface DiaryDao {
     @Query("DELETE FROM food_barcodes WHERE foodId = :id")
     suspend fun deleteFoodBarcodes(id: Long)
 
+    @Query("UPDATE favorites SET kind = 'local', recordId = :localId WHERE kind = :source AND recordId = :recordId")
+    suspend fun transferFavorite(source: String, recordId: String, localId: String)
+
     @Transaction
     suspend fun saveNewFoodAndEntry(food: Food, entry: DiaryEntry, code: String? = null) {
         val id = insertFood(food)
+        // Keep the star and the saved portion on the same card after its first diary entry.
+        if (food.id == 0L && food.source != FoodSource.SHARED_CATALOG) {
+            food.favoriteKey()?.let { transferFavorite(it.kind, it.recordId, id.toString()) }
+        }
         if (code != null) insertBarcode(FoodBarcode(code, id))
         insert(entry)
     }
 }
 
 @Entity(tableName = "catalog_state")
-internal data class CatalogState(@PrimaryKey val id: Int = 1, val revision: Long)
+internal data class CatalogState(
+    @PrimaryKey val id: Int = 1,
+    val revision: Long,
+    val lastAppliedAtMillis: Long? = null,
+)
 
 @Dao
 internal interface DownloadedCatalogDao {
     @Query("SELECT revision FROM catalog_state WHERE id = 1")
     suspend fun revision(): Long?
+
+    @Query("SELECT lastAppliedAtMillis FROM catalog_state WHERE id = 1")
+    suspend fun lastAppliedAtMillis(): Long?
 
     @Insert(onConflict = androidx.room.OnConflictStrategy.REPLACE)
     suspend fun saveState(state: CatalogState)
@@ -148,9 +162,10 @@ internal interface DownloadedCatalogDao {
     suspend fun insertDownload(record: DownloadedCatalogFood)
 }
 
-@Database(entities = [DiaryEntry::class, Food::class, RecipeRecord::class, RecipeIngredientRecord::class, FoodBarcode::class, DownloadedCatalogFood::class, CatalogState::class], version = 8, exportSchema = false)
+@Database(entities = [DiaryEntry::class, Food::class, RecipeRecord::class, RecipeIngredientRecord::class, FoodBarcode::class, DownloadedCatalogFood::class, CatalogState::class, Favorite::class], version = 9, exportSchema = false)
 abstract class DiaryDatabase : RoomDatabase() {
     abstract fun diaryDao(): DiaryDao
+    internal abstract fun favoriteDao(): FavoriteDao
     abstract fun recipeDao(): RecipeDao
     internal abstract fun downloadedCatalogDao(): DownloadedCatalogDao
 
@@ -158,6 +173,7 @@ abstract class DiaryDatabase : RoomDatabase() {
         val diary = diaryDao()
         if (diary.deletePersonalFoodRow(id) == 0) return@withTransaction false
         diary.deleteFoodBarcodes(id)
+        favoriteDao().remove("local", id.toString())
         val recipes = recipeDao()
         recipes.deleteIngredients(id)
         recipes.deleteRecipe(id)
@@ -213,12 +229,19 @@ abstract class DiaryDatabase : RoomDatabase() {
             }
         }
 
+        val migration8To9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE catalog_state ADD COLUMN lastAppliedAtMillis INTEGER")
+                db.execSQL("CREATE TABLE favorites (kind TEXT NOT NULL, recordId TEXT NOT NULL, position INTEGER NOT NULL, PRIMARY KEY(kind, recordId))")
+            }
+        }
+
         fun get(context: Context): DiaryDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext,
                 DiaryDatabase::class.java,
                 "diary.db",
-            ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7, migration7To8).build().also { instance = it }
+            ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7, migration7To8, migration8To9).build().also { instance = it }
         }
     }
 }
