@@ -69,6 +69,8 @@ import androidx.compose.ui.text.style.TextAlign
 import com.niamniam.kbjy.diary.DiaryEntryEditor
 import com.niamniam.kbjy.reports.ReportScreen
 import com.niamniam.kbjy.update.UpdatesScreen
+import com.niamniam.kbjy.privacy.PrivacyScreen
+import com.niamniam.kbjy.privacy.TemporaryFiles
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -86,6 +88,11 @@ class MainActivity : ComponentActivity() {
         val weightDao = WeightDatabase.get(this).weightDao()
         val applicationContext = applicationContext
         setContent {
+            LaunchedEffect(Unit) {
+                if (savedInstanceState == null) withContext(Dispatchers.IO) {
+                    TemporaryFiles(applicationContext.cacheDir).clear()
+                }
+            }
             val loadedProfile = remember { runCatching { profileStore.load() } }
             var profileState by remember { mutableStateOf(loadedProfile.getOrNull()) }
             var theme by remember { mutableStateOf(profileState?.profile?.theme ?: AppTheme.LIGHT) }
@@ -223,7 +230,7 @@ class MainActivity : ComponentActivity() {
                             theme = profileState?.profile?.theme ?: AppTheme.LIGHT
                             (goalOrigin ?: "settings").also { goalOrigin = null }
                         }
-                        "licenses", "themes" -> "settings"
+                        "licenses", "themes", "privacy" -> "settings"
                         "weight" -> weightReturnScreen
                         else -> {
                             val destination = if (entryDate != null) "history" else "today"
@@ -405,6 +412,8 @@ class MainActivity : ComponentActivity() {
                             Text(if (english) "App" else "Приложение", style = MaterialTheme.typography.titleMedium)
                             SettingsLink(if (english) "Theme" else "Тема", if (english) "Diary appearance" else "Оформление дневника") { screen = "themes" }
                             SettingsLink(if (english) "Updates" else "Обновления", if (english) "App and food catalog" else "Приложение и каталог продуктов") { screen = "updates" }
+                            SettingsLink(if (english) "Privacy and storage" else "Приватность и хранение",
+                                if (english) "Your data and temporary files" else "Ваши данные и временные файлы") { screen = "privacy" }
                             SettingsLink(if (english) "Sources and licenses" else "Источники и лицензии", if (english) "Data and libraries" else "Данные и библиотеки") { screen = "licenses" }
                         }
                         "themes" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -465,6 +474,7 @@ class MainActivity : ComponentActivity() {
                         }
                         "report" -> ReportScreen(dao = dao, language = language, onBack = { screen = "settings" })
                         "updates" -> UpdatesScreen(english = english, onBack = { screen = "settings" })
+                        "privacy" -> PrivacyScreen(english, onBack = { screen = "settings" })
                         "licenses" -> ThirdPartyNoticesScreen(
                             english = english,
                             onBack = { screen = "settings" },
