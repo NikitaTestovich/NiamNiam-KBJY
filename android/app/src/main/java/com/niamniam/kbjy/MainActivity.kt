@@ -467,7 +467,13 @@ class MainActivity : ComponentActivity() {
                             SettingsLink(if (english) "Add water" else "Добавить воду", null) { waterDate = saveDate }
                         }
                         "report" -> ReportScreen(dao = dao, language = language, onBack = { screen = "settings" })
-                        "updates" -> UpdatesScreen(english = english, onBack = { screen = "settings" })
+                        "updates" -> {
+                            val count = remember(starterFoods, regionalFoods) {
+                                if (regionalFoods.isEmpty()) null
+                                else StarterCatalog.builtInCount(starterFoods, regionalFoods.values)
+                            }
+                            UpdatesScreen(english = english, onBack = { screen = "settings" }, builtInCount = count)
+                        }
                         "privacy" -> PrivacyScreen(english, onBack = { screen = "settings" })
                         "licenses" -> ThirdPartyNoticesScreen(
                             english = english,
@@ -1136,7 +1142,7 @@ private val selectedFoodSaver = Saver<Food?, Bundle>(
     },
 )
 
-private fun Food.entry(date: String, amount: Double, meal: String, volume: Double = if (unit == "мл" || unit == "ml") amount else 0.0): DiaryEntry = DiaryEntry(
+internal fun Food.entry(date: String, amount: Double, meal: String, volume: Double = if (unit == "мл" || unit == "ml") amount else 0.0): DiaryEntry = DiaryEntry(
     date = date, meal = meal, name = name, amount = amount, unit = unit,
     calories = PortionCalculator.scale(caloriesPer100, amount),
     protein = PortionCalculator.scale(proteinPer100, amount),

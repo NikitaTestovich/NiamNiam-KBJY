@@ -6,6 +6,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.niamniam.kbjy.data.DiaryDatabase
 import com.niamniam.kbjy.data.DiaryEntry
 import com.niamniam.kbjy.data.Food
+import com.niamniam.kbjy.data.FoodSource
+import com.niamniam.kbjy.data.favoriteKey
+import com.niamniam.kbjy.data.CatalogInstallInfo
 import com.niamniam.kbjy.update.fetchSignedCatalog
 import com.niamniam.kbjy.update.verifyCatalog
 import java.io.IOException
@@ -30,6 +33,22 @@ class CatalogUpdatesTest {
     private fun snapshot(cards: String = card, version: Int = 1) =
         """{"schemaVersion":1,"revision":$version,"cards":[$cards]}"""
 
+    @Test fun createOfflineProposalFromSavedFood() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), DiaryDatabase::class.java).build()
+        try {
+            val dao = db.diaryDao()
+            val id = dao.insertFood(Food(name = "Суп", unit = "г", caloriesPer100 = 70.0, proteinPer100 = 2.0,
+                fatPer100 = 1.0, carbohydratePer100 = 12.0, source = FoodSource.LOCAL_MANUAL))
+            val json = catalogProposal("3f6edd03-b4e0-4765-86fe-56f925e36a96",
+                requireNotNull(dao.findFood(id)), null, emptyList())
+            assertEquals("manual", json.getString("source"))
+            assertEquals("g", json.getString("unit"))
+            assertEquals(70, json.getInt("kcal"))
+            val registry = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+            registry.sendStatus(0, android.os.Bundle().apply { putString("testProposal", json.toString()) })
+        } finally { db.close() }
+    }
+
     // Optional offline transport check. Only a disposable database and test key are used.
     @Test
     fun signedModerationFixtureImportsWithoutReinstall() = runBlocking {
@@ -53,7 +72,8 @@ class CatalogUpdatesTest {
         }
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), DiaryDatabase::class.java).build()
         try {
-            val client = CatalogUpdates(db) { payload }
+            var current = payload
+            val client = CatalogUpdates(db) { current }
             val update = requireNotNull(client.check())
             assertEquals(1, update.newCount)
             assertEquals(1, client.download(update))
@@ -64,6 +84,34 @@ class CatalogUpdatesTest {
             assertEquals(listOf(70.0, 2.0, 1.0, 12.0),
                 listOf(food.caloriesPer100, food.proteinPer100, food.fatPer100, food.carbohydratePer100))
             assertEquals(null, client.check())
+            val next = args.getString("correctedCatalog")
+            if (next != null) {
+                assertEquals(2L, db.downloadedCatalogDao().revision())
+                val dao = db.diaryDao()
+                val saved = food.copy(defaultPortion = 150.0)
+                val favorite = requireNotNull(saved.favoriteKey())
+                db.favoriteDao().setPinned(favorite, true)
+                dao.updateFood(saved)
+                val date = "2026-12-20"
+                dao.insert(saved.entry(date, 150.0, "lunch"))
+                current = verifyCatalog(decoder.decode(next), requireNotNull(args.getString("correctedSignature")), requireNotNull(key))
+                val correction = requireNotNull(client.check())
+                assertEquals(1, correction.changedCount)
+                assertEquals(1, client.download(correction))
+                assertEquals(null, client.check())
+                val updated = dao.observeFoods().first().single { com.niamniam.kbjy.data.StarterCatalog.matches(it.name, "суп") }
+                assertEquals(saved.copy(caloriesPer100 = 78.0), updated)
+                assertEquals(listOf(favorite), db.favoriteDao().observeKeys().first())
+                dao.insert(updated.entry(date, requireNotNull(updated.defaultPortion), "dinner"))
+                val entries = dao.observeDay(date).first().associateBy { it.meal }
+                assertEquals(105.0, entries.getValue("lunch").calories, 0.0)
+                assertEquals(117.0, entries.getValue("dinner").calories, 0.0)
+                for (entry in entries.values) {
+                    assertEquals(listOf(3.0, 1.5, 18.0), listOf(entry.protein, entry.fat, entry.carbohydrate))
+                }
+                assertEquals(3L, db.downloadedCatalogDao().revision())
+                android.util.Log.i("CatalogFixture", "Verified signed revisions 2 and 3, 150 g before and after correction")
+            }
         } finally {
             db.close()
         }
@@ -101,6 +149,96 @@ class CatalogUpdatesTest {
         } finally {
             db.close()
         }
+    }
+
+    @Test fun countsOnlyLinkedCatalogFoodsAndKeepsFavoritesAcrossCorrections() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), DiaryDatabase::class.java).build()
+        try {
+            val state = db.downloadedCatalogDao()
+            val dao = db.diaryDao()
+            val personal = Food(name = "Суп", unit = "g", caloriesPer100 = 80.0, proteinPer100 = 2.0,
+                fatPer100 = 2.0, carbohydratePer100 = 10.0, source = FoodSource.LOCAL_MANUAL)
+            dao.insertFood(personal)
+            dao.insertFood(personal.copy(source = FoodSource.LOCAL_RECIPE, sourceRecordId = "42"))
+            dao.insertFood(personal.copy(source = FoodSource.SHARED_CATALOG, sourceRecordId = "unlinked"))
+            assertEquals(CatalogInstallInfo(0, null), state.observeInstallInfo().first())
+            var body = snapshot()
+            var now = 100L
+            val client = CatalogUpdates(db, now = { now }) { body }
+            client.download(requireNotNull(client.check()))
+            val saved = state.installed().single().copy(defaultPortion = 150.0)
+            dao.updateFood(saved)
+            val key = requireNotNull(saved.favoriteKey())
+            db.favoriteDao().setPinned(key, true)
+            assertEquals(CatalogInstallInfo(1, 100L), state.observeInstallInfo().first())
+            now = 200L
+            body = snapshot(card.replace("70,", "78,"), 2)
+            client.download(requireNotNull(client.check()))
+            assertEquals(CatalogInstallInfo(1, 200L), state.observeInstallInfo().first())
+            assertEquals(listOf(key), db.favoriteDao().observeKeys().first())
+            assertEquals(saved.copy(caloriesPer100 = 78.0), state.installed().single())
+        } finally { db.close() }
+    }
+
+    @Test fun failedInstallPreservesCatalogState() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), DiaryDatabase::class.java).build()
+        try {
+            val state = db.downloadedCatalogDao()
+            var body = snapshot(version = 2)
+            var failure: IOException? = null
+            var now = 1000L
+            val client = CatalogUpdates(db, now = { now }) { failure?.let { throw it } ?: body }
+            assertEquals(null, state.lastAppliedAtMillis())
+            val first = requireNotNull(client.check())
+            client.download(first)
+            val original = state.installed().single()
+            val applied = requireNotNull(state.lastAppliedAtMillis())
+            now = 2000L
+            val corrected = card.replace("70,", "78,")
+            val other = card.replace("3f6edd03", "4f6edd03").replace("Суп", "Борщ")
+            body = snapshot("$corrected,$other", 3)
+            val update = requireNotNull(client.check())
+            suspend fun unchanged() {
+                assertEquals(2L, state.revision())
+                assertEquals(applied, state.lastAppliedAtMillis())
+                assertEquals(listOf(original), state.installed())
+                assertEquals(1, state.proposalIds().size)
+                assertEquals(CatalogInstallInfo(1, applied), state.observeInstallInfo().first())
+            }
+            for (reason in listOf(CatalogTrustException(), IOException("offline"))) {
+                failure = reason
+                assertEquals(reason, runCatching { client.download(update) }.exceptionOrNull())
+                unchanged()
+            }
+            failure = null
+            body = snapshot()
+            assertEquals(true, runCatching { client.check() }.exceptionOrNull() is CatalogTrustException)
+            unchanged()
+            body = snapshot(corrected, 3)
+            assertEquals(true, runCatching { client.download(update) }.exceptionOrNull() is CatalogChangedException)
+            unchanged()
+            body = snapshot("$corrected,$other", 3)
+            db.openHelper.writableDatabase.execSQL(
+                "CREATE TRIGGER stop_second BEFORE INSERT ON foods WHEN NEW.name = 'Борщ' " +
+                    "BEGIN SELECT RAISE(ABORT, 'test second card'); END"
+            )
+            val error = runCatching { client.download(update) }.exceptionOrNull()
+            check(error?.message.orEmpty().contains("test second card")) { "Unexpected failure: $error" }
+            unchanged()
+            body = snapshot(corrected, 3)
+            val correction = requireNotNull(client.check())
+            assertEquals(1, client.download(correction))
+            assertEquals(78.0, state.installed().single().caloriesPer100, 0.0)
+            assertEquals(3L, state.revision())
+            val changedAt = requireNotNull(state.lastAppliedAtMillis())
+            assertEquals(2000L, changedAt)
+            now = 3000L
+            assertEquals(0, client.download(correction))
+            body = snapshot(corrected, 4)
+            assertEquals(null, client.check())
+            assertEquals(4L, state.revision())
+            assertEquals(changedAt, state.lastAppliedAtMillis())
+        } finally { db.close() }
     }
 
     @Test fun correctionsPreserveDiaryAndPortionAndRejectRollback() = runBlocking {

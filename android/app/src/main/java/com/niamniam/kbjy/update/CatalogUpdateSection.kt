@@ -3,6 +3,10 @@ package com.niamniam.kbjy.update
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import com.niamniam.kbjy.DiaryAction
+import com.niamniam.kbjy.data.CatalogInstallInfo
+import com.niamniam.kbjy.formatDiaryDate
+import java.time.Instant
+import java.time.ZoneId
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +29,8 @@ internal fun CatalogUpdateSection(
     check: suspend () -> AvailableCatalog?,
     download: suspend (AvailableCatalog) -> Int,
     hasNetwork: () -> Boolean,
+    builtInCount: Int? = null,
+    installed: CatalogInstallInfo? = null,
 ) {
     val scope = rememberCoroutineScope()
     var available by remember { mutableStateOf<AvailableCatalog?>(null) }
@@ -63,6 +69,17 @@ internal fun CatalogUpdateSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label("Обновление блюд", "Dish catalog updates"), style = MaterialTheme.typography.titleLarge)
+        if (builtInCount != null && installed != null) {
+            val downloaded = installed.downloaded
+            val total = builtInCount + downloaded
+            Text(label("Всего блюд в каталоге: $total", "Total catalog items: $total"))
+            Text(label("Встроено: $builtInCount · Загружено: $downloaded", "Built-in: $builtInCount · Downloaded: $downloaded"))
+            val date = installed.lastAppliedAtMillis?.let {
+                formatDiaryDate(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate(), english)
+            }
+            Text(if (date == null) label("Нет данных об обновлении", "No update information")
+                else label("Последнее обновление: $date", "Last updated: $date"))
+        }
         DiaryAction(enabled = !busy, onClick = {
             status = null
             available = null

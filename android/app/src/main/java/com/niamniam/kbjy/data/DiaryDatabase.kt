@@ -151,8 +151,19 @@ internal data class CatalogState(
     val lastAppliedAtMillis: Long? = null,
 )
 
+internal data class CatalogInstallInfo(val downloaded: Int, val lastAppliedAtMillis: Long?)
+
 @Dao
 internal interface DownloadedCatalogDao {
+    @Query("""
+        SELECT COUNT(DISTINCT d.proposalId) AS downloaded,
+               (SELECT lastAppliedAtMillis FROM catalog_state WHERE id = 1) AS lastAppliedAtMillis
+        FROM downloaded_catalog_foods d
+        JOIN foods f ON f.id = d.foodId AND f.sourceRecordId = d.proposalId
+        WHERE f.source = 'SHARED_CATALOG'
+    """)
+    fun observeInstallInfo(): Flow<CatalogInstallInfo>
+
     @Query("SELECT revision FROM catalog_state WHERE id = 1")
     suspend fun revision(): Long?
 

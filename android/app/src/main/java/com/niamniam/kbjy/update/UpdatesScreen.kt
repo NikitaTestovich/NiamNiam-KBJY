@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun UpdatesScreen(english: Boolean, onBack: () -> Unit,
     check: (suspend (Long) -> ReleaseCheckResult)? = null,
+    builtInCount: Int? = null,
 ) {
     val context = LocalContext.current
     val packageInfo = remember { context.packageManager.getPackageInfo(context.packageName, 0) }
@@ -96,11 +97,14 @@ fun UpdatesScreen(english: Boolean, onBack: () -> Unit,
                     color = MaterialTheme.colorScheme.error) }
             }
         }
-        val catalog = remember(context) { CatalogUpdates(DiaryDatabase.get(context)) { downloadPublicCatalog(context) } }
+        val database = remember(context) { DiaryDatabase.get(context) }
+        val catalog = remember(database, context) { CatalogUpdates(database) { downloadPublicCatalog(context) } }
+        val installed by remember(database) { database.downloadedCatalogDao().observeInstallInfo() }
+            .collectAsState(initial = null)
         Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                CatalogUpdateSection(english, catalog::check, catalog::download, ::hasNetwork)
+                CatalogUpdateSection(english, catalog::check, catalog::download, ::hasNetwork, builtInCount, installed)
             }
         }
     }

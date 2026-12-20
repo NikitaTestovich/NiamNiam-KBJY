@@ -229,6 +229,11 @@ object StarterCatalog {
         else -> null
     }
 
+    internal fun builtInCount(foods: List<Food>, regional: Collection<List<RegionalFood>>): Int {
+        val cards = foods.asSequence() + regional.asSequence().flatten().map { it.food }
+        return cards.distinctBy { it.source to it.sourceRecordId }.count()
+    }
+
     fun load(context: Context): List<Food> {
         val localizedNames = context.assets.open("fndds_ru.json").bufferedReader().use { JSONObject(it.readText()) }
         val text = context.assets.open("fndds_2021_2023.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
