@@ -37,6 +37,9 @@ object LabelRecognizer {
             )
             try {
                 val retry = readText(root, reduced, "eng+rus").orEmpty()
+                if (bitmap.width >= bitmap.height && !LabelParser.hasBasisHeader(retry)) {
+                    recoverMissingHeader(primary) { width -> readColourLabel(root, bitmap, width) }?.let { return it }
+                }
                 return parseImage(root, reduced, retry)
             } finally {
                 if (reduced !== bitmap) reduced.recycle()
@@ -66,6 +69,20 @@ object LabelRecognizer {
                 }
             },
         )
+
+    // On coloured packaging the red channel can preserve letters lost in the mixed greyscale image.
+    private fun readColourLabel(root: File, source: Bitmap, width: Int): String {
+        val height = (source.height.toDouble() * width / source.width).roundToInt().coerceAtLeast(1)
+        val scaled = source.scale(width, height, filter = true)
+        try {
+            val adjusted = evenLabelLighting(scaled, redChannelOnly = true)
+            return try {
+                readText(root, adjusted, "rus").orEmpty()
+            } finally { adjusted.recycle() }
+        } finally {
+            if (scaled !== source) scaled.recycle()
+        }
+    }
 
     private fun readSmallerImage(root: File, bitmap: Bitmap): String {
         val width = (bitmap.width * RUSSIAN_RETRY_SCALE).roundToInt()

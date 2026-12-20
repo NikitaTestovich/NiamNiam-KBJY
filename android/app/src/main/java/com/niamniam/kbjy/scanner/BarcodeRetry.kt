@@ -8,6 +8,9 @@ import com.google.zxing.DecodeHintType
 import com.google.zxing.MultiFormatReader
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.ReaderException
+import com.google.zxing.oned.EAN13Reader
+import com.google.zxing.common.BitArray
+import com.google.zxing.NotFoundException
 import com.google.zxing.common.HybridBinarizer
 
 /** Runs on a worker thread. A narrow or sideways EAN can escape the first pass. */
@@ -42,6 +45,8 @@ internal fun completeCodes(photo: Bitmap, primary: List<DetectedCode>): List<Det
         val rotated = ByteArray(luminance.size)
         for (y in 0 until h) for (x in 0 until w) rotated[x * h + h - y - 1] = luminance[y * w + x]
         read(rotated, h, w, BarcodeFormat.EAN_13)
+            ?: readStripedEan(luminance, w, h)
+            ?: readStripedEan(rotated, h, w)
     }
     return buildList {
         addAll(primary)
@@ -55,4 +60,48 @@ internal fun completeCodes(photo: Bitmap, primary: List<DetectedCode>): List<Det
             }
         }
     }
+}
+
+// A single scan line through glare or a damaged bar can yield a different valid checksum.
+// Average three adjacent rows and require the same digits on two disjoint strips.
+private fun readStripedEan(bytes: ByteArray, width: Int, height: Int): String? {
+    if (width < 95 || height < 6) return null
+    val reader = EAN13Reader()
+    val seen = mutableSetOf<String>()
+    val stride = maxOf(3, height / 512)
+    val pixels = ByteArray(width)
+    for (scale in if (width >= 4 * 95) listOf(1, 4) else listOf(1)) {
+        seen.clear()
+        val size = width / scale
+        val binarizer = HybridBinarizer(PlanarYUVLuminanceSource(pixels, size, 1, 0, 0, size, 1, false))
+        var bits = BitArray(size)
+        for (y in 0..(height - 3) step stride) {
+            var offset = y * width
+            for (x in 0 until size) {
+                var sum = 0
+                repeat(scale) {
+                    sum += (bytes[offset].toInt() and 255) + (bytes[offset + width].toInt() and 255) +
+                        (bytes[offset + 2 * width].toInt() and 255)
+                    offset++
+                }
+                pixels[x] = (sum / (scale * 3)).toByte()
+            }
+            bits = try {
+                binarizer.getBlackRow(0, bits)
+            } catch (_: NotFoundException) {
+                continue
+            }
+            for (direction in 0..1) {
+                if (direction == 1) bits.reverse()
+                val code = try {
+                    reader.decodeRow(0, bits, null).text
+                } catch (_: ReaderException) {
+                    continue
+                }
+                if (!seen.add(code)) return code
+                break
+            }
+        }
+    }
+    return null
 }

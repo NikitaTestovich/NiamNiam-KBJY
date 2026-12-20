@@ -61,6 +61,28 @@ class BarcodeTest {
         }
     }
 
+    @Test fun brokenThinBarsNeedConsistentReadsAcrossSeparateStrips() {
+        val value = "4006381333931"
+        val matrix = MultiFormatWriter().encode(value, BarcodeFormat.EAN_13, 420, 90)
+        val photo = Bitmap.createBitmap(620, 480, Bitmap.Config.ARGB_8888)
+        try {
+            photo.eraseColor(android.graphics.Color.WHITE)
+            val noisy = IntArray(matrix.width * matrix.height) { i ->
+                val x = i % matrix.width
+                val y = i / matrix.width
+                if (matrix[x, y] && (x + y) % 3 != 0) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+            }
+            photo.setPixels(noisy, 0, matrix.width, 40, 350, matrix.width, matrix.height)
+            val promo = DetectedCode(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE, "promo")
+            val codes = completeCodes(photo, listOf(promo))
+            assertEquals(value, (selectCode(codes) as CodeSelection.Selected).code.value)
+            assertEquals(promo, codes.first())
+            photo.eraseColor(android.graphics.Color.WHITE)
+            photo.setPixels(noisy, 0, matrix.width, 40, 351, matrix.width, 3)
+            assertEquals(listOf(promo), completeCodes(photo, listOf(promo)))
+        } finally { photo.recycle() }
+    }
+
     @Test fun noFalsePositiveOnUnmarkedFrames() {
         val scanner = BarcodeScanning.getClient()
         val frame = Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888)

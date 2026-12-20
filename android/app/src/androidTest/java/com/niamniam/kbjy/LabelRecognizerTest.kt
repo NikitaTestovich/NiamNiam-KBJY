@@ -18,6 +18,23 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class LabelRecognizerTest {
+    @Test fun redChannelSeparatesColoursWithEqualGreyscaleIntensity() {
+        val source = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888)
+        source.eraseColor(android.graphics.Color.rgb(200, 0, 0))
+        source.setPixel(8, 8, android.graphics.Color.rgb(0, 100, 0))
+        val mixed = evenLabelLighting(source)
+        val isolated = evenLabelLighting(source, redChannelOnly = true)
+        try {
+            assertEquals(mixed.getPixel(0, 0), mixed.getPixel(8, 8))
+            assertEquals(android.graphics.Color.BLACK, isolated.getPixel(8, 8))
+            assertEquals(android.graphics.Color.rgb(0, 100, 0), source.getPixel(8, 8))
+        } finally {
+            mixed.recycle()
+            isolated.recycle()
+            source.recycle()
+        }
+    }
+
     @Test fun localContrastPreservesDarkTextAndHandlesNarrowImagesWithoutChangingSource() {
         for ((width, height) in listOf(1 to 1, 2 to 25, 40 to 30)) {
             val source = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)

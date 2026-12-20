@@ -38,3 +38,17 @@ internal fun parseLabelWithRetry(
 }
 
 private fun ParsedLabel.nutrients() = listOf(calories, protein, fat, carbs)
+
+private val russianNutrient = Regex("""белк|жир|углевод""", RegexOption.IGNORE_CASE)
+private val printedEnergy = Regex("""(?<![\d.,/])(\d+(?:[.,]\d+)?)\s*ккал(?!\p{L})""", RegexOption.IGNORE_CASE)
+
+// A missing header must never be inferred from portion weight or the nutritional values.
+internal fun recoverMissingHeader(text: String, read: (Int) -> String): ParsedLabel? {
+    if (LabelParser.hasBasisHeader(text) || !russianNutrient.containsMatchIn(text)) return null
+    val token = printedEnergy.findAll(text).singleOrNull() ?: return null
+    val energy = token.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
+    val first = LabelParser.parse(read(800))
+    if (first.basis != LabelBasis.PER_100_GRAMS || first.calories != energy ||
+        reviewLabel(first).isNotEmpty()) return null
+    return first.takeIf { it == LabelParser.parse(read(1100)) }
+}

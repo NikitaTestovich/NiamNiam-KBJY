@@ -86,9 +86,11 @@ class DiaryMoveUiTest {
         compose.onNodeWithTag("move-previous").performClick()
         compose.onNodeWithText("Dinner").performClick()
         compose.onNodeWithText("Amount (ml)").performScrollTo().performTextReplacement("300")
-        compose.onNodeWithText("Save").performClick()
+        compose.submitDiaryEdit("Save")
         compose.waitUntil(5000) { compose.onAllNodesWithText("Could not save. Try again.").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Save").performClick()
+        assertEquals(1, attempts.get())
+        assertNull(saved.get())
+        compose.submitDiaryEdit("Save")
         compose.onNodeWithText("Save").assertIsNotEnabled()
         pending.complete(Unit)
         compose.waitUntil(5000) { saved.get() != null }

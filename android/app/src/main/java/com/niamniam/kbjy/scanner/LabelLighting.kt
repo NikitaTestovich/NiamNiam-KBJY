@@ -6,7 +6,7 @@ import androidx.core.graphics.createBitmap
 
 // Remove slow changes in brightness while preserving small dark strokes on a shaded label.
 // Rolling column sums keep the cost linear in the pixel count regardless of the window size.
-internal fun evenLabelLighting(source: Bitmap): Bitmap {
+internal fun evenLabelLighting(source: Bitmap, redChannelOnly: Boolean = false): Bitmap {
     val width = source.width
     val height = source.height
     val radius = maxOf(8, maxOf(width, height) / 70)
@@ -16,7 +16,9 @@ internal fun evenLabelLighting(source: Bitmap): Bitmap {
         source.getPixels(row, 0, width, 0, y, width, 1)
         for (x in row.indices) {
             val color = row[x]
-            grey[y * width + x] = ((Color.red(color) + 2 * Color.green(color) + Color.blue(color)) / 4).toByte()
+            val intensity = if (redChannelOnly) Color.red(color)
+                else (Color.red(color) + 2 * Color.green(color) + Color.blue(color)) / 4
+            grey[y * width + x] = intensity.toByte()
         }
     }
 

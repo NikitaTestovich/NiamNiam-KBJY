@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -33,6 +34,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+
+// The keyboard can move the sheet between looking up Save and dispatching a touch.
+internal fun SemanticsNodeInteractionsProvider.submitDiaryEdit(label: String) {
+    onNode(hasText(label) and hasAnyAncestor(hasTestTag("diary-sheet")))
+        .assertIsDisplayed()
+        .assertIsEnabled()
+        .performSemanticsAction(SemanticsActions.OnClick)
+}
 
 class HistoryScreenTest {
     @get:Rule val compose = createComposeRule()
@@ -137,11 +146,7 @@ class HistoryScreenTest {
         compose.onNodeWithText("2,9").assertExists()
         val editedName = "Йогурт вишнёвый"
         compose.onNodeWithText("Название").performTextReplacement(editedName)
-        // Opening the IME can move the sheet between locating the button and dispatching a touch.
-        compose.onNode(hasText("Сохранить") and hasAnyAncestor(hasTestTag("diary-sheet")))
-            .assertIsDisplayed()
-            .assertIsEnabled()
-            .performSemanticsAction(SemanticsActions.OnClick)
+        compose.submitDiaryEdit("Сохранить")
         compose.waitUntil(10_000) { updated.get() != null }
         assertEquals(entry.copy(name = editedName), updated.get())
     }
@@ -173,7 +178,7 @@ class HistoryScreenTest {
         compose.onNodeWithText("Объём воды, мл").performTextReplacement("0")
         compose.onNodeWithText("Сохранить").assertIsNotEnabled()
         compose.onNodeWithText("Объём воды, мл").performTextReplacement("500,246")
-        compose.onNodeWithText("Сохранить").performClick()
+        compose.submitDiaryEdit("Сохранить")
         compose.waitUntil(10_000) { updated.get() != null }
         assertEquals(entry.copy(amount = 250.0, drinkMl = 500.246), updated.get())
     }
@@ -202,7 +207,7 @@ class HistoryScreenTest {
         Log.i("HistoryScreenTest", "Replacing portion")
         compose.onNodeWithText("Количество (мл)").performTextReplacement("250")
         Log.i("HistoryScreenTest", "Saving edited entry")
-        compose.onNodeWithText("Сохранить").performClick()
+        compose.submitDiaryEdit("Сохранить")
         compose.waitUntil(10_000) { updated.get() != null }
         val saved = checkNotNull(updated.get())
         assertEquals(100.0, saved.calories, 0.001)

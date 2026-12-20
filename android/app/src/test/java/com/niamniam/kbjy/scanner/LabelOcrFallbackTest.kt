@@ -6,6 +6,24 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 class LabelOcrFallbackTest {
+    @Test fun requiresTwoMatchingCompleteTablesAndTheOriginalEnergyToRecoverALostHeader() {
+        val raw = "жиры 7 г, углеводы 60 г\nценность - 380 ккал"
+        val table = "Пищевая ценность в 100 г\nбелки 13 г, жиры 7 г, углеводы 60 г\nэнергетическая\nценность - 380 ккал"
+        fun recover(first: String, second: String) = recoverMissingHeader(raw) { if (it == 800) first else second }
+        assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 380.0, 13.0, 7.0, 60.0), recover(table, table))
+        for (different in listOf(table.replace("13 г", "15 г"), table.replace("100 г", "100 мл"))) {
+            assertNull(recover(table, different))
+        }
+        for (bad in listOf(table.replace("380", "580"), table.replace("13 г", "130 г"),
+                table.replace("13 г", "13"), table.replace("100 г", "100 г на порцию"))) {
+            assertNull(recover(bad, bad))
+        }
+        for (unknown in listOf("380 ккал", raw + "\n200 ккал", "На 100 г\n" + raw, "На порцию\n" + raw)) {
+            assertNull(recoverMissingHeader(unknown) { unexpectedRead() })
+        }
+    }
+
+
     @Test fun acceptsOnlyACompleteSecondTableWithTheSameEnergyAndBasisWhenMacrosWereLost() {
         val header = "Пищевая ценность в 100 г продукта\nЭнергетическая ценность 360 ккал"
         val table = "$header\nБелки 13 г\nЖиры 6,5 г\nУглеводы 58 г"
