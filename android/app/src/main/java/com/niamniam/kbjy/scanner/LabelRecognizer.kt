@@ -48,8 +48,23 @@ object LabelRecognizer {
     private fun parseImage(root: File, bitmap: Bitmap, text: String): ParsedLabel =
         parseLabelWithRetry(
             text,
-            readEnglish = { readText(root, bitmap, "eng").orEmpty() },
-            readSmallerRussian = { readSmallerImage(root, bitmap) },
+            readEnglish = {
+                readText(root, bitmap, "eng", autoLayout = text.contains("Nutrition Facts", ignoreCase = true)).orEmpty()
+            },
+            readRussian = { mode ->
+                when (mode) {
+                    RussianPass.ORIGINAL -> readText(root, bitmap, "rus").orEmpty()
+                    RussianPass.SMALLER -> readSmallerImage(root, bitmap)
+                    RussianPass.EVEN_LIGHTING -> {
+                        val adjusted = evenLabelLighting(bitmap)
+                        try {
+                            readText(root, adjusted, "rus", autoLayout = true).orEmpty()
+                        } finally {
+                            adjusted.recycle()
+                        }
+                    }
+                }
+            },
         )
 
     private fun readSmallerImage(root: File, bitmap: Bitmap): String {
@@ -64,10 +79,11 @@ object LabelRecognizer {
         }
     }
 
-    private fun readText(root: File, bitmap: Bitmap, language: String): String? {
+    private fun readText(root: File, bitmap: Bitmap, language: String, autoLayout: Boolean = false): String? {
         val api = TessBaseAPI()
         try {
             if (!api.init(root.absolutePath, language)) return null
+            if (autoLayout) api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
             api.setImage(bitmap)
             return api.getUTF8Text().orEmpty()
         } finally {

@@ -1,20 +1,29 @@
 package com.niamniam.kbjy.scanner
 
 private val englishBasis = Regex("""\bper\s*(?:100\s*(?:ml|g)\b|serving\b)""", RegexOption.IGNORE_CASE)
-private val russianBasis = Regex("""(?<![\p{L}\p{N}])на\s*(?:100\s*(?:мл|г)(?!\p{L})|порци\p{L}*)""", RegexOption.IGNORE_CASE)
+
+internal enum class RussianPass { ORIGINAL, SMALLER, EVEN_LIGHTING }
 
 internal fun parseLabelWithRetry(
     text: String,
     readEnglish: () -> String,
-    readSmallerRussian: () -> String,
+    readRussian: (RussianPass) -> String,
 ): ParsedLabel {
     val primary = LabelParser.parse(text)
     val primaryValues = primary.nutrients()
     if (primary.basis == null || primaryValues.none { it == null }) return primary
-    val (retry, minimumOverlap) = when {
-        englishBasis.containsMatchIn(text) -> LabelParser.parse(readEnglish()) to 1
-        russianBasis.containsMatchIn(text) -> LabelParser.parse(readSmallerRussian(), allowRussianGramLookalike = true) to 2
-        else -> return primary
+    val (retry, minimumOverlap) = if (englishBasis.containsMatchIn(text)) {
+        LabelParser.parse(readEnglish()) to 1
+    } else {
+        // If only the energy survived a shadow, accept a complete independent reading.
+        // Never reconstruct a table from a single matching macronutrient or ambiguous rows.
+        if (primary.calories != null && primaryValues.count { it != null } == 1 && primary.conflicts.isEmpty()) {
+            val complete = LabelParser.parse(readRussian(RussianPass.EVEN_LIGHTING))
+            return if (complete.basis == primary.basis && complete.calories == primary.calories &&
+                reviewLabel(complete).isEmpty()) complete else primary
+        }
+        val mode = if (text.contains("на 100", ignoreCase = true)) RussianPass.SMALLER else RussianPass.ORIGINAL
+        LabelParser.parse(readRussian(mode), allowRussianGramLookalike = mode == RussianPass.SMALLER) to 2
     }
     if (retry.basis != primary.basis) return primary
     val overlap = primaryValues.zip(retry.nutrients()).filter { (first, second) -> first != null && second != null }

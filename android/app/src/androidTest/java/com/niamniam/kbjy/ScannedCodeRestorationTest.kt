@@ -145,7 +145,16 @@ class ScannedCodeRestorationTest {
                         .fetchSemanticsNodes().isNotEmpty()
                 }
                 compose.onNodeWithText(name).assertExists()
+                fun assertNutrition(expectedFat: String) {
+                    mapOf("Калории, ккал" to "120", "Белки, г" to "5", "Жиры, г" to expectedFat,
+                        "Углеводы, г" to "20", "Порция, г" to "50").forEach { (label, expected) ->
+                        val field = compose.onNodeWithText(label).performScrollTo().fetchSemanticsNode()
+                        assertEquals(label, expected, field.config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+                    }
+                }
+                assertNutrition("3")
                 compose.onNodeWithText("Жиры, г").performScrollTo().performTextReplacement("3,5")
+                assertNutrition("3,5")
                 compose.onNodeWithText("Сохранить").performClick()
                 compose.waitUntil(10_000) { runBlocking { dao.findByBarcode(code) } != null }
                 val saved = checkNotNull(runBlocking { dao.findByBarcode(code) })
@@ -159,7 +168,10 @@ class ScannedCodeRestorationTest {
                 val lunch = runBlocking { dao.entriesBetween(today, today) }.single { it.name == name }
                 assertEquals("lunch", lunch.meal)
                 assertEquals(60.0, lunch.calories, 0.0)
+                assertEquals(50.0, lunch.amount, 0.0)
+                assertEquals(2.5, lunch.protein, 0.0)
                 assertEquals(1.75, lunch.fat, 0.0)
+                assertEquals(10.0, lunch.carbohydrate, 0.0)
 
                 compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Добавить на обед")).fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()

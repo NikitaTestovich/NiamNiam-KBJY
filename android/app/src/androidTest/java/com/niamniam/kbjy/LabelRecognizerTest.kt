@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.googlecode.tesseract.android.TessBaseAPI
 import com.niamniam.kbjy.scanner.decodePhoto
+import com.niamniam.kbjy.scanner.evenLabelLighting
 import com.niamniam.kbjy.scanner.LabelBasis
 import com.niamniam.kbjy.scanner.LabelRecognizer
 import com.niamniam.kbjy.scanner.ParsedLabel
@@ -17,6 +18,24 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class LabelRecognizerTest {
+    @Test fun localContrastPreservesDarkTextAndHandlesNarrowImagesWithoutChangingSource() {
+        for ((width, height) in listOf(1 to 1, 2 to 25, 40 to 30)) {
+            val source = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            source.eraseColor(android.graphics.Color.LTGRAY)
+            source.setPixel(0, 0, android.graphics.Color.BLACK)
+            val adjusted = evenLabelLighting(source)
+            try {
+                assertEquals(android.graphics.Color.BLACK, source.getPixel(0, 0))
+                val background = adjusted.getPixel(width - 1, height - 1)
+                assertEquals(android.graphics.Color.rgb(193, 193, 193), background)
+                if (height > 1) assertEquals(android.graphics.Color.BLACK, adjusted.getPixel(0, 0))
+            } finally {
+                adjusted.recycle()
+                source.recycle()
+            }
+        }
+    }
+
     @Test
     fun bundledModelsReadClearRussianNutritionLabel() = verifyLabel(
         "nutrition-ru.png", ParsedLabel(LabelBasis.PER_100_GRAMS, 120.0, 5.0, 3.0, 20.0),

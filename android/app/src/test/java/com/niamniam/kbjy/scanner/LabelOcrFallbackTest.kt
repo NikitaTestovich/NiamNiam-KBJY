@@ -6,12 +6,43 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 class LabelOcrFallbackTest {
+    @Test fun acceptsOnlyACompleteSecondTableWithTheSameEnergyAndBasisWhenMacrosWereLost() {
+        val header = "Пищевая ценность в 100 г продукта\nЭнергетическая ценность 360 ккал"
+        val table = "$header\nБелки 13 г\nЖиры 6,5 г\nУглеводы 58 г"
+        fun read(retry: String) = parseLabelWithRetry(header, ::unexpectedRead) { mode ->
+            assertEquals(RussianPass.EVEN_LIGHTING, mode)
+            retry
+        }
+        assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 360.0, 13.0, 6.5, 58.0), read(table))
+        for (retry in listOf(table.replace("360", "380"), table.replace("100 г", "100 мл"),
+                table.replace("58 г", "58"), table.replace("58 г", "158 г"))) {
+            assertEquals(LabelParser.parse(header), read(retry))
+        }
+    }
+
+    @Test fun preservesConflictingHeadersAndRowsDuringContrastRecovery() {
+        val header = "Пищевая ценность в 100 г продукта\nЭнергетическая ценность 360 ккал"
+        val duplicate = "$header\nБелки 11 г\nБелки 13 г"
+        val full = "$header\nБелки 13 г\nЖиры 6,5 г\nУглеводы 58 г"
+        assertEquals(LabelParser.parse(duplicate), parseLabelWithRetry(duplicate, ::unexpectedRead) { full })
+        val ambiguous = "$header\nна порцию"
+        assertEquals(LabelParser.parse(ambiguous), parseLabelWithRetry(ambiguous, ::unexpectedRead, { unexpectedRead() }))
+    }
+
+    @Test fun corroboratesRussianNutrientsWhenTheHeaderDoesNotStartWithNa() {
+        val text = "100 гпродукта содержат: белка - 11, жира - 10 г, углеводов - 7 г. Калорийность - 122 ккал."
+        val second = text.replace("11,", "1 г,")
+        assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 122.0, 1.0, 10.0, 7.0),
+            parseLabelWithRetry(text, ::unexpectedRead) { second })
+        assertNull(parseLabelWithRetry(text, ::unexpectedRead) { second.replace("122", "125") }.protein)
+    }
+
     private val incompleteEnglish = "per 100 g\nEnergy 120 kcal\nProtein 5 g\nFat 3 a"
     private val incompleteRussian = "на 100 г\nЭнергия 120 ккал\nБелки 5 г\nЖиры Зг\nУглеводы 20 г"
 
     @Test
     fun fillsMissingFieldFromAnAgreeingEnglishPass() {
-        val result = parseLabelWithRetry(incompleteEnglish, readSmallerRussian = ::unexpectedRead, readEnglish = {
+        val result = parseLabelWithRetry(incompleteEnglish, readRussian = { unexpectedRead() }, readEnglish = {
             "per 100 g\nProtein 5 g\nFat 3 g"
         })
         assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 120.0, 5.0, 3.0, null), result)
@@ -24,7 +55,7 @@ class LabelOcrFallbackTest {
             "per 100 g\nEnergy 120 kcal\nProtein 6 g\nFat 3 g",
             "per 100 g\nFat 3 g",
         )) {
-            val result = parseLabelWithRetry(incompleteEnglish, { retry }, ::unexpectedRead)
+            val result = parseLabelWithRetry(incompleteEnglish, { retry }, { unexpectedRead() })
             assertEquals(LabelParser.parse(incompleteEnglish), result)
             assertNull(result.fat)
         }
@@ -38,7 +69,7 @@ class LabelOcrFallbackTest {
             "per serving and per 100 g\nEnergy 120 kcal",
             "Цена 100 г\nЭнергия 120 ккал",
         )) {
-            assertEquals(LabelParser.parse(text), parseLabelWithRetry(text, ::unexpectedRead, ::unexpectedRead))
+            assertEquals(LabelParser.parse(text), parseLabelWithRetry(text, ::unexpectedRead, { unexpectedRead() }))
         }
     }
 
@@ -70,9 +101,9 @@ class LabelOcrFallbackTest {
         val expected = ParsedLabel(LabelBasis.PER_100_GRAMS, 165.0, 5.0, 5.0, 25.0)
         for (row in fields) {
             val partial = text(fields - row)
-            assertEquals(expected, parseLabelWithRetry(partial, { text(fields) }, ::unexpectedRead))
+            assertEquals(expected, parseLabelWithRetry(partial, { text(fields) }, { unexpectedRead() }))
             val ambiguous = text(fields + row.replace("5", "6"))
-            val result = parseLabelWithRetry(ambiguous, { text(fields) }, ::unexpectedRead)
+            val result = parseLabelWithRetry(ambiguous, { text(fields) }, { unexpectedRead() })
             assertEquals(LabelParser.parse(ambiguous), result)
             assertEquals(1, result.conflicts.size)
         }

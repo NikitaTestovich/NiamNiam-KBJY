@@ -16,16 +16,22 @@ data class ParsedLabel(
 object LabelParser {
     private val basisPatterns = listOf(
         LabelBasis.PER_100_GRAMS to Regex(
-            """(?:на|per)\s*100\s*(?:г|g)(?![а-яa-z])|пищевая\s+ценность\s+100\s*г\s*продукта|(?<![\d.,])100\s*г\s*продукта\s+содерж""",
+            """(?:(?<!\p{L})на|per)\s*100\s*(?:г|g)(?![а-яa-z])|пищевая\s+ценность\s+(?:в\s+)?100\s*г(?:\s*продукта)?(?!\p{L})|(?<![\d.,])100\s*г\s*продукта\s+содерж""",
         ),
-        LabelBasis.PER_100_MILLILITERS to Regex("""(?:на|per)\s*100\s*(?:мл|ml)(?![а-яa-z])"""),
-        LabelBasis.PER_SERVING to Regex("""(?:на\s+порци\p{L}*|per\s+serving)"""),
+        LabelBasis.PER_100_MILLILITERS to Regex("""(?:(?<!\p{L})на|per|пищевая\s+ценность\s+(?:в\s+)?)\s*100\s*(?:мл|ml)(?!\p{L})"""),
+        LabelBasis.PER_SERVING to Regex("""(?:(?<!\p{L})на\s+порци\p{L}*|per\s+serving)"""),
     )
     private val columnGap = Regex(
         """[\p{Zs}\t|:/_—–-]*(?:\(?[\p{Zs}\t]*\d+(?:[.,]\d+)?[\p{Zs}\t]*(?:мл|ml|г|g)[\p{Zs}\t]*\)?[\p{Zs}\t|:/_—–-]*)?"""
     )
     // A printed divider can add one stray OCR character attached to the next heading.
     private val dividerNoise = Regex("""([|_—–-])[a-zа-я]$""")
+
+    private val usCalories = Regex("""(?m)^[ \t]*calories\s+(\d+(?:[.,]\d+)?)[ \t]*$""")
+    private val continuedEnergy = Regex(
+        """(энергетическая[ \t]+ценность(?:[ \t]*\(калорийность\))?)[ \t]*\r?\n(?=[ \t|а]*\d+(?:[.,]\d+)?\s*(?:кдж|ккал))"""
+    )
+    private val fatSubtype = Regex("""\b(?:(?:mono|poly)?unsaturated|saturated|trans)\s*fat\b""")
 
     internal fun hasBasisHeader(text: String): Boolean {
         val normalized = text.lowercase(Locale.ROOT)
@@ -41,7 +47,12 @@ object LabelParser {
         val conflicts = mutableSetOf<LabelField>()
 
         // A single printed line may contain several nutrients. Restrict each number to its own field.
-        val lines = normalized.split(Regex("""\r?\n|(?<![а-яёa-z])(?=белк|жир|углевод|protein|fat\b|carbohydrate|carbs\b)"""))
+        val rows = if (column.basis == LabelBasis.PER_SERVING && "nutrition facts" in normalized) {
+            normalized.replace(usCalories, "calories $1 kcal")
+        } else normalized
+        val lines = rows.replace(continuedEnergy, "$1 ")
+            .replace(fatSubtype, "\n")
+            .split(Regex("""\r?\n|(?<![а-яёa-z])(?=белк|жир|углевод|пищевые\s+волокна|protein|fat\b|carbohydrate|carbs\b)"""))
         fun findValue(field: LabelField, names: Regex, unit: Regex): Double? {
             val matching = lines.mapNotNull { line ->
                 names.find(line)?.let { line.substring(it.range.last + 1) }
@@ -63,9 +74,9 @@ object LabelParser {
         val kcal = Regex("""(?<![\d.,-])(\d+(?:[.,]\d+)?)\s*(?:ккал|kcal)(?![а-яa-z])""")
         return ParsedLabel(
             basis = column.basis,
-            calories = findValue(LabelField.CALORIES, Regex("""энерг|калори|energy|calories"""), kcal),
+            calories = findValue(LabelField.CALORIES, Regex("""энерг|калори|energy|^\s*calories\b"""), kcal),
             protein = findValue(LabelField.PROTEIN, Regex("""белк|protein"""), grams),
-            fat = findValue(LabelField.FAT, Regex("""жир|fat"""), grams),
+            fat = findValue(LabelField.FAT, Regex("""жир|(?<![a-z])fat(?![a-z])"""), grams),
             carbs = findValue(LabelField.CARBS, Regex("""углевод|carbohydrate|carbs"""), grams),
             conflicts = conflicts.toSet(),
         )

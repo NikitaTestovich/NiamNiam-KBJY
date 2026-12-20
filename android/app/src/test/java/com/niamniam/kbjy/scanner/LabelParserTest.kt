@@ -6,6 +6,36 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LabelParserTest {
+    @Test fun readsFoodAndDrinkHeadersWithoutUsingNetWeightOrFibre() {
+        for (header in listOf("Пищевая ценность в 100 г продукта", "ПИЩЕВАЯ ЦЕННОСТЬ В 100 ГПРОДУКТА")) {
+            val text = "$header\nБелки 13,0 г Жиры 6,5 г Углеводы 55 г пищевые волокна 10 г\nЭнергетическая ценность 360 ккал/1510 кДж"
+            assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 360.0, 13.0, 6.5, 55.0), LabelParser.parse(text))
+        }
+        for (header in listOf("Пищевая ценность 100 мл продукта", "Пищевая ценность в 100 мл*")) {
+            val text = "$header\nЭнергетическая ценность (калорийность)\nа 27,4 кДж (13,6 ккал)"
+            assertEquals(ParsedLabel(LabelBasis.PER_100_MILLILITERS, 13.6, null, null, null), LabelParser.parse(text))
+        }
+        for (header in listOf("Масса нетто 100 г", "Объем 100 мл", "Цена 100 г", "Пищевая ценность 100 граммовка")) {
+            assertNull(LabelParser.parse("$header\nБелки 5 г").basis)
+        }
+        assertNull(LabelParser.parse("на 100 г\nЭнергия\nна порцию 50 ккал").calories)
+    }
+
+    @Test fun readsUsServingWithoutTreatingDailyAdviceOrFatSubtypesAsTotals() {
+        val heading = "Nutrition Facts\nServing size 1 oz (30g)\nAmount Per Serving\n"
+        val body = "\nTotal Fat 10g 13%\nSaturated Fat 6g\nTrans Fat 0g\nTotal Carbohydrate 15g\nProtein 3g\n2,000 calories a day"
+        for (energy in listOf("Calories 170", "Calories\n170", "Calories 170 kcal")) {
+            assertEquals(ParsedLabel(LabelBasis.PER_SERVING, 170.0, 3.0, 10.0, 15.0), LabelParser.parse(heading + energy + body))
+        }
+        for (energy in listOf("Calories 170 kJ", "Calories 170 340", "Calories 170%", "Calories from Fat 90")) {
+            assertNull(LabelParser.parse(heading + energy + body).calories)
+        }
+        assertNull(LabelParser.parse("Per serving\nCalories 170").calories)
+        assertNull(LabelParser.parse("Nutrition Facts\nPer 100 g\nCalories 170").calories)
+        assertNull(LabelParser.parse(heading + "Saturated Fat 6g").fat)
+        assertNull(LabelParser.parse(heading + "Calories 170\nCalories 200").calories)
+    }
+
     @Test fun oneLineNeverBorrowsTheNextNutrientOrHeaderWeight() {
         val label = LabelParser.parse("ПИЩЕВАЯ ЦЕННОСТЬ 100 Г ПРОДУКТА: БЕЛКИ - 2.5, УГЛЕВОДЫ 149 Г.")
         assertEquals(LabelBasis.PER_100_GRAMS, label.basis)
