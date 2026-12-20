@@ -64,6 +64,20 @@ class LabelOcrFallbackTest {
         }
     }
 
+    @Test fun fillsEachMissingFieldButNeverResolvesDuplicateRowsByGuessing() {
+        val fields = listOf("Energy 165 kcal", "Protein 5 g", "Fat 5 g", "Carbohydrates 25 g")
+        fun text(rows: List<String>) = "per 100 g\n" + rows.joinToString("\n")
+        val expected = ParsedLabel(LabelBasis.PER_100_GRAMS, 165.0, 5.0, 5.0, 25.0)
+        for (row in fields) {
+            val partial = text(fields - row)
+            assertEquals(expected, parseLabelWithRetry(partial, { text(fields) }, ::unexpectedRead))
+            val ambiguous = text(fields + row.replace("5", "6"))
+            val result = parseLabelWithRetry(ambiguous, { text(fields) }, ::unexpectedRead)
+            assertEquals(LabelParser.parse(ambiguous), result)
+            assertEquals(1, result.conflicts.size)
+        }
+    }
+
     private fun unexpectedRead(): String {
         fail("Unexpected second OCR pass")
         return ""

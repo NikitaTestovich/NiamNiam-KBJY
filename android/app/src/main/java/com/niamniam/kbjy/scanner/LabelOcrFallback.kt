@@ -21,10 +21,10 @@ internal fun parseLabelWithRetry(
     if (overlap.size < minimumOverlap || overlap.any { (first, second) -> first != second }) return primary
 
     return primary.copy(
-        calories = primary.calories ?: retry.calories,
-        protein = primary.protein ?: retry.protein,
-        fat = primary.fat ?: retry.fat,
-        carbs = primary.carbs ?: retry.carbs,
+        calories = primary.calories ?: retry.calories.takeUnless { LabelField.CALORIES in primary.conflicts },
+        protein = primary.protein ?: retry.protein.takeUnless { LabelField.PROTEIN in primary.conflicts },
+        fat = primary.fat ?: retry.fat.takeUnless { LabelField.FAT in primary.conflicts },
+        carbs = primary.carbs ?: retry.carbs.takeUnless { LabelField.CARBS in primary.conflicts },
     )
 }
 

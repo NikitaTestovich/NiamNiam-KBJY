@@ -2,9 +2,28 @@ package com.niamniam.kbjy.scanner
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LabelParserTest {
+    @Test fun oneLineNeverBorrowsTheNextNutrientOrHeaderWeight() {
+        val label = LabelParser.parse("ПИЩЕВАЯ ЦЕННОСТЬ 100 Г ПРОДУКТА: БЕЛКИ - 2.5, УГЛЕВОДЫ 149 Г.")
+        assertEquals(LabelBasis.PER_100_GRAMS, label.basis)
+        assertNull(label.protein)
+        assertEquals(149.0, label.carbs)
+        assertTrue(LabelIssue(LabelField.CARBS, IssueReason.RANGE) in reviewLabel(label))
+        val joined = LabelParser.parse("100 гпродукта содержат:\nбелка - 11, РР- 0.18\nжира - 10 г, углеводов - 7 г.\nКалорийность - 122 ккал.")
+        assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 122.0, null, 10.0, 7.0), joined)
+    }
+
+    @Test fun recognizesNutritionHeadersWithoutPrepositionAndKeepsNetWeightSeparate() {
+        for (header in listOf("100 г продукта содержат:", "Пищевая ценность 100 г продукта")) {
+            val label = LabelParser.parse("$header\nбелка - 1 г\nжира - 10 г\nуглеводов - 7 г.\nКалорийность - 122 ккал.\nМасса нетто 220 г")
+            assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 122.0, 1.0, 10.0, 7.0), label)
+        }
+        assertNull(LabelParser.parse("Масса нетто 100 г продукта\nБелки 8 г").basis)
+    }
+
     @Test fun distinguishesUnreadableHeadersFromAmbiguousOrValidOnes() {
         assertEquals(false, LabelParser.hasBasisHeader("на LOOT\nЭнергия 120 ккал"))
         assertEquals(true, LabelParser.hasBasisHeader("НА 100 Г"))
@@ -51,7 +70,7 @@ class LabelParserTest {
             Carbohydrates 20 g    10 g
             """.trimIndent()
         )
-        assertEquals(ParsedLabel(LabelBasis.PER_100_MILLILITERS, 45.0, 0.5, null, 10.0), result)
+        assertEquals(ParsedLabel(LabelBasis.PER_100_MILLILITERS, 45.0, 0.5, null, 10.0, setOf(LabelField.FAT)), result)
     }
 
     @Test fun doesNotReadColumnsWhenHeadersAreOnDifferentLinesOrRepeat() {

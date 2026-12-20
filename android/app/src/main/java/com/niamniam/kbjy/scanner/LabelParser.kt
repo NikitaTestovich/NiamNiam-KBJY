@@ -10,11 +10,14 @@ data class ParsedLabel(
     val protein: Double?,
     val fat: Double?,
     val carbs: Double?,
+    val conflicts: Set<LabelField> = emptySet(),
 )
 
 object LabelParser {
     private val basisPatterns = listOf(
-        LabelBasis.PER_100_GRAMS to Regex("""(?:на|per)\s*100\s*(?:г|g)(?![а-яa-z])"""),
+        LabelBasis.PER_100_GRAMS to Regex(
+            """(?:на|per)\s*100\s*(?:г|g)(?![а-яa-z])|пищевая\s+ценность\s+100\s*г\s*продукта|(?<![\d.,])100\s*г\s*продукта\s+содерж""",
+        ),
         LabelBasis.PER_100_MILLILITERS to Regex("""(?:на|per)\s*100\s*(?:мл|ml)(?![а-яa-z])"""),
         LabelBasis.PER_SERVING to Regex("""(?:на\s+порци\p{L}*|per\s+serving)"""),
     )
@@ -33,16 +36,25 @@ object LabelParser {
 
     internal fun parse(text: String, allowRussianGramLookalike: Boolean): ParsedLabel {
         val normalized = text.lowercase(Locale.ROOT)
-        val column = findColumn(normalized) ?: return ParsedLabel(null, null, null, null, null)
+        val column = findColumn(normalized) ?: return ParsedLabel(null, null, null, null, null,
+            if (hasBasisHeader(normalized)) setOf(LabelField.BASIS) else emptySet())
+        val conflicts = mutableSetOf<LabelField>()
 
-        val lines = normalized.lines()
-        fun findValue(names: Regex, unit: Regex): Double? {
-            val matching = lines.filter { names.containsMatchIn(it) }
+        // A single printed line may contain several nutrients. Restrict each number to its own field.
+        val lines = normalized.split(Regex("""\r?\n|(?<![а-яёa-z])(?=белк|жир|углевод|protein|fat\b|carbohydrate|carbs\b)"""))
+        fun findValue(field: LabelField, names: Regex, unit: Regex): Double? {
+            val matching = lines.mapNotNull { line ->
+                names.find(line)?.let { line.substring(it.range.last + 1) }
+            }
+            if (matching.size > 1) conflicts += field
             if (matching.size != 1) return null
             val values = unit.findAll(matching.single()).map {
                 it.groupValues[1].replace(',', '.').toDoubleOrNull()
             }.toList()
-            if (values.size != column.count) return null
+            if (values.size != column.count) {
+                if (values.isNotEmpty()) conflicts += field
+                return null
+            }
             return values[column.index]?.takeIf(Double::isFinite)
         }
 
@@ -51,10 +63,11 @@ object LabelParser {
         val kcal = Regex("""(?<![\d.,-])(\d+(?:[.,]\d+)?)\s*(?:ккал|kcal)(?![а-яa-z])""")
         return ParsedLabel(
             basis = column.basis,
-            calories = findValue(Regex("""энерг|калори|energy|calories"""), kcal),
-            protein = findValue(Regex("""белк|protein"""), grams),
-            fat = findValue(Regex("""жир|fat"""), grams),
-            carbs = findValue(Regex("""углевод|carbohydrate|carbs"""), grams),
+            calories = findValue(LabelField.CALORIES, Regex("""энерг|калори|energy|calories"""), kcal),
+            protein = findValue(LabelField.PROTEIN, Regex("""белк|protein"""), grams),
+            fat = findValue(LabelField.FAT, Regex("""жир|fat"""), grams),
+            carbs = findValue(LabelField.CARBS, Regex("""углевод|carbohydrate|carbs"""), grams),
+            conflicts = conflicts.toSet(),
         )
     }
 

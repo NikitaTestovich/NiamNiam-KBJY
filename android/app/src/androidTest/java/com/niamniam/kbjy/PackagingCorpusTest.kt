@@ -22,8 +22,11 @@ class PackagingCorpusTest {
         val mode = InstrumentationRegistry.getArguments().getString("corpus")
         require(mode == "codes" || mode == "labels")
         val dir = File(context.cacheDir, "packaging072")
-        val photos = dir.listFiles().orEmpty().filter { it.name.matches(Regex("[0-9]+-[0-9]+[.]jpg")) }.sorted()
-        check(photos.isNotEmpty())
+        val selected = InstrumentationRegistry.getArguments().getString("photos")?.split(",")?.toSet()
+        val photos = dir.listFiles().orEmpty().filter {
+            it.name.matches(Regex("[0-9]+-[0-9]+[.]jpg")) && (selected == null || it.name in selected)
+        }.sorted()
+        check(photos.isNotEmpty() && (selected == null || photos.size == selected.size))
         val scanner = BarcodeScanning.getClient()
         try {
             for (file in photos) {
@@ -47,6 +50,15 @@ class PackagingCorpusTest {
                             }
                         } else {
                             val label = LabelRecognizer.recognize(context, bitmap)
+                            if (InstrumentationRegistry.getArguments().getString("diagnose") == "true") {
+                                val api = com.googlecode.tesseract.android.TessBaseAPI()
+                                try {
+                                    check(api.init(File(context.filesDir, "tesseract").absolutePath, "eng+rus"))
+                                    api.setImage(bitmap)
+                                    row.put("raw", api.getUTF8Text())
+                                } finally { api.recycle() }
+                            }
+                            row.put("issues", JSONArray(reviewLabel(label).map { "${it.field}:${it.reason}" }))
                             row.put("basis", label.basis?.name)
                                 .put("kcal", label.calories).put("protein", label.protein)
                                 .put("fat", label.fat).put("carbs", label.carbs)
