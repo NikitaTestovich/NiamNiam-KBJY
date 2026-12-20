@@ -11,6 +11,10 @@ import com.niamniam.kbjy.data.favoriteKey
 import com.niamniam.kbjy.data.CatalogInstallInfo
 import com.niamniam.kbjy.update.fetchSignedCatalog
 import com.niamniam.kbjy.update.verifyCatalog
+import com.niamniam.kbjy.data.movedTo
+import com.niamniam.kbjy.reports.DailyReports
+import com.niamniam.kbjy.reports.XlsxExporter
+import java.time.LocalDate
 import java.io.IOException
 import java.net.URL
 import java.security.cert.Certificate
@@ -177,6 +181,51 @@ class CatalogUpdatesTest {
             assertEquals(CatalogInstallInfo(1, 200L), state.observeInstallInfo().first())
             assertEquals(listOf(key), db.favoriteDao().observeKeys().first())
             assertEquals(saved.copy(caloriesPer100 = 78.0), state.installed().single())
+        } finally { db.close() }
+    }
+
+    @Test fun movedDrinkAndCatalogCorrectionAgreeAcrossDiaryChartAndExport() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, DiaryDatabase::class.java).build()
+        try {
+            val dao = db.diaryDao()
+            val first = LocalDate.of(2026, 12, 19)
+            val second = first.plusDays(1)
+            val a = first.toString()
+            val b = second.toString()
+            var body = snapshot()
+            val client = CatalogUpdates(db) { body }
+            client.download(requireNotNull(client.check()))
+            val saved = db.downloadedCatalogDao().installed().single()
+            dao.insert(saved.entry(a, 150.0, "lunch"))
+            val juice = Food(name = "Сок", unit = "ml", caloriesPer100 = 45.0, proteinPer100 = 0.5,
+                fatPer100 = 0.0, carbohydratePer100 = 10.75).entry(a, 250.0, "breakfast")
+            val id = dao.insert(juice)
+            assertEquals(217.5, dao.observeDailyCalories(a, b).first().single().calories, 0.0)
+            dao.update(juice.copy(id = id).movedTo(second, "snack"))
+
+            body = snapshot(card.replace("70,", "78,"), 2)
+            client.download(requireNotNull(client.check()))
+            val updated = requireNotNull(dao.findFood(saved.id))
+            dao.insert(updated.entry(b, 150.0, "dinner"))
+            val rows = dao.entriesBetween(a, b)
+            assertEquals(3, rows.size)
+            assertEquals(dao.observeDay(a).first() + dao.observeDay(b).first(), rows)
+            val report = DailyReports.create(first, second, rows)
+            val chart = dao.observeDailyCalories(a, b).first().associate { it.date to it.calories }
+            assertEquals(mapOf(a to 105.0, b to 229.5), chart)
+            assertEquals(chart, report.days.associate { it.date.toString() to it.calories })
+            assertEquals(listOf(null, 250.0), report.days.map { it.drinkMl })
+            assertEquals(listOf(3.0, 4.25), report.days.map { it.protein })
+            assertEquals(listOf(1.5, 1.5), report.days.map { it.fat })
+            assertEquals(listOf(18.0, 44.875), report.days.map { it.carbohydrate })
+            if (context.packageName == "com.niamniam.kbjy.visual072") {
+                for (locale in listOf("ru", "en")) {
+                    context.openFileOutput("review-$locale.xlsx", 0).use {
+                        XlsxExporter.write(report, it, english = locale == "en")
+                    }
+                }
+            }
         } finally { db.close() }
     }
 

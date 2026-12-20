@@ -4,6 +4,9 @@ import android.app.Instrumentation
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.MediaStore
+import android.view.WindowManager.LayoutParams
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -78,6 +81,22 @@ class ManualFoodNavigationTest {
                     .forEach { database.deletePersonalFood(it.id) }
             }
         }
+    }
+
+    @Suppress("DEPRECATION")
+    @Test fun editingCarbohydratesKeepsNavigationAndSaveVisible() = withDiary { scenario, _ ->
+        compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+        compose.onNodeWithText("Создать").performClick()
+        val carbs = compose.onNodeWithText("Углеводы, г")
+        carbs.performScrollTo().performClick().performTextInput("12")
+        // A hardware keyboard on CI can mask the whole-window pan seen with the soft keyboard.
+        scenario.onActivity { activity ->
+            assertEquals(LayoutParams.SOFT_INPUT_ADJUST_RESIZE,
+                activity.window.attributes.softInputMode and LayoutParams.SOFT_INPUT_MASK_ADJUST)
+        }
+        carbs.assertIsFocused().assertIsDisplayed()
+        compose.onNodeWithText("Назад").assertIsDisplayed()
+        compose.onNodeWithText("Сохранить").assertIsDisplayed()
     }
 
     @Test fun secondCreateStartsEmpty() = withDiary { scenario, dao ->

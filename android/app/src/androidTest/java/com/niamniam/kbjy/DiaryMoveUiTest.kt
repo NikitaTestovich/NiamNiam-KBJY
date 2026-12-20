@@ -46,6 +46,17 @@ class DiaryMoveUiTest {
         } finally { db.close() }
     }
 
+    @Test fun fluidPreviewUsesTheChosenLanguageAndHidesInsignificantZeros() {
+        val english = androidx.compose.runtime.mutableStateOf(false)
+        val amount = juice.copy(amount = 250.5, drinkMl = 250.5)
+        compose.setContent { DiaryEntryEditor(amount, english.value, {}, {}) }
+        compose.onNodeWithText("Жидкость: 250,5 мл").assertExists()
+        compose.runOnIdle { english.value = true }
+        compose.onNodeWithText("Fluid: 250.5 ml").assertExists()
+        compose.onNodeWithText("Amount (ml)").performScrollTo().performTextReplacement("300")
+        compose.onNodeWithText("Fluid: 300 ml").assertExists()
+    }
+
     @Test fun dateAndMealSurviveRecreationWithoutRoundingTheOriginalVolume() {
         val entry = juice.copy(amount = 200.1234, drinkMl = 175.3245, calories = 95.12345)
         val saved = AtomicReference<DiaryEntry>()

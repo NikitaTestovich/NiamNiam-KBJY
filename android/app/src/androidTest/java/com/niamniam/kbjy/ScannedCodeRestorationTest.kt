@@ -314,47 +314,47 @@ class ScannedCodeRestorationTest {
             prefs.edit().putString("state", prior).commit()
         }
     }
+}
 
-    private fun barcodeCaptureMonitor(
-        instrumentation: Instrumentation,
-        code: String,
-        format: BarcodeFormat,
-        labelFixture: String? = null,
-        secondCode: String? = null,
-        cancelFirst: Boolean = false,
-    ) = object : Instrumentation.ActivityMonitor() {
-        private var captures = 0
+internal fun barcodeCaptureMonitor(
+    instrumentation: Instrumentation,
+    code: String,
+    format: BarcodeFormat,
+    labelFixture: String? = null,
+    secondCode: String? = null,
+    cancelFirst: Boolean = false,
+) = object : Instrumentation.ActivityMonitor() {
+    private var captures = 0
 
-        override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
-            if (intent.action != MediaStore.ACTION_IMAGE_CAPTURE) return null
-            @Suppress("DEPRECATION")
-            val output = intent.getParcelableExtra<Uri>(MediaStore.EXTRA_OUTPUT)!!
-            captures++
-            if (cancelFirst && captures == 1) return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
-            if (labelFixture != null && captures == 2) {
-                instrumentation.context.assets.open("ocr/$labelFixture").use { label ->
-                    checkNotNull(instrumentation.targetContext.contentResolver.openOutputStream(output)).use { label.copyTo(it) }
-                }
-                return Instrumentation.ActivityResult(Activity.RESULT_OK, null)
-            }
-            val bitmap = Bitmap.createBitmap(900, 900, Bitmap.Config.ARGB_8888)
-            bitmap.eraseColor(android.graphics.Color.WHITE)
-            for ((i, value) in listOfNotNull(code, secondCode).withIndex()) {
-                val matrix = MultiFormatWriter().encode(value, format, 800, if (secondCode == null) 800 else 300)
-                val pixels = IntArray(matrix.width * matrix.height) { index ->
-                    if (matrix[index % matrix.width, index / matrix.width]) android.graphics.Color.BLACK
-                    else android.graphics.Color.WHITE
-                }
-                bitmap.setPixels(pixels, 0, matrix.width, 50, 50 + 450 * i, matrix.width, matrix.height)
-            }
-            try {
-                instrumentation.targetContext.contentResolver.openOutputStream(output)!!.use {
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-                }
-            } finally {
-                bitmap.recycle()
+    override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+        if (intent.action != MediaStore.ACTION_IMAGE_CAPTURE) return null
+        @Suppress("DEPRECATION")
+        val output = intent.getParcelableExtra<Uri>(MediaStore.EXTRA_OUTPUT)!!
+        captures++
+        if (cancelFirst && captures == 1) return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+        if (labelFixture != null && captures == 2) {
+            instrumentation.context.assets.open("ocr/$labelFixture").use { label ->
+                checkNotNull(instrumentation.targetContext.contentResolver.openOutputStream(output)).use { label.copyTo(it) }
             }
             return Instrumentation.ActivityResult(Activity.RESULT_OK, null)
         }
+        val bitmap = Bitmap.createBitmap(900, 900, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(android.graphics.Color.WHITE)
+        for ((i, value) in listOfNotNull(code, secondCode).withIndex()) {
+            val matrix = MultiFormatWriter().encode(value, format, 800, if (secondCode == null) 800 else 300)
+            val pixels = IntArray(matrix.width * matrix.height) { index ->
+                if (matrix[index % matrix.width, index / matrix.width]) android.graphics.Color.BLACK
+                else android.graphics.Color.WHITE
+            }
+            bitmap.setPixels(pixels, 0, matrix.width, 50, 50 + 450 * i, matrix.width, matrix.height)
+        }
+        try {
+            instrumentation.targetContext.contentResolver.openOutputStream(output)!!.use {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        } finally {
+            bitmap.recycle()
+        }
+        return Instrumentation.ActivityResult(Activity.RESULT_OK, null)
     }
 }

@@ -263,7 +263,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }) { insets ->
-                  Surface(Modifier.fillMaxSize().padding(insets)) {
+                  Surface(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)) {
                     when (screen) {
                         "label" -> Column {
                             BackButton(english, onClick = { screen = "new" })

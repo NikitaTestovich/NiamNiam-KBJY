@@ -122,7 +122,8 @@ private fun EditEntryDialog(entry: DiaryEntry, english: Boolean, busy: Boolean, 
                 DiaryField(fat, { fat = it }, label = if (english) "Fat, g" else "Жиры, г")
                 DiaryField(carbs, { carbs = it }, label = if (english) "Carbohydrates, g" else "Углеводы, г")
                 if (entry.drinkMl > 0 && volume != null) {
-                    Text((if (english) "Fluid: %.2f ml" else "Жидкость: %.2f мл").format(volume))
+                    val fluid = formatDecimal(volume, english)
+                    Text(if (english) "Fluid: $fluid ml" else "Жидкость: $fluid мл")
                 }
                 if (error) Text(if (english) "Could not save. Try again." else "Не удалось сохранить. Попробуйте ещё раз.")
             }

@@ -1,6 +1,9 @@
 package com.niamniam.kbjy
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -48,11 +51,16 @@ class WeightScreenTest {
         compose.onNodeWithText("Вес, кг").assertDoesNotExist()
         compose.onNodeWithText("Записать вес").performScrollTo().performClick()
         compose.onNodeWithText("Дата замера", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Вес, кг").performTextReplacement("0")
-        compose.onNodeWithText("Сохранить").performClick()
+        fun submitWeight(value: String) {
+            compose.onNodeWithText("Вес, кг").performTextReplacement(value)
+            // The IME can move the sheet between locating Save and delivering a touch.
+            compose.onNodeWithText("Сохранить").assertIsEnabled().assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.OnClick)
+        }
+        submitWeight("0")
         compose.onNodeWithText("Введите вес больше нуля.").assertExists()
-        compose.onNodeWithText("Вес, кг").performTextReplacement("72,56")
-        compose.onNodeWithText("Сохранить").performClick()
+        assertEquals(0, dao.measurements.value.size)
+        submitWeight("72,56")
 
         compose.waitUntil(5_000) { dao.measurements.value.size == 1 }
         compose.onNodeWithText("Для сравнения нужен замер за другой день.").assertExists()
