@@ -12,6 +12,7 @@ android {
     }
     defaultConfig {
         applicationId = providers.gradleProperty("deviceTestApplicationId").getOrElse("com.niamniam.kbjy")
+        manifestPlaceholders["appLabel"] = if (applicationId == "com.niamniam.kbjy") "NiamNiam KBJY" else "NiamNiam QA"
         minSdk = 26
         targetSdk = 37
         versionCode = providers.gradleProperty("appVersionCode").get().toInt()
@@ -50,6 +51,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.exif)
     implementation(libs.mlkit.barcode)
+    implementation(libs.zxing.core)
     implementation(libs.tesseract)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
@@ -59,7 +61,6 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
-    androidTestImplementation(libs.zxing.core)
 }
 
 // Measured unit-test baseline for hand-written, Android-independent source files.

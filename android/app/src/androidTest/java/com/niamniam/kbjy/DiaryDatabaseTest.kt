@@ -26,6 +26,26 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class DiaryDatabaseTest {
+    @Test fun duplicateBarcodeDoesNotOverwriteFood() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, DiaryDatabase::class.java).build()
+        try {
+            val dao = db.diaryDao()
+            val food = Food(0, "Original", "г", 100.0, 4.0, 4.0, 12.0)
+            val original = food.copy(id = dao.insertFood(food))
+            dao.insertBarcode(FoodBarcode("0797589001046", original.id))
+            val entry = DiaryEntry(0, "2026-12-19", "lunch", "New", 100.0, "г", 120.0, 4.0, 4.0, 17.0)
+            for (code in listOf("0797589001046", "797589001046")) {
+                val conflict = runCatching { dao.saveNewFoodAndEntry(food.copy(name = "New"), entry, code) }.exceptionOrNull()
+                assertEquals(original, (conflict as com.niamniam.kbjy.data.DuplicateBarcodeException).existing)
+                assertEquals(listOf(original), dao.observeFoods().first())
+                assertTrue(dao.observeDay(entry.date).first().isEmpty())
+                assertEquals(original, dao.findByBarcode("0797589001046"))
+                assertNull(dao.findByBarcode("797589001046"))
+            }
+        } finally { db.close() }
+    }
+
     @Test
     fun deletingPersonalFoodClearsOwnedDetailsAndKeepsSnapshotsAndSharedFood() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()

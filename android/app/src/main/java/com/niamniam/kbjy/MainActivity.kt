@@ -44,8 +44,8 @@ import com.niamniam.kbjy.scanner.ManualFoodUnit
 import com.niamniam.kbjy.scanner.CaptureScreen
 import com.niamniam.kbjy.scanner.LabelRecognizer
 import com.niamniam.kbjy.scanner.ParsedLabel
-import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.common.InputImage
+import com.niamniam.kbjy.scanner.BarcodeScreen
+import com.niamniam.kbjy.data.DuplicateBarcodeException
 import com.niamniam.kbjy.profile.AppTheme
 import com.niamniam.kbjy.profile.AppLanguage
 import com.niamniam.kbjy.profile.NiamNiamTheme
@@ -157,6 +157,8 @@ class MainActivity : ComponentActivity() {
                 var entryDate by rememberSaveable { mutableStateOf<String?>(null) }
                 var choosingMeal by rememberSaveable { mutableStateOf(false) }
                 var scannedCode by rememberSaveable { mutableStateOf<String?>(null) }
+                var scannedAlternate by rememberSaveable { mutableStateOf<String?>(null) }
+                var duplicate by rememberSaveable(stateSaver = selectedFoodSaver) { mutableStateOf<Food?>(null) }
                 var scanError by remember { mutableStateOf(false) }
                 var waterDate by rememberSaveable { mutableStateOf<String?>(null) }
                 var todayEditingId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -287,33 +289,25 @@ class MainActivity : ComponentActivity() {
                                 },
                             )
                         }
-                        "scan" -> Column {
-                            BackButton(english, onClick = { scannedCode = null; recognizedLabel = null; screen = "foods" })
-                            if (scanError) Text(if (english) "Code not recognized. Try again." else "Код не распознан. Попробуйте ещё раз.")
-                            CaptureScreen(
-                                english = english,
-                                forBarcode = true,
-                                onManualEntry = { scannedCode = null; screen = "new" },
-                                onImageCaptured = { bitmap ->
-                                    val scanner = BarcodeScanning.getClient()
-                                    scanner.process(InputImage.fromBitmap(bitmap, 0))
-                                        .addOnSuccessListener { codes ->
-                                            if (screen != "scan") return@addOnSuccessListener
-                                            val code = codes.firstNotNullOfOrNull { it.rawValue }
-                                            if (code == null) scanError = true
-                                            else scope.launch {
-                                                val food = dao.findByBarcode(code)
-                                                    ?: StarterCatalog.alternateBarcode(code)?.let { dao.findByBarcode(it) }
-                                                if (screen != "scan") return@launch
-                                                if (food == null) { scannedCode = code; screen = "new" }
-                                                else { scannedCode = null; selected = food; screen = "foods" }
-                                            }
-                                        }
-                                        .addOnFailureListener { scanError = true }
-                                        .addOnCompleteListener { scanner.close(); bitmap.recycle() }
-                                },
-                            )
-                        }
+                        "scan" -> BarcodeScreen(
+                            english = english,
+                            onBack = { scannedCode = null; recognizedLabel = null; screen = "foods" },
+                            onManual = { scannedCode = null; screen = "new" },
+                            onCode = { code ->
+                                val food = dao.lookupCode(code.value, code.alternate)
+                                if (screen == "scan") {
+                                    if (food == null) {
+                                        scannedCode = code.value
+                                        scannedAlternate = code.alternate
+                                        screen = "new"
+                                    } else {
+                                        scannedCode = null
+                                        selected = food
+                                        screen = "foods"
+                                    }
+                                }
+                            },
+                        )
                         "profile_error" -> Text("Не удалось прочитать сохранённый профиль. Данные сохранены на устройстве.", modifier = Modifier.padding(24.dp))
                         "history" -> Column {
                             HistoryScreen(
@@ -541,7 +535,8 @@ class MainActivity : ComponentActivity() {
                                         } else if (savingToMyFoods) {
                                             dao.insertFood(food)
                                         } else {
-                                            dao.saveNewFoodAndEntry(food, food.entry(saveDate, input.portion, meal, if (input.isDrink) input.portion else 0.0), scannedCode)
+                                            dao.saveNewFoodAndEntry(food, food.entry(saveDate, input.portion, meal, if (input.isDrink) input.portion else 0.0),
+                                                scannedCode, scannedAlternate)
                                         }
                                         manualFoodState.removeState("manual-food")
                                         scannedCode = null
@@ -549,6 +544,8 @@ class MainActivity : ComponentActivity() {
                                         scanError = false
                                         screen = finishFoodForm(if (entryDate == null) "today" else "history")
                                         entryDate = null
+                                    } catch (e: DuplicateBarcodeException) {
+                                        if (screen == "new") duplicate = e.existing
                                     } catch (e: CancellationException) { throw e }
                                     catch (_: Exception) { saveError = true }
                                     finally { saving = false }
@@ -767,6 +764,23 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                   }
+                }
+                duplicate?.let { existing ->
+                    DiarySheet(
+                        onDismissRequest = { duplicate = null },
+                        title = { Text(if (english) "Code already in use" else "Код уже используется") },
+                        text = { Text(if (english) "This code belongs to “${existing.name}”. Opening it discards your draft."
+                            else "Этот код уже привязан к «${existing.name}». При переходе введённые данные будут потеряны.") },
+                        dismissButton = { DiaryAction(secondary = true, onClick = { duplicate = null }) {
+                            Text(if (english) "Keep editing" else "Продолжить ввод")
+                        } },
+                        confirmButton = { DiaryAction(onClick = {
+                            duplicate = null
+                            manualFoodChanged = false
+                            screen = closeManualFood()
+                            selected = existing
+                        }) { Text(if (english) "Open saved product" else "Открыть сохранённый продукт") } },
+                    )
                 }
                 if (screen == "new" && confirmManualExit) {
                     DiarySheet(

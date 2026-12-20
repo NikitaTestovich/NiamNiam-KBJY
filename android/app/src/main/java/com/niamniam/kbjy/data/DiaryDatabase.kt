@@ -52,6 +52,8 @@ data class Food(
 @Entity(tableName = "food_barcodes")
 data class FoodBarcode(@PrimaryKey val code: String, val foodId: Long)
 
+internal class DuplicateBarcodeException(val existing: Food) : IllegalStateException("Code already linked")
+
 @Entity(tableName = "downloaded_catalog_foods")
 internal data class DownloadedCatalogFood(@PrimaryKey val proposalId: String, val foodId: Long)
 
@@ -105,6 +107,9 @@ interface DiaryDao {
     @Query("SELECT foods.* FROM foods INNER JOIN food_barcodes ON foods.id = food_barcodes.foodId WHERE food_barcodes.code = :code LIMIT 1")
     suspend fun findByBarcode(code: String): Food?
 
+    suspend fun lookupCode(code: String, alternate: String?): Food? =
+        findByBarcode(code) ?: alternate?.let { findByBarcode(it) }
+
     @Insert
     suspend fun insertBarcode(barcode: FoodBarcode)
 
@@ -124,7 +129,11 @@ interface DiaryDao {
     suspend fun transferFavorite(source: String, recordId: String, localId: String)
 
     @Transaction
-    suspend fun saveNewFoodAndEntry(food: Food, entry: DiaryEntry, code: String? = null) {
+    suspend fun saveNewFoodAndEntry(
+        food: Food, entry: DiaryEntry, code: String? = null,
+        alternate: String? = code?.let { StarterCatalog.alternateBarcode(it) },
+    ) {
+        if (code != null) lookupCode(code, alternate)?.let { throw DuplicateBarcodeException(it) }
         val id = insertFood(food)
         // Keep the star and the saved portion on the same card after its first diary entry.
         if (food.id == 0L && food.source != FoodSource.SHARED_CATALOG) {

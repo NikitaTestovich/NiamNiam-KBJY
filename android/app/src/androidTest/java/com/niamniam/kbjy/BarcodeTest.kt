@@ -2,7 +2,7 @@ package com.niamniam.kbjy
 
 import android.graphics.Bitmap
 import androidx.test.core.app.ApplicationProvider
-import com.niamniam.kbjy.scanner.decodePhoto
+import com.niamniam.kbjy.scanner.*
 import java.io.File
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.barcode.BarcodeScanning
@@ -20,20 +20,35 @@ class BarcodeTest {
             for ((format, value) in listOf(
                 BarcodeFormat.QR_CODE to "NIAMNIAM-TEST",
                 BarcodeFormat.EAN_13 to "4006381333931",
+                BarcodeFormat.EAN_8 to "96385074",
+                BarcodeFormat.DATA_MATRIX to "010460123456789321ABC",
             )) {
                 val matrix = MultiFormatWriter().encode(value, format, 800, 800)
-                val pixels = IntArray(800 * 800) { index ->
-                    if (matrix[index % 800, index / 800]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                val pixels = IntArray(matrix.width * matrix.height) { index ->
+                    if (matrix[index % matrix.width, index / matrix.width]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
                 }
-                val bitmap = Bitmap.createBitmap(pixels, 800, 800, Bitmap.Config.ARGB_8888)
+                val bitmap = Bitmap.createBitmap(1000, 1000, Bitmap.Config.ARGB_8888)
+                bitmap.eraseColor(android.graphics.Color.WHITE)
+                bitmap.setPixels(pixels, 0, matrix.width, (1000 - matrix.width) / 2, (1000 - matrix.height) / 2,
+                    matrix.width, matrix.height)
                 try {
                     val result = Tasks.await(scanner.process(InputImage.fromBitmap(bitmap, 0)))
-                    assertEquals(value, result.single().rawValue)
+                    fun decoded(photo: Bitmap, codes: List<com.google.mlkit.vision.barcode.common.Barcode>): DetectedCode {
+                        val primary = codes.mapNotNull { code -> code.rawValue?.let { DetectedCode(code.format, it) } }
+                        val values = completeCodes(photo, primary)
+                        assertEquals("Decoded $format", listOf(value), values.map { it.value })
+                        return values.single()
+                    }
+                    val detection = decoded(bitmap, result)
+                    assertEquals(listOf(detection), completeCodes(bitmap, listOf(detection)))
+                    if (format != BarcodeFormat.EAN_8) {
+                        assertEquals(listOf(detection), completeCodes(bitmap, emptyList()))
+                    }
                     val sampled = simulateLargePhoto(bitmap)
                     try {
                         assertEquals(1280, sampled.width)
                         val scan = Tasks.await(scanner.process(InputImage.fromBitmap(sampled, 0)))
-                        assertEquals(value, scan.single().rawValue)
+                        assertEquals(detection, decoded(sampled, scan))
                     } finally {
                         sampled.recycle()
                     }
@@ -43,6 +58,23 @@ class BarcodeTest {
             }
         } finally {
             scanner.close()
+        }
+    }
+
+    @Test fun noFalsePositiveOnUnmarkedFrames() {
+        val scanner = BarcodeScanning.getClient()
+        val frame = Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888)
+        try {
+            for (shade in listOf(android.graphics.Color.WHITE, android.graphics.Color.DKGRAY)) {
+                frame.eraseColor(shade)
+                val primary = Tasks.await(scanner.process(InputImage.fromBitmap(frame, 0))).mapNotNull { item ->
+                    item.rawValue?.let { DetectedCode(item.format, it) }
+                }
+                assertEquals(CodeSelection.Empty, selectCode(completeCodes(frame, primary)))
+            }
+        } finally {
+            scanner.close()
+            frame.recycle()
         }
     }
 
