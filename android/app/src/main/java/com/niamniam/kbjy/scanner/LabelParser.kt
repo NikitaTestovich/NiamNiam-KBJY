@@ -38,6 +38,11 @@ object LabelParser {
     )
     private val usCalories = Regex("""(?m)^[ \t]*calories\s+(\d+(?:[.,]\d+)?)[ \t]*$""")
     private val wrappedEnergyTitle = Regex("""энергетическая[ \t]*\r?\n[ \t]*ценность""")
+    // Bilingual labels may wrap a kJ / kcal pair at the slash and repeat the energy heading.
+    private val splitEnergyPair = Regex(
+        """((?:энерг|energy)[^\r\n]*\d[ \t]*(?:kj|кдж)(?:[ \t]*\((?:kj|кдж)\))?[ \t]*/)[ \t]*\r?\n""" +
+            """(?=[ \t|—–-]*(?:\p{L}[ \t]+)?\p{L}*(?:калорийность|calories)[ \t]+\d+(?:[.,]\d+)?[ \t]*(?:ккал|kcal)(?!\p{L}))"""
+    )
     private val continuedEnergy = Regex(
         """(энергетическая[ \t]+ценность(?:[ \t]*\(калорийность\))?)[ \t]*\r?\n(?=[ \t|а]*\d+(?:[.,]\d+)?\s*(?:кдж|ккал))"""
     )
@@ -61,6 +66,7 @@ object LabelParser {
             normalized.replace(usCalories, "calories $1 kcal")
         } else normalized
         val lines = rows.replace(wrappedEnergyTitle, "энергетическая ценность")
+            .replace(splitEnergyPair, "$1 ")
             .replace(continuedEnergy, "$1 ")
             .replace(fatSubtype, "\n")
             .split(Regex("""\r?\n|(?<![а-яёa-z])(?=белк|жир|углевод|пищевые\s+волокна|protein|fat\b|carbohydrate|carbs\b)"""))

@@ -6,6 +6,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LabelParserTest {
+    @Test fun readsSplitEnergyPairWithoutMergingUnrelatedCalorieRows() {
+        val header = "Пищевая ценность на 100 г\n"
+        val pair = "Energy/Energija |1566 kJ (кДж) /\n- о КалорйнстьКалорийность 372 kcal (ккал)"
+        assertEquals(372.0, LabelParser.parse(header + pair).calories)
+        assertEquals(125.0, LabelParser.parse(header + "Энергия 523 кДж /\r\nКалорийность 125 ккал").calories)
+        for (text in listOf(
+            pair + "\nЭнергия 90 ккал",
+            "Energy 1566 kJ /\nCalories per serving 90 kcal",
+            "Energy 1566 kJ /\nКалорийность 90 ккал 372 ккал",
+            "Energy 1566 kJ\nКалорийность 372 ккал",
+            "Energy 1566 kJ /\nКалорийность 37 2 ккал",
+        )) assertNull(text, LabelParser.parse(header + text).calories)
+    }
+
     @Test fun damagedAmountInBilingualRowDoesNotShiftTheServingValueTo100Grams() {
         val label = LabelParser.parse("На100г Hat шматок\nProtein/Eiweils/ Wg/r 0,9g/r\nFat 2,6g/r")
         assertNull(label.protein)
