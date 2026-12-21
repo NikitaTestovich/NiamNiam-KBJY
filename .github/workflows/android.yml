@@ -116,6 +116,8 @@ jobs:
             android/gradle/wrapper/gradle-wrapper.properties
       - name: Install compile SDK
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1"'
+      - name: Prepare Android 35 system image
+        run: python3 scripts/ci/install_emulator_image.py "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
       - name: Enable emulator hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
