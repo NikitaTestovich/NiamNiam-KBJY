@@ -2,7 +2,7 @@
 exif = "1.4.2"
 mlkitBarcode = "17.3.0"
 ocr = "4.9.0"
-zxing = "3.5.4"
+zxing = "3.6.0"
 agp = "9.5.3"
 kotlin = "2.5.0"
 coreKtx = "1.20.0"
