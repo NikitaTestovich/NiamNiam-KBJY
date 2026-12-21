@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -180,6 +182,34 @@ class ReportScreenRestorationTest {
             compose.onNodeWithText("Сохранить XLSX").assertIsNotEnabled()
             compose.onNodeWithText(link).performScrollTo().performClick()
             compose.waitUntil(10000) { compose.onAllNodes(hasText("Дни с едой: 1/", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun excludedDiarySheetStaysExcludedAfterRecreation() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder(context, DiaryDatabase::class.java).build()
+        try {
+            runBlocking {
+                database.diaryDao().insert(DiaryEntry(date = LocalDate.now().toString(), meal = "lunch",
+                    name = "Обед", amount = 100.0, unit = "г", calories = 75.0,
+                    protein = 2.0, fat = 1.0, carbohydrate = 14.0))
+            }
+            val restoration = StateRestorationTester(compose)
+            restoration.setContent { ReportScreen(database.diaryDao(), AppLanguage.RUSSIAN, onBack = {}) }
+            fun diarySheet() = compose.onNodeWithText("Записи дневника").performScrollTo()
+            fun awaitSheets() = compose.waitUntil(10_000) {
+                compose.onAllNodes(hasText("Листы XLSX")).fetchSemanticsNodes().isNotEmpty()
+            }
+            awaitSheets()
+            diarySheet().assertIsOn().performClick()
+            diarySheet().assertIsOff()
+            restoration.emulateSavedInstanceStateRestore()
+            awaitSheets()
+            diarySheet().assertIsOff()
+            compose.onNodeWithText("По дням").performScrollTo().assertIsOn()
         } finally {
             database.close()
         }
