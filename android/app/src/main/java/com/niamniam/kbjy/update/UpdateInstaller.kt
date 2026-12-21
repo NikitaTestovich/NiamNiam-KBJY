@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
 import java.io.File
+import com.niamniam.kbjy.privacy.TemporaryFiles
 import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -17,6 +18,7 @@ class UpdateInstaller(
         val dir = File(context.cacheDir, "updates")
         check(dir.isDirectory || dir.mkdirs())
         val file = File.createTempFile("update-", ".apk", dir)
+        check(TemporaryFiles.acquire(file))
         try {
             downloader.download(asset.asset.url, asset.sha256, file)
             val reader = ApkIdentityReader(context)
@@ -35,6 +37,8 @@ class UpdateInstaller(
         } catch (error: Throwable) {
             file.delete()
             throw error
+        } finally {
+            TemporaryFiles.release(file)
         }
     }
 }

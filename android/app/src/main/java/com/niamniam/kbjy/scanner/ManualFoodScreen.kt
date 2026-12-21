@@ -82,6 +82,9 @@ fun ManualFoodScreen(
     var attempted by rememberSaveable { mutableStateOf(false) }
     var showRecognitionNotice by rememberSaveable { mutableStateOf(recognized != null) }
     var fromLabel by rememberSaveable { mutableStateOf(usable != null) }
+    var confirmBasis by rememberSaveable { mutableStateOf(false) }
+    var conflicts by rememberSaveable { mutableStateOf(emptyList<LabelField>()) }
+    var confirmed by rememberSaveable { mutableStateOf(emptyList<LabelField>()) }
     val form = arrayListOf(name, calories, protein, fat, carbs, portion, labelServingSize,
         unit.name, isDrink.toString(), perServing.toString())
     val initialForm = rememberSaveable { form }
@@ -90,7 +93,20 @@ fun ManualFoodScreen(
     LaunchedEffect(recognized) {
         val label = recognized ?: return@LaunchedEffect
         showRecognitionNotice = true
-        if (label.basis != null) {
+        attempted = false
+        confirmBasis = label.basis == null
+        conflicts = label.conflicts.toList()
+        confirmed = emptyList()
+        if (label.basis == null && fromLabel) {
+            // A second photo with an unreadable header must not leave the old label in the form.
+            calories = ""
+            protein = ""
+            fat = ""
+            carbs = ""
+            labelServingSize = ""
+            perServing = false
+            fromLabel = false
+        } else if (label.basis != null) {
             labelServingSize = ""
             fromLabel = true
             perServing = label.basis == LabelBasis.PER_SERVING
@@ -119,7 +135,22 @@ fun ManualFoodScreen(
     val portionValue = read(portion, initialFood?.defaultPortion)?.takeIf { it > 0 }
     val labelSize = number(labelServingSize)?.takeIf { it > 0 }
     val multiplier = if (perServing && labelSize != null) 100.0 / labelSize else 1.0
-    val valid = name.isNotBlank() && calorieValue != null && proteinValue != null &&
+    val basis = when {
+        confirmBasis -> null
+        perServing -> LabelBasis.PER_SERVING
+        unit == ManualFoodUnit.MILLILITERS -> LabelBasis.PER_100_MILLILITERS
+        else -> LabelBasis.PER_100_GRAMS
+    }
+    val issues = if (showRecognitionNotice) reviewLabel(
+        ParsedLabel(basis, calorieValue, proteinValue, fatValue, carbsValue, conflicts.toSet())
+    ).filterNot { it.field in confirmed }.associateBy { it.field } else emptyMap()
+    fun chooseBasis() {
+        confirmBasis = false
+        conflicts = conflicts - LabelField.BASIS
+        confirmed = emptyList()
+    }
+    val valid = !confirmBasis && issues.values.none { it.reason == IssueReason.RANGE } &&
+        name.isNotBlank() && calorieValue != null && proteinValue != null &&
         fatValue != null && carbsValue != null && portionValue != null &&
         (!perServing || labelSize != null) && multiplier.isFinite() &&
         listOfNotNull(calorieValue, proteinValue, fatValue, carbsValue).all { (it * multiplier).isFinite() }
@@ -150,16 +181,25 @@ fun ManualFoodScreen(
                 error = (if (english) "Enter a product name." else "Укажите название продукта.")
                     .takeIf { attempted && name.isBlank() },
             )
+            if (confirmBasis) {
+                val conflict = LabelField.BASIS in conflicts
+                Text(when {
+                    conflict && english -> "Conflicting headings. Choose the correct column."
+                    conflict -> "Заголовки не совпадают. Выберите нужную колонку."
+                    english -> "Choose the amount these values refer to."
+                    else -> "Уточните, для какого количества указаны значения."
+                }, color = MaterialTheme.colorScheme.error)
+            }
             Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DiaryChoice(if (english) "Per 100" else "На 100", !perServing, modifier = Modifier.weight(1f)) { perServing = false }
-                DiaryChoice(if (english) "Per serving" else "На порцию", perServing, modifier = Modifier.weight(1f)) { perServing = true }
+                DiaryChoice(if (english) "Per 100" else "На 100", !confirmBasis && !perServing, modifier = Modifier.weight(1f)) { chooseBasis(); perServing = false }
+                DiaryChoice(if (english) "Per serving" else "На порцию", !confirmBasis && perServing, modifier = Modifier.weight(1f)) { chooseBasis(); perServing = true }
             }
             val nutritionBasis = if (perServing) {
                 if (english) "Per serving on the label" else "На порцию с этикетки"
             } else if (english) "Values per 100 $currentUnit" else "На 100 $currentUnit"
             Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DiaryChoice(gramUnit, unit == ManualFoodUnit.GRAMS, modifier = Modifier.weight(1f)) { unit = ManualFoodUnit.GRAMS; isDrink = false }
-                DiaryChoice(mlUnit, unit == ManualFoodUnit.MILLILITERS, modifier = Modifier.weight(1f)) { unit = ManualFoodUnit.MILLILITERS; isDrink = true }
+                DiaryChoice(gramUnit, unit == ManualFoodUnit.GRAMS, modifier = Modifier.weight(1f)) { confirmed = emptyList(); unit = ManualFoodUnit.GRAMS; isDrink = false }
+                DiaryChoice(mlUnit, unit == ManualFoodUnit.MILLILITERS, modifier = Modifier.weight(1f)) { confirmed = emptyList(); unit = ManualFoodUnit.MILLILITERS; isDrink = true }
             }
             onReadLabel?.let { readLabel ->
                 DiaryAction(onClick = readLabel, secondary = true) {
@@ -167,7 +207,7 @@ fun ManualFoodScreen(
                 }
             }
             Text(if (english) "Nutrition facts" else "Пищевая ценность", style = MaterialTheme.typography.titleMedium)
-            Text(nutritionBasis, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!confirmBasis) Text(nutritionBasis, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (unit == ManualFoodUnit.MILLILITERS) {
                 Row(Modifier.fillMaxWidth().toggleable(isDrink, role = Role.Checkbox, onValueChange = { isDrink = it }).padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -180,10 +220,30 @@ fun ManualFoodScreen(
                     if (english) "Labeled serving size, $currentUnit" else "Размер порции с этикетки, $currentUnit",
                     attempted && labelSize == null, english)
             }
-            NumberField(calories, { calories = it }, if (english) "Calories, kcal" else "Калории, ккал", attempted && calorieValue == null, english)
-            NumberField(protein, { protein = it }, if (english) "Protein, g" else "Белки, г", attempted && proteinValue == null, english)
-            NumberField(fat, { fat = it }, if (english) "Fat, g" else "Жиры, г", attempted && fatValue == null, english)
-            NumberField(carbs, { carbs = it }, if (english) "Carbohydrates, g" else "Углеводы, г", attempted && carbsValue == null, english)
+            @Composable
+            fun nutrient(field: LabelField, text: String, label: String, invalid: Boolean, update: (String) -> Unit) {
+                val reason = issues[field]?.reason
+                val hint = when (reason) {
+                    IssueReason.CONFLICT -> if (english) "Conflicting values. Enter the correct one." else "Значения не совпадают. Введите верное."
+                    IssueReason.MISSING -> if (english) "Value missing. Enter it from the label." else "Значение не распознано. Введите его с этикетки."
+                    IssueReason.RANGE -> if (english) "More than 100 g per 100 g. Check the label." else "Больше 100 г на 100 г. Сверьте с этикеткой."
+                    null -> null
+                }
+                NumberField(text, {
+                    conflicts = conflicts - field
+                    confirmed = confirmed - field
+                    update(it)
+                }, label, attempted && invalid, english, hint)
+                if (reason == IssueReason.RANGE) {
+                    androidx.compose.material3.TextButton(onClick = { confirmed = confirmed + field }) {
+                        Text(if (english) "I checked this value" else "Значение проверено")
+                    }
+                }
+            }
+            nutrient(LabelField.CALORIES, calories, if (english) "Calories, kcal" else "Калории, ккал", calorieValue == null) { calories = it }
+            nutrient(LabelField.PROTEIN, protein, if (english) "Protein, g" else "Белки, г", proteinValue == null) { protein = it }
+            nutrient(LabelField.FAT, fat, if (english) "Fat, g" else "Жиры, г", fatValue == null) { fat = it }
+            nutrient(LabelField.CARBS, carbs, if (english) "Carbohydrates, g" else "Углеводы, г", carbsValue == null) { carbs = it }
             val portionLabel = when {
                 catalogOnly && english -> "Usual portion, $currentUnit"
                 catalogOnly -> "Обычная порция, $currentUnit"
@@ -193,7 +253,9 @@ fun ManualFoodScreen(
             NumberField(portion, { portion = it }, portionLabel, attempted && portionValue == null, english)
             if (attempted && !valid) {
                 Text(
-                    if (perServing && labelSize == null) {
+                    if (confirmBasis || issues.values.any { it.reason == IssueReason.RANGE }) {
+                        if (english) "Review the highlighted fields." else "Проверьте выделенные поля."
+                    } else if (perServing && labelSize == null) {
                         if (english) "Enter the labeled serving size." else "Укажите размер порции с этикетки."
                     } else if (english) "Enter a name, non-negative nutrition values and a portion greater than zero."
                     else "Укажите название, неотрицательные значения и порцию больше нуля.",
@@ -214,10 +276,10 @@ fun ManualFoodScreen(
 }
 
 @Composable
-private fun NumberField(value: String, onChange: (String) -> Unit, label: String, error: Boolean, english: Boolean) {
+private fun NumberField(value: String, onChange: (String) -> Unit, label: String, error: Boolean, english: Boolean, hint: String? = null) {
     DiaryField(
         value, onChange, label,
-        error = (if (english) "Check this value." else "Проверьте значение.").takeIf { error },
+        error = hint ?: (if (english) "Check this value." else "Проверьте значение.").takeIf { error },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
     )
 }

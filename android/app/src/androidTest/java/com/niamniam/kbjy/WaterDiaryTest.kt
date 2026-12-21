@@ -153,7 +153,7 @@ class WaterDiaryTest {
                 compose.waitUntil(8_000) {
                     compose.onAllNodes(hasText("288 мл · 135,75 ккал") and breakfast).fetchSemanticsNodes().isNotEmpty()
                 }
-                compose.onNode(hasText("288 мл") and juiceActions).assertExists()
+                compose.onNode(hasText("288 мл · Завтрак") and juiceActions).assertExists()
                 val waterActions = hasAnyAncestor(hasTestTag("today-water-entry-${saved.id}"))
                 compose.onNode(hasContentDescription("Изменить") and waterActions).performScrollTo().performClick()
                 compose.onNodeWithText("Объём воды, мл").performTextReplacement("410")

@@ -1,5 +1,8 @@
 Third-party data and software notices
 
+ZXing Core 3.5.4. Copyright ZXing authors. Apache License 2.0.
+https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.4/
+
 U.S. Department of Agriculture, Agricultural Research Service.
 FNDDS 2021–2023. Foods and beverages, Ingredient Nutrient Values.
 https://www.ars.usda.gov/nea/bhnrc/fsrg

@@ -23,6 +23,10 @@ import com.niamniam.kbjy.data.StarterCatalog
 import com.niamniam.kbjy.data.hasNoNutrition
 import com.niamniam.kbjy.data.isWaterEntry
 import com.niamniam.kbjy.formatDecimal
+import com.niamniam.kbjy.displayUnit
+import com.niamniam.kbjy.data.mealId
+import com.niamniam.kbjy.data.movedTo
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -69,8 +73,11 @@ private fun EditEntryDialog(entry: DiaryEntry, english: Boolean, busy: Boolean, 
         EditWaterDialog(entry, english, busy, error, onDismiss, onSave)
         return
     }
+    var targetDate by rememberSaveable(entry.id) { mutableStateOf(entry.date) }
+    var meal by rememberSaveable(entry.id) { mutableStateOf(entry.meal.mealId()) }
     val displayedName = StarterCatalog.displayName(entry.name, english)
     val displayedAmount = formatDecimal(entry.amount, english)
+    val unit = displayUnit(entry.unit, english)
     var name by rememberSaveable(entry.id) { mutableStateOf(displayedName) }
     var amount by rememberSaveable(entry.id) { mutableStateOf(displayedAmount) }
     fun per100(value: Double): String = if (entry.amount > 0) formatDecimal(value / entry.amount * 100, english) else ""
@@ -92,6 +99,7 @@ private fun EditEntryDialog(entry: DiaryEntry, english: Boolean, busy: Boolean, 
     val carbohydrates = scaled(carbs, entry.carbohydrate)
     val volume = quantity?.let {
         when {
+            it == entry.amount -> entry.drinkMl
             entry.drinkMl == 0.0 -> 0.0
             entry.unit == "мл" || entry.unit == "ml" -> it
             entry.amount > 0 -> entry.drinkMl / entry.amount * it
@@ -105,22 +113,25 @@ private fun EditEntryDialog(entry: DiaryEntry, english: Boolean, busy: Boolean, 
         title = { Text(if (english) "Edit entry" else "Изменить запись") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (english) "Nutrition values per 100 ${entry.unit}." else "Пищевая ценность на 100 ${entry.unit}.")
+                EntryDestination(LocalDate.parse(targetDate), english, busy, { targetDate = it.toString() }, meal, { meal = it })
+                Text(if (english) "Nutrition values per 100 $unit." else "Пищевая ценность на 100 $unit.")
                 DiaryField(name, { name = it }, label = if (english) "Name" else "Название")
-                DiaryField(amount, { amount = it }, label = (if (english) "Amount" else "Количество") + " (${entry.unit})")
+                DiaryField(amount, { amount = it }, label = (if (english) "Amount" else "Количество") + " ($unit)")
                 DiaryField(calories, { calories = it }, label = if (english) "Calories, kcal" else "Калории, ккал")
                 DiaryField(protein, { protein = it }, label = if (english) "Protein, g" else "Белки, г")
                 DiaryField(fat, { fat = it }, label = if (english) "Fat, g" else "Жиры, г")
                 DiaryField(carbs, { carbs = it }, label = if (english) "Carbohydrates, g" else "Углеводы, г")
                 if (entry.drinkMl > 0 && volume != null) {
-                    Text((if (english) "Fluid: %.2f ml" else "Жидкость: %.2f мл").format(volume))
+                    val fluid = formatDecimal(volume, english)
+                    Text(if (english) "Fluid: $fluid ml" else "Жидкость: $fluid мл")
                 }
                 if (error) Text(if (english) "Could not save. Try again." else "Не удалось сохранить. Попробуйте ещё раз.")
             }
         },
         confirmButton = {
             DiaryAction(enabled = valid && !busy, onClick = {
-                onSave(entry.copy(name = if (name == displayedName) entry.name else name.trim(), amount = quantity!!, calories = kcal!!,
+                onSave(entry.movedTo(LocalDate.parse(targetDate), meal).copy(
+                    name = if (name == displayedName) entry.name else name.trim(), amount = quantity!!, calories = kcal!!,
                     protein = proteins!!, fat = fats!!, carbohydrate = carbohydrates!!, drinkMl = volume!!))
             }) { Text(if (english) "Save" else "Сохранить") }
         },
@@ -137,6 +148,7 @@ private fun EditWaterDialog(
     onDismiss: () -> Unit,
     onSave: (DiaryEntry) -> Unit,
 ) {
+    var targetDate by rememberSaveable(entry.id) { mutableStateOf(entry.date) }
     val displayedVolume = formatDecimal(entry.drinkMl, english)
     var text by rememberSaveable(entry.id) { mutableStateOf(displayedVolume) }
     val volume = (if (text == displayedVolume) entry.drinkMl else text.trim().replace(',', '.').toDoubleOrNull())
@@ -154,6 +166,7 @@ private fun EditWaterDialog(
         title = { Text(if (english) "Edit water entry" else "Изменить запись воды") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                EntryDestination(LocalDate.parse(targetDate), english, busy, { targetDate = it.toString() })
                 DiaryField(
                     value = text,
                     onValueChange = { text = it },
@@ -167,7 +180,8 @@ private fun EditWaterDialog(
         },
         confirmButton = {
             DiaryAction(enabled = !busy && volume != null && amount != null, onClick = {
-                onSave(entry.copy(drinkMl = checkNotNull(volume), amount = checkNotNull(amount)))
+                onSave(entry.movedTo(LocalDate.parse(targetDate), entry.meal)
+                    .copy(drinkMl = checkNotNull(volume), amount = checkNotNull(amount)))
             }) { Text(if (english) "Save" else "Сохранить") }
         },
         dismissButton = { DiaryAction(secondary = true, enabled = !busy, onClick = onDismiss) { Text(if (english) "Cancel" else "Отмена") } },

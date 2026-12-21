@@ -90,16 +90,22 @@ internal fun verifyCatalog(bytes: ByteArray, signature: String, key: String): St
 
 internal class CatalogUpdates(
     private val database: DiaryDatabase,
+    private val now: () -> Long = System::currentTimeMillis,
     private val fetch: suspend () -> String,
 ) {
     private val downloads = database.downloadedCatalogDao()
+
+    private suspend fun saveRevision(revision: Long, applied: Boolean) {
+        val date = if (applied) now() else downloads.lastAppliedAtMillis()
+        downloads.saveState(CatalogState(revision = revision, lastAppliedAtMillis = date))
+    }
 
     suspend fun check(): AvailableCatalog? {
         val snapshot = load()
         return database.withTransaction {
             val changes = changes(snapshot)
             if (changes.isEmpty()) {
-                downloads.saveState(CatalogState(revision = snapshot.revision))
+                saveRevision(snapshot.revision, applied = false)
                 null
             } else {
                 val added = changes.count { it.food.id == 0L }
@@ -135,7 +141,7 @@ internal class CatalogUpdates(
                     downloads.insertDownload(DownloadedCatalogFood(id, diary.insertFood(food)))
                 } else diary.updateFood(food)
             }
-            downloads.saveState(CatalogState(revision = snapshot.revision))
+            saveRevision(snapshot.revision, applied = changes.isNotEmpty())
             changes.size
         }
     }

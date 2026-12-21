@@ -53,6 +53,11 @@ object StarterCatalog {
         private val sortedWords = words.sorted()
         private val sortedAlternatives = alternatives.sorted()
 
+        internal fun regionalResults(entries: List<RegionalFood>, browseDishes: Boolean): List<RegionalFood> {
+            if (q.isEmpty()) return entries.filter { it.prepared == browseDishes }
+            return entries.filter { matches(it.food.name) }.sortedBy { rank(it.food.name) }.take(100)
+        }
+
         fun rank(name: String): Int {
             val titles = normalize(name).split(" / ").map { it.substringBefore(" · ") }
             return when {
@@ -222,6 +227,11 @@ object StarterCatalog {
         code.length == 12 -> "0$code"
         code.length == 13 && code.startsWith('0') -> code.drop(1)
         else -> null
+    }
+
+    internal fun builtInCount(foods: List<Food>, regional: Collection<List<RegionalFood>>): Int {
+        val cards = foods.asSequence() + regional.asSequence().flatten().map { it.food }
+        return cards.distinctBy { it.source to it.sourceRecordId }.count()
     }
 
     fun load(context: Context): List<Food> {

@@ -15,7 +15,13 @@ import androidx.compose.ui.unit.dp
 import com.niamniam.kbjy.data.DiaryEntry
 import com.niamniam.kbjy.data.StarterCatalog
 import com.niamniam.kbjy.data.isWaterEntry
+import com.niamniam.kbjy.data.mealId
 import com.niamniam.kbjy.diary.DiaryEntryActions
+
+internal fun drinkDetail(entry: DiaryEntry, english: Boolean): String {
+    val amount = "${formatDecimal(entry.drinkMl, english)} ${displayUnit("ml", english)}"
+    return if (entry.isWaterEntry()) amount else "$amount · ${mealName(entry.meal.mealId(), english)}"
+}
 
 @Composable
 internal fun TodayLog(
@@ -26,13 +32,13 @@ internal fun TodayLog(
     var showDrinks by rememberSaveable(date) { mutableStateOf(false) }
     var openMeal by rememberSaveable(date) { mutableStateOf<String?>(null) }
     val drinks = entries.filter { it.drinkMl > 0 }
-    val meals = entries.filterNot { it.isWaterEntry() }.groupBy { if (it.meal == "Обед") "lunch" else it.meal }
+    val meals = entries.filterNot { it.isWaterEntry() }.groupBy { it.meal.mealId() }
     val kcal = if (english) "kcal" else "ккал"
     Column(Modifier.fillMaxWidth().testTag("today-water")) {
         FluidRiver(drinks.sumOf { it.drinkMl }, waterGoal, english, compact = true, onAddWater = onAddWater,
             onToggle = if (drinks.isEmpty()) null else ({ showDrinks = !showDrinks }), expanded = showDrinks)
         if (showDrinks) drinks.forEach { entry ->
-            val amount = "${formatDecimal(entry.drinkMl, english)} ${displayUnit("ml", english)}"
+            val amount = drinkDetail(entry, english)
             val name = if (entry.isWaterEntry()) (if (english) "Water" else "Вода")
                 else StarterCatalog.displayName(entry.name, english)
             Row(Modifier.fillMaxWidth().testTag("today-water-entry-${entry.id}"), verticalAlignment = Alignment.CenterVertically) {
@@ -77,7 +83,8 @@ internal fun TodayLog(
                             Text(name)
                             Text("$amount · ${formatDecimal(entry.calories, english)} $kcal", style = MaterialTheme.typography.bodySmall)
                         }
-                        DiaryEntryActions(english, { onEdit(entry.id) }, { onDelete(entry.id) }, entryLabel = "$name, $amount")
+                        DiaryEntryActions(english, { onEdit(entry.id) }, { onDelete(entry.id) },
+                            entryLabel = "$name, $amount · ${mealName(type, english)}")
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

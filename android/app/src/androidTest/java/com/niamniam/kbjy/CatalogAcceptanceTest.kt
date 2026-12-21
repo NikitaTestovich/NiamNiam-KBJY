@@ -15,15 +15,32 @@ import org.junit.runner.RunWith
 class CatalogAcceptanceTest {
     @Test
     fun baselineProductQueriesFindTheReviewedCardsInBundledCatalogs() {
-        verifyReviewedCatalog("basic-products-ru.tsv", total = 50, minimum = 45)
+        verifyReviewedCatalog("basic-products-ru.tsv", total = 50)
     }
 
     @Test
     fun preparedDishSearchMeetsTheReleaseThreshold() {
-        verifyReviewedCatalog("prepared-dishes-ru.tsv", total = 100, minimum = 90)
+        verifyReviewedCatalog("prepared-dishes-ru.tsv", total = 100)
     }
 
-    private fun verifyReviewedCatalog(asset: String, total: Int, minimum: Int) {
+    @Test
+    fun newRecipeQueriesFindTheExpectedCardsInBothLanguages() {
+        verifyReviewedCatalog("recipes-072.tsv", total = 111)
+    }
+
+    @Test
+    fun browsingIncludesRecipesBeyondTheSearchLimit() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val recipes = StarterCatalog.loadRegional(context, RegionalSource.NIAMNIAM_RECIPES)
+        assertTrue(recipes.size > 100)
+        val browse = StarterCatalog.Search("  ")
+        val dishes = browse.regionalResults(recipes, true)
+        assertEquals(recipes.size, dishes.size)
+        assertEquals(recipes.last().id, dishes.last().id)
+        assertTrue(browse.regionalResults(recipes, false).isEmpty())
+    }
+
+    private fun verifyReviewedCatalog(asset: String, total: Int) {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val expected = InstrumentationRegistry.getInstrumentation().context.assets
             .open(asset).bufferedReader(Charsets.UTF_8).useLines { lines ->
@@ -34,20 +51,23 @@ class CatalogAcceptanceTest {
             }
         assertEquals(total, expected.size)
         assertEquals(total, expected.map { it.first }.distinct().size)
-        val reviewed = expected.filter { (_, name) -> name != "-" }
-        assertEquals(reviewed.size, reviewed.map { it.second }.distinct().size)
+        if (asset != "recipes-072.tsv") assertEquals(total, expected.map { it.second }.distinct().size)
 
-        val catalogNames = listOf(
-            StarterCatalog.load(context).map { it.name },
-        ) + RegionalSource.entries.map { source -> StarterCatalog.loadRegional(context, source).map { it.food.name } }
-        val misses = reviewed.filterNot { (query, expectedName) ->
+        val starter = StarterCatalog.load(context)
+        val regional = RegionalSource.entries.map { StarterCatalog.loadRegional(context, it) }
+        val report = InstrumentationRegistry.getArguments().getString("reportSearch") == "true"
+        val misses = expected.filterNot { (query, expectedName) ->
             val search = StarterCatalog.Search(query)
-            catalogNames.any { source ->
-                expectedName in source.filter(search::matches).sortedBy(search::rank).take(100)
+            val basic = starter.filter { search.matches(it.name) }.sortedBy { search.rank(it.name) }.take(100)
+            val recipes = regional.flatMap { search.regionalResults(it, true) }.map { it.food }
+            val ranked = StarterCatalog.uniqueResults(basic + recipes).map { it.name }.sortedBy(search::rank)
+            if (report) {
+                InstrumentationRegistry.getInstrumentation().sendStatus(0, android.os.Bundle().apply {
+                    putString("match", listOf(query, ranked.firstOrNull(), ranked.indexOf(expectedName) + 1).joinToString("\t"))
+                })
             }
+            expectedName in ranked.take(100)
         }
-        val found = reviewed.size - misses.size
-        assertTrue("Only $found/$total reviewed cards found in $asset. Misses: $misses", found >= minimum)
-        println("Russian catalog verification ($asset): $found/$total")
+        assertTrue("Missing reviewed cards in $asset: $misses", misses.isEmpty())
     }
 }

@@ -41,6 +41,58 @@ class ManualFoodScreenTest {
         compose.runOnIdle { assertNull(saved) }
     }
 
+    @Test fun unreadableSecondLabelDropsPreviousScanAndPreservesNameAndPortion() {
+        val label = mutableStateOf(ParsedLabel(LabelBasis.PER_100_GRAMS, 212.0, 13.0, 2.0, 21.0))
+        var saved: ManualFoodEntry? = null
+        compose.setContent {
+            ManualFoodScreen(onSave = { saved = it }, modifier = compactForm, recognized = label.value)
+        }
+        compose.onNodeWithText("Название").performTextInput("Новый товар")
+        compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("125")
+        compose.runOnIdle { label.value = LabelParser.parse("Текст без заголовка") }
+        for (old in listOf("212", "13", "2", "21")) compose.onNodeWithText(old).assertDoesNotExist()
+        compose.onNodeWithText("Новый товар").assertExists()
+        compose.onNodeWithText("125").assertExists()
+        compose.onNodeWithText("Уточните, для какого количества указаны значения.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.runOnIdle { assertNull(saved) }
+    }
+
+    @Test fun flaggedAmountRequiresExplicitConfirmation() {
+        var saved: ManualFoodEntry? = null
+        val label = mutableStateOf<ParsedLabel?>(ParsedLabel(LabelBasis.PER_100_GRAMS, 420.0, 105.0, 0.0, 0.0))
+        val restoration = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        restoration.setContent {
+            ManualFoodScreen(onSave = { saved = it }, modifier = compactForm, recognized = label.value,
+                onRecognitionApplied = { label.value = null })
+        }
+        compose.onNodeWithText("Название").performTextInput("Тест")
+        compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("100")
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.runOnIdle { assertNull(saved) }
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Значение проверено").performScrollTo().performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Значение проверено").assertDoesNotExist()
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.runOnIdle { assertEquals(105.0, checkNotNull(saved).proteinPer100, 0.0) }
+    }
+
+    @Test fun englishReviewClearsAfterCorrectionAndRescan() {
+        val label = mutableStateOf(ParsedLabel(LabelBasis.PER_100_GRAMS, 420.0, 105.0, null, 0.0))
+        compose.setContent { ManualFoodScreen(onSave = {}, english = true, recognized = label.value) }
+        val warning = "More than 100 g per 100 g. Check the label."
+        val missing = compose.onNodeWithText("Value missing. Enter it from the label.")
+        // Check visibility before the keyboard starts moving the focused field into view.
+        missing.performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(warning).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Protein, g").performScrollTo().performTextReplacement("10")
+        compose.onNodeWithText(warning).assertDoesNotExist()
+        missing.assertExists()
+        compose.runOnIdle { label.value = ParsedLabel(LabelBasis.PER_100_GRAMS, 40.0, 2.0, 0.0, 5.0) }
+        compose.onNodeWithText("Value missing. Enter it from the label.").assertDoesNotExist()
+    }
+
     @Test
     fun appliesNewLabelWithoutLosingNameOrPortion() {
         var saved: ManualFoodEntry? = null

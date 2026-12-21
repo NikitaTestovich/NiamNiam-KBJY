@@ -13,6 +13,14 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class StarterCatalogTest {
+    @Test fun catalogCountDeduplicatesBySourceAndRecordIncludingRegionalRecipes() {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val foods = StarterCatalog.load(context)
+        val regional = RegionalSource.entries.map { StarterCatalog.loadRegional(context, it) }
+        assertEquals(5655, StarterCatalog.builtInCount(foods, regional))
+        assertEquals(5655, StarterCatalog.builtInCount(foods + foods.first(), regional + regional))
+    }
+
     @Test
     fun offlineSearchMeetsRussianAcceptanceThresholds() {
         val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()

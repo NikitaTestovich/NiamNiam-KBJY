@@ -2,7 +2,7 @@
 
 import argparse
 import json
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -19,6 +19,9 @@ SOURCES = {
 
 
 def build_recipe(recipe, sources):
+    for field in ("nameRu", "nameEn"):
+        if not isinstance(recipe.get(field), str) or not recipe[field].strip():
+            raise ValueError(f'{recipe["id"]}: missing {field}')
     weight = Decimal(0)
     totals = dict.fromkeys(NUTRIENTS, Decimal(0))
     ingredients = []
@@ -29,7 +32,10 @@ def build_recipe(recipe, sources):
         original = sources[ingredient["source"]][ingredient["id"]]
         weight += grams
         for nutrient in NUTRIENTS:
-            value = Decimal(str(original[nutrient]))
+            try:
+                value = Decimal(str(original[nutrient]))
+            except InvalidOperation as error:
+                raise ValueError(f'{recipe["id"]}: invalid {nutrient} for {ingredient["id"]}') from error
             if not value.is_finite() or value < 0:
                 raise ValueError(f'{recipe["id"]}: invalid {nutrient} for {ingredient["id"]}')
             totals[nutrient] += value * grams
@@ -61,13 +67,14 @@ def build_recipe(recipe, sources):
     }
 
 
-def build_catalog():
+def build_catalog(recipes=None):
     sources = {}
     for source, (filename, id_field) in SOURCES.items():
         foods = json.loads((ASSETS / filename).read_text(encoding="utf-8"))["foods"]
         sources[source] = {food[id_field]: food for food in foods}
 
-    recipes = json.loads((DATA / "reference-recipes.json").read_text(encoding="utf-8"))
+    if recipes is None:
+        recipes = json.loads((DATA / "reference-recipes.json").read_text(encoding="utf-8"))
     if len({recipe["id"] for recipe in recipes}) != len(recipes):
         raise ValueError("Duplicate reference recipe ID")
     return {

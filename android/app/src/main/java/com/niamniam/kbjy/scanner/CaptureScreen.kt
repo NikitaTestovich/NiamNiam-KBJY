@@ -6,6 +6,9 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import androidx.exifinterface.media.ExifInterface
 import com.niamniam.kbjy.DiaryAction
+import com.niamniam.kbjy.privacy.TemporaryFiles
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import java.io.File
@@ -58,12 +61,12 @@ fun CaptureScreen(
     val photo = File(context.cacheDir, "camera/capture.jpg")
     val uri = FileProvider.getUriForFile(context, context.packageName + ".files", photo)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-        scope.launch {
-            val bitmap = withContext(Dispatchers.IO) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val bitmap = withContext(Dispatchers.IO + NonCancellable) {
                 try {
                     if (success) decodePhoto(photo) else null
                 } finally {
-                    photo.delete()
+                    try { photo.delete() } finally { TemporaryFiles.release(photo) }
                 }
             }
             if (bitmap == null) {
@@ -111,13 +114,16 @@ fun CaptureScreen(
             }
         }
         DiaryAction(onClick = {
+            if (!TemporaryFiles.acquire(photo)) return@DiaryAction
             failure = null
             try {
                 photo.parentFile?.mkdirs()
                 launcher.launch(uri)
             } catch (_: ActivityNotFoundException) {
+                TemporaryFiles.release(photo)
                 failure = CaptureFailure.NO_CAMERA_APP
             } catch (_: SecurityException) {
+                TemporaryFiles.release(photo)
                 failure = CaptureFailure.ACCESS_DENIED
             }
         }) {

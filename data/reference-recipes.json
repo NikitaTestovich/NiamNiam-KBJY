@@ -2137,5 +2137,3592 @@
       }
     ],
     "estimate": "Approximate formula per 100 g, assuming unchanged total mass. Ingredient states follow sourceNameEn."
+  },
+  {
+    "id": "shurpa-lamb",
+    "nameRu": "Шурпа с бараниной",
+    "nameEn": "Lamb shurpa",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 6008,
+        "grams": 200
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705905,
+        "grams": 70
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710793,
+        "grams": 35
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710795,
+        "grams": 35
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 20
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709977,
+        "grams": 20
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11297,
+        "grams": 4
+      }
+    ],
+    "estimate": "Estimated from assembled component weights. Beef broth approximates lamb broth."
+  },
+  {
+    "id": "khinkali-beef-pork",
+    "nameRu": "Хинкали с говядиной и свининой",
+    "nameEn": "Beef and pork khinkali",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708357,
+        "grams": 110
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 23570,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705863,
+        "grams": 40
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 6008,
+        "grams": 30
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 16
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709782,
+        "grams": 4
+      }
+    ],
+    "estimate": "Estimated from assembled component weights. Cooked pasta approximates boiled dough."
+  },
+  {
+    "id": "manty-meat",
+    "nameRu": "Манты с мясом",
+    "nameEn": "Steamed beef manty",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708357,
+        "grams": 95
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705854,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 55
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 6008,
+        "grams": 15
+      }
+    ],
+    "estimate": "Estimated from assembled component weights. Cooked pasta approximates steamed dough."
+  },
+  {
+    "id": "adjarian-khachapuri",
+    "nameRu": "Хачапури по-аджарски",
+    "nameEn": "Adjarian khachapuri",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707613,
+        "grams": 140
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705722,
+        "grams": 95
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705714,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707158,
+        "grams": 50
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 12
+      }
+    ],
+    "estimate": "Estimated from assembled component weights. Naan approximates the bread base."
+  },
+  {
+    "id": "lobiani",
+    "nameRu": "Лобиани",
+    "nameEn": "Georgian bean bread",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707613,
+        "grams": 125
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 16033,
+        "grams": 140
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 30
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 8
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2012,
+        "grams": 1
+      }
+    ],
+    "estimate": "Estimated from assembled component weights. Naan approximates the bread base."
+  },
+  {
+    "id": "kubdari",
+    "nameRu": "Кубдари",
+    "nameEn": "Georgian meat bread",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707613,
+        "grams": 130
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705854,
+        "grams": 85
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705863,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 26
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2012,
+        "grams": 1
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2030,
+        "grams": 1
+      }
+    ],
+    "estimate": "Estimated from assembled component weights. Naan approximates the bread base."
+  },
+  {
+    "id": "belyash-meat",
+    "nameRu": "Беляш с мясом",
+    "nameEn": "Fried beef belyash",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707654,
+        "grams": 65
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 23570,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 15
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 8
+      }
+    ],
+    "estimate": "Estimated from assembled component weights. A bread roll and absorbed oil approximate fried dough."
+  },
+  {
+    "id": "samsa-meat",
+    "nameRu": "Самса с мясом",
+    "nameEn": "Puff pastry beef samsa",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708053,
+        "grams": 70
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705854,
+        "grams": 60
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 38
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707586,
+        "grams": 2
+      }
+    ],
+    "estimate": "Estimated from assembled component weights. Baked puff pastry approximates the crust."
+  },
+  {
+    "id": "lula-kebab-lamb",
+    "nameRu": "Люля-кебаб из баранины",
+    "nameEn": "Grilled minced lamb kebab",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705907,
+        "grams": 150
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 22
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11297,
+        "grams": 5
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2030,
+        "grams": 1
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "chanakhi-lamb",
+    "nameRu": "Чанахи с бараниной",
+    "nameEn": "Georgian lamb and eggplant stew",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705905,
+        "grams": 90
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709930,
+        "grams": 85
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 75
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710795,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 30
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 6008,
+        "grams": 70
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709782,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights. Beef broth approximates lamb broth."
+  },
+  {
+    "id": "potatoes-herring",
+    "nameRu": "Картофель с сельдью и луком",
+    "nameEn": "Potatoes with herring and onion",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 170
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 15041,
+        "grams": 75
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11282,
+        "grams": 20
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "buckwheat-pork",
+    "nameRu": "Гречка со свининой и морковью",
+    "nameEn": "Buckwheat with pork and carrots",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 20010,
+        "grams": 160
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 10073,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710793,
+        "grams": 35
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 20
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "barley-mushroom",
+    "nameRu": "Перловка с грибами и луком",
+    "nameEn": "Pearl barley with mushrooms and onions",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 20006,
+        "grams": 160
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710797,
+        "grams": 75
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 30
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 6
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "millet-pumpkin",
+    "nameRu": "Пшённая каша с тыквой",
+    "nameEn": "Millet porridge with pumpkin",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 20032,
+        "grams": 140
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709692,
+        "grams": 90
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1211,
+        "grams": 70
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "potato-bacon",
+    "nameRu": "Картошка с беконом и луком",
+    "nameEn": "Potatoes with bacon and onions",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 180
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 10862,
+        "grams": 32
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 40
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "buckwheat-egg",
+    "nameRu": "Гречка с яйцом и зеленью",
+    "nameEn": "Buckwheat with egg and parsley",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 20010,
+        "grams": 165
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707154,
+        "grams": 50
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11297,
+        "grams": 8
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "beet-raisin-walnut",
+    "nameRu": "Салат из свёклы с грецкими орехами и изюмом",
+    "nameEn": "Beet salad with walnuts and raisins",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709874,
+        "grams": 140
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707531,
+        "grams": 20
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709212,
+        "grams": 18
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1179,
+        "grams": 25
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "minsk-salad",
+    "nameRu": "Салат Минский с квашеной капустой и грибами",
+    "nameEn": "Minsk potato salad with sauerkraut and mushrooms",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 110
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11439,
+        "grams": 75
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710797,
+        "grams": 50
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11282,
+        "grams": 15
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 9
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "potato-cucumber",
+    "nameRu": "Салат картофельный с огурцом и яйцом",
+    "nameEn": "Potato salad with cucumber and egg",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 120
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 75
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707154,
+        "grams": 50
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1179,
+        "grams": 22
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11297,
+        "grams": 4
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "barley-chicken-soup",
+    "nameRu": "Суп с перловкой и курицей",
+    "nameEn": "Chicken and barley soup",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 6194,
+        "grams": 190
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 20006,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705966,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710793,
+        "grams": 25
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 15
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "buckwheat-soup",
+    "nameRu": "Гречневый суп с говядиной",
+    "nameEn": "Beef and buckwheat soup",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 6008,
+        "grams": 190
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 20010,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705824,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 50
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710793,
+        "grams": 20
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 15
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "pea-ham-soup",
+    "nameRu": "Гороховый суп с ветчиной",
+    "nameEn": "Green pea and ham soup",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 6194,
+        "grams": 170
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709962,
+        "grams": 110
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706206,
+        "grams": 50
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 50
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 15
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "cabbage-beet",
+    "nameRu": "Салат из капусты со свёклой",
+    "nameEn": "Cabbage and beet salad",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 11109,
+        "grams": 100
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709874,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709660,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 8
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2048,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "carrot-apple",
+    "nameRu": "Салат морковный с яблоком и сметаной",
+    "nameEn": "Carrot and apple salad with sour cream",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709660,
+        "grams": 100
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709215,
+        "grams": 80
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1179,
+        "grams": 25
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "radish-egg",
+    "nameRu": "Салат из редиса с яйцом и сметаной",
+    "nameEn": "Radish and egg salad with sour cream",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 11429,
+        "grams": 100
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707154,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 50
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1179,
+        "grams": 25
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "herring-rye",
+    "nameRu": "Бутерброд с сельдью на ржаном хлебе",
+    "nameEn": "Rye open sandwich with herring",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707755,
+        "grams": 45
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 15041,
+        "grams": 40
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11282,
+        "grams": 8
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 16
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "cottage-herbs",
+    "nameRu": "Творог с зеленью и чесноком",
+    "nameEn": "Quark with herbs and garlic",
+    "ingredients": [
+      {
+        "source": "Producer label",
+        "id": "curd5",
+        "grams": 150
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1179,
+        "grams": 25
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11297,
+        "grams": 7
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 3
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "cottage-banana",
+    "nameRu": "Творог с бананом и мёдом",
+    "nameEn": "Quark with banana and honey",
+    "ingredients": [
+      {
+        "source": "Producer label",
+        "id": "curd5",
+        "grams": 150
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709224,
+        "grams": 85
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710281,
+        "grams": 10
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "cottage-cherries",
+    "nameRu": "Творог с вишней и сметаной",
+    "nameEn": "Quark with cherries and sour cream",
+    "ingredients": [
+      {
+        "source": "Producer label",
+        "id": "curd5",
+        "grams": 150
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709231,
+        "grams": 80
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1179,
+        "grams": 20
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "cottage-dates",
+    "nameRu": "Творожный десерт с финиками и орехами",
+    "nameEn": "Quark dessert with dates and walnuts",
+    "ingredients": [
+      {
+        "source": "Producer label",
+        "id": "curd5",
+        "grams": 125
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 9087,
+        "grams": 25
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707531,
+        "grams": 14
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705418,
+        "grams": 40
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "georgian-salad",
+    "nameRu": "Грузинский салат с ореховой заправкой",
+    "nameEn": "Georgian cucumber and tomato salad with walnut dressing",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 120
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 110
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11282,
+        "grams": 25
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707531,
+        "grams": 22
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709782,
+        "grams": 7
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2048,
+        "grams": 6
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 3
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "beet-pkhali",
+    "nameRu": "Пхали из свёклы",
+    "nameEn": "Beet pkhali",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709874,
+        "grams": 150
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707531,
+        "grams": 35
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709782,
+        "grams": 9
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 4
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2048,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "bean-pkhali",
+    "nameRu": "Пхали из стручковой фасоли",
+    "nameEn": "Green bean pkhali",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709852,
+        "grams": 150
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707531,
+        "grams": 32
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709782,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 4
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2048,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "chicken-walnut",
+    "nameRu": "Салат с курицей и грецкими орехами",
+    "nameEn": "Chicken salad with walnuts",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705966,
+        "grams": 110
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707531,
+        "grams": 20
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705422,
+        "grams": 30
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 3
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "yogurt-cucumber-soup",
+    "nameRu": "Холодный суп таратор",
+    "nameEn": "Tarator cold cucumber soup",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705418,
+        "grams": 170
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 100
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710707,
+        "grams": 90
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707531,
+        "grams": 12
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 3
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 4
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "shepherd-salad",
+    "nameRu": "Салат чобан с перцем и зеленью",
+    "nameEn": "Choban salad with peppers and herbs",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 100
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 95
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709801,
+        "grams": 60
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11282,
+        "grams": 15
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11297,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 8
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "lamb-rice",
+    "nameRu": "Плов с бараниной",
+    "nameEn": "Lamb pilaf with carrots",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708408,
+        "grams": 170
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705905,
+        "grams": 85
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710793,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 35
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 10
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "beef-pilaf",
+    "nameRu": "Плов с говядиной и нутом",
+    "nameEn": "Beef and chickpea pilaf",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708408,
+        "grams": 160
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705824,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707416,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710793,
+        "grams": 50
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 30
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 8
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "chickpea-soup",
+    "nameRu": "Суп из нута с бараниной",
+    "nameEn": "Chickpea and lamb soup",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 6008,
+        "grams": 190
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707416,
+        "grams": 85
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705905,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710795,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 25
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "lagman",
+    "nameRu": "Лагман с говядиной и овощами",
+    "nameEn": "Beef lagman noodle soup",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708357,
+        "grams": 120
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705824,
+        "grams": 75
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709977,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710795,
+        "grams": 50
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710793,
+        "grams": 35
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 25
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 6008,
+        "grams": 130
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709782,
+        "grams": 6
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "achichuk",
+    "nameRu": "Ачичук из помидоров с луком",
+    "nameEn": "Achichuk tomato and onion salad",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 180
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11282,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709798,
+        "grams": 6
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2044,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "chicken-pita",
+    "nameRu": "Пита с курицей и йогуртовым соусом",
+    "nameEn": "Chicken pita with yogurt sauce",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707616,
+        "grams": 70
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705966,
+        "grams": 95
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705422,
+        "grams": 30
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 3
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "chickpea-wrap",
+    "nameRu": "Ролл с нутом и хумусом",
+    "nameEn": "Chickpea and hummus wrap",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707824,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707416,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707402,
+        "grams": 35
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 45
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "hummus-beets",
+    "nameRu": "Свекольный хумус",
+    "nameEn": "Beet hummus",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707402,
+        "grams": 100
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709874,
+        "grams": 75
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 6
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 2
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "muhammara",
+    "nameRu": "Мухаммара из перца и орехов",
+    "nameEn": "Muhammara pepper and walnut dip",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709977,
+        "grams": 130
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707531,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707599,
+        "grams": 20
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 8
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 3
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "tabbouleh",
+    "nameRu": "Табуле с булгуром",
+    "nameEn": "Bulgur tabbouleh",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708438,
+        "grams": 85
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11297,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 85
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 15
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 12
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "fattoush",
+    "nameRu": "Фаттуш с питой",
+    "nameEn": "Fattoush pita salad",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707616,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 90
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 80
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 100281,
+        "grams": 60
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11429,
+        "grams": 30
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 12
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 10
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "mujaddara",
+    "nameRu": "Муджадара с чечевицей и рисом",
+    "nameEn": "Mujaddara lentils with rice and onions",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707423,
+        "grams": 120
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708408,
+        "grams": 120
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 60
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 7
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "couscous-chicken",
+    "nameRu": "Кускус с курицей и овощами",
+    "nameEn": "Chicken couscous with vegetables",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708441,
+        "grams": 155
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705966,
+        "grams": 85
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710793,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709977,
+        "grams": 35
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 6
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "couscous-raisin",
+    "nameRu": "Кускус с изюмом и миндалём",
+    "nameEn": "Couscous with raisins and almonds",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708441,
+        "grams": 165
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709212,
+        "grams": 25
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707485,
+        "grams": 18
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "caprese-basil",
+    "nameRu": "Капрезе с базиликом",
+    "nameEn": "Caprese with basil",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 140
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705722,
+        "grams": 90
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2044,
+        "grams": 8
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 8
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "bruschetta-tomato",
+    "nameRu": "Брускетта с томатами и базиликом",
+    "nameEn": "Tomato and basil bruschetta",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707611,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 90
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2044,
+        "grams": 5
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 8
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 2
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "bruschetta-mushrooms",
+    "nameRu": "Брускетта с грибами и пармезаном",
+    "nameEn": "Mushroom and parmesan bruschetta",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707611,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710797,
+        "grams": 75
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1032,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 6
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 2
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "tuna-nicoise",
+    "nameRu": "Нисуаз с тунцом и фасолью",
+    "nameEn": "Tuna Nicoise with green beans",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706311,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709852,
+        "grams": 60
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 70
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707154,
+        "grams": 50
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710088,
+        "grams": 15
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "shopska",
+    "nameRu": "Шопский салат с фетой",
+    "nameEn": "Shopska salad with feta",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 110
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 90
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709801,
+        "grams": 60
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705714,
+        "grams": 45
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11282,
+        "grams": 20
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 8
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "panzanella",
+    "nameRu": "Панцанелла с огурцом",
+    "nameEn": "Panzanella with cucumber",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707610,
+        "grams": 60
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 140
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 70
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11282,
+        "grams": 12
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2044,
+        "grams": 5
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 10
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2048,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "gazpacho-pepper",
+    "nameRu": "Гаспачо из томатов и перца",
+    "nameEn": "Tomato and pepper gazpacho",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 180
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709801,
+        "grams": 60
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707598,
+        "grams": 22
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 8
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2048,
+        "grams": 6
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 2
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "broccoli-almond",
+    "nameRu": "Салат из брокколи с миндалём",
+    "nameEn": "Broccoli almond salad",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710792,
+        "grams": 145
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707485,
+        "grams": 22
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 7
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "kidney-bean-tuna",
+    "nameRu": "Салат с тунцом и красной фасолью",
+    "nameEn": "Tuna and kidney bean salad",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 16033,
+        "grams": 105
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706311,
+        "grams": 85
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 70
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11282,
+        "grams": 20
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11297,
+        "grams": 5
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 8
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "salmon-avocado",
+    "nameRu": "Салат с копчёным лососем и авокадо",
+    "nameEn": "Smoked salmon and avocado salad",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706292,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709223,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 80
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 100281,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 10
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "lentil-feta",
+    "nameRu": "Салат из чечевицы с фетой",
+    "nameEn": "Lentil salad with feta",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707423,
+        "grams": 125
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705714,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 85
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11297,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "pear-walnut",
+    "nameRu": "Салат с грушей и грецкими орехами",
+    "nameEn": "Pear and walnut salad",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709254,
+        "grams": 100
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709614,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707531,
+        "grams": 20
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705714,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 7
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 6
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "watermelon-feta",
+    "nameRu": "Салат из арбуза с фетой",
+    "nameEn": "Watermelon feta salad",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709270,
+        "grams": 185
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705714,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 60
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2044,
+        "grams": 4
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 6
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "quinoa-avocado",
+    "nameRu": "Салат с киноа и авокадо",
+    "nameEn": "Quinoa and avocado salad",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708400,
+        "grams": 125
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709223,
+        "grams": 60
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709719,
+        "grams": 75
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 10
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "salmon-rice",
+    "nameRu": "Рис с запечённым лососем и брокколи",
+    "nameEn": "Rice with baked salmon and broccoli",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708408,
+        "grams": 155
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706286,
+        "grams": 105
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710792,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 7
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "cod-potato",
+    "nameRu": "Треска с картофелем и стручковой фасолью",
+    "nameEn": "Cod with potatoes and green beans",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706241,
+        "grams": 130
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 150
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709852,
+        "grams": 80
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 6
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "chicken-bulgur",
+    "nameRu": "Булгур с курицей и грибами",
+    "nameEn": "Bulgur with chicken and mushrooms",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708438,
+        "grams": 150
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705966,
+        "grams": 90
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710797,
+        "grams": 70
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 20
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "chicken-pesto",
+    "nameRu": "Паста с курицей и песто",
+    "nameEn": "Chicken pesto pasta",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708357,
+        "grams": 160
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705966,
+        "grams": 85
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710175,
+        "grams": 25
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1032,
+        "grams": 8
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "pasta-tuna",
+    "nameRu": "Паста с тунцом и оливками",
+    "nameEn": "Pasta with tuna and olives",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708357,
+        "grams": 170
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706311,
+        "grams": 80
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11549,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710088,
+        "grams": 25
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 6
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "shrimp-pasta",
+    "nameRu": "Паста с креветками и чесноком",
+    "nameEn": "Garlic shrimp pasta",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708357,
+        "grams": 155
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706363,
+        "grams": 95
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 4
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 9
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11297,
+        "grams": 5
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 8
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "pasta-spinach",
+    "nameRu": "Паста со шпинатом и фетой",
+    "nameEn": "Spinach and feta pasta",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708358,
+        "grams": 160
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710791,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705714,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 6
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "pasta-eggplant",
+    "nameRu": "Паста с баклажанами и томатами",
+    "nameEn": "Pasta with eggplant and tomatoes",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708357,
+        "grams": 160
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709930,
+        "grams": 90
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710795,
+        "grams": 65
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1032,
+        "grams": 10
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2044,
+        "grams": 4
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "aglio-olio",
+    "nameRu": "Спагетти с чесноком и оливковым маслом",
+    "nameEn": "Spaghetti aglio e olio",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708357,
+        "grams": 185
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710186,
+        "grams": 16
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 5
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11297,
+        "grams": 8
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709798,
+        "grams": 3
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "pumpkin-risotto",
+    "nameRu": "Ризотто с тыквой",
+    "nameEn": "Pumpkin risotto",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708408,
+        "grams": 150
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709692,
+        "grams": 95
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 6194,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 20
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1032,
+        "grams": 15
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 6
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "pea-risotto",
+    "nameRu": "Ризотто с зелёным горошком",
+    "nameEn": "Green pea risotto",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708408,
+        "grams": 160
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709962,
+        "grams": 85
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 6194,
+        "grams": 45
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1032,
+        "grams": 15
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 7
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "creamy-potato-soup",
+    "nameRu": "Картофельный крем-суп со сливками",
+    "nameEn": "Creamy potato soup",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 155
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 6194,
+        "grams": 170
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 30
+      },
+      {
+        "source": "Producer label",
+        "id": "cream20",
+        "grams": 30
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "spinach-soup",
+    "nameRu": "Крем-суп из шпината",
+    "nameEn": "Cream of spinach soup",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710791,
+        "grams": 130
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 60
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 6194,
+        "grams": 150
+      },
+      {
+        "source": "Producer label",
+        "id": "cream20",
+        "grams": 35
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 15
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "cauliflower-soup",
+    "nameRu": "Суп-пюре из цветной капусты",
+    "nameEn": "Creamy cauliflower soup",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710801,
+        "grams": 170
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 6194,
+        "grams": 150
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709388,
+        "grams": 60
+      },
+      {
+        "source": "Producer label",
+        "id": "cream20",
+        "grams": 30
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "pumpkin-carrot",
+    "nameRu": "Тыквенный суп с морковью и семечками",
+    "nameEn": "Pumpkin and carrot soup with seeds",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709692,
+        "grams": 140
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710793,
+        "grams": 75
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 6194,
+        "grams": 145
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707579,
+        "grams": 15
+      },
+      {
+        "source": "Producer label",
+        "id": "cream20",
+        "grams": 20
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "mushroom-barley-soup",
+    "nameRu": "Грибной суп с перловкой",
+    "nameEn": "Mushroom barley soup",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710797,
+        "grams": 80
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 20006,
+        "grams": 70
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 25
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710793,
+        "grams": 25
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710707,
+        "grams": 175
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1179,
+        "grams": 20
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "poke-salmon",
+    "nameRu": "Поке с запечённым лососем",
+    "nameEn": "Baked salmon poke bowl",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708408,
+        "grams": 145
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706286,
+        "grams": 90
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709223,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707442,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707586,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "poke-shrimp",
+    "nameRu": "Поке с креветками и манго",
+    "nameEn": "Shrimp mango poke bowl",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708414,
+        "grams": 145
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706363,
+        "grams": 90
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709242,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707442,
+        "grams": 12
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707586,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "rice-noodles-chicken",
+    "nameRu": "Рисовая лапша с курицей и перцем",
+    "nameEn": "Rice noodles with chicken and peppers",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708356,
+        "grams": 160
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705972,
+        "grams": 90
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709977,
+        "grams": 60
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710793,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707442,
+        "grams": 15
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "rice-noodles-shrimp",
+    "nameRu": "Рисовая лапша с креветками и кунжутом",
+    "nameEn": "Sesame shrimp rice noodles",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708356,
+        "grams": 165
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706363,
+        "grams": 100
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709871,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707442,
+        "grams": 12
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707586,
+        "grams": 8
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "rice-egg",
+    "nameRu": "Жареный рис с яйцом и горошком",
+    "nameEn": "Egg fried rice with peas",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708408,
+        "grams": 165
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707158,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709962,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710793,
+        "grams": 30
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707442,
+        "grams": 10
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 6
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "rice-pineapple",
+    "nameRu": "Рис с ананасом и креветками",
+    "nameEn": "Pineapple and shrimp rice",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708408,
+        "grams": 150
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706363,
+        "grams": 90
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709260,
+        "grams": 80
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 12085,
+        "grams": 15
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707442,
+        "grams": 10
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "sushi-bowl",
+    "nameRu": "Суши-боул с тунцом и огурцом",
+    "nameEn": "Tuna and cucumber sushi bowl",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708422,
+        "grams": 140
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706311,
+        "grams": 85
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 70
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709988,
+        "grams": 3
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707442,
+        "grams": 12
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707586,
+        "grams": 4
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "chicken-cashew",
+    "nameRu": "Курица с кешью и сладким перцем",
+    "nameEn": "Cashew chicken with peppers",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705972,
+        "grams": 130
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 12085,
+        "grams": 30
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709977,
+        "grams": 75
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709951,
+        "grams": 35
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707442,
+        "grams": 15
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "cucumber-sesame",
+    "nameRu": "Битые огурцы с кунжутом",
+    "nameEn": "Smashed cucumber salad with sesame",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 200
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707442,
+        "grams": 15
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 5
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707586,
+        "grams": 9
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2048,
+        "grams": 6
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709798,
+        "grams": 3
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "carrot-korean",
+    "nameRu": "Морковь по-корейски с чесноком",
+    "nameEn": "Korean-style carrot salad with garlic",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709660,
+        "grams": 180
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710192,
+        "grams": 14
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709786,
+        "grams": 5
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2048,
+        "grams": 10
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 19335,
+        "grams": 5
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 2030,
+        "grams": 1
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "quesadilla-chicken",
+    "nameRu": "Кесадилья с курицей и перцем",
+    "nameEn": "Chicken and pepper quesadilla",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707824,
+        "grams": 70
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705972,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705709,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709977,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709738,
+        "grams": 20
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "quesadilla-beans",
+    "nameRu": "Кесадилья с фасолью и кукурузой",
+    "nameEn": "Bean and corn quesadilla",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707824,
+        "grams": 70
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 16033,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709912,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705709,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709738,
+        "grams": 20
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "burrito-beef",
+    "nameRu": "Буррито с говядиной и рисом",
+    "nameEn": "Beef and rice burrito",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707824,
+        "grams": 75
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 23570,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708408,
+        "grams": 60
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 16033,
+        "grams": 50
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709738,
+        "grams": 25
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705709,
+        "grams": 20
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "fish-taco",
+    "nameRu": "Тако с треской и капустой",
+    "nameEn": "Cod and cabbage tacos",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707823,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706241,
+        "grams": 95
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 11109,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705422,
+        "grams": 22
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 7
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709782,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "toast-avocado",
+    "nameRu": "Тост с авокадо и яйцом",
+    "nameEn": "Avocado and egg toast",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707599,
+        "grams": 50
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709223,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707154,
+        "grams": 50
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709180,
+        "grams": 4
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "toast-peanut",
+    "nameRu": "Тост с арахисовой пастой и бананом",
+    "nameEn": "Banana peanut butter toast",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707599,
+        "grams": 50
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707537,
+        "grams": 22
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709224,
+        "grams": 65
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "salmon-bagel",
+    "nameRu": "Бейгл с лососем и сливочным сыром",
+    "nameEn": "Smoked salmon cream cheese bagel",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707732,
+        "grams": 90
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706292,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705760,
+        "grams": 25
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 25
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "tuna-sandwich",
+    "nameRu": "Сэндвич с тунцом и огурцом",
+    "nameEn": "Tuna cucumber sandwich",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707709,
+        "grams": 75
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706311,
+        "grams": 75
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709784,
+        "grams": 35
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710220,
+        "grams": 16
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 100281,
+        "grams": 12
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "ham-sandwich",
+    "nameRu": "Сэндвич с ветчиной и горчицей",
+    "nameEn": "Ham and mustard sandwich",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707709,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2706206,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705709,
+        "grams": 22
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710085,
+        "grams": 8
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 100281,
+        "grams": 12
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "oats-blueberry",
+    "nameRu": "Овсянка с черникой и миндалём",
+    "nameEn": "Blueberry almond oatmeal",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708381,
+        "grams": 185
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709275,
+        "grams": 60
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707485,
+        "grams": 15
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710281,
+        "grams": 8
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "oats-apple",
+    "nameRu": "Овсянка с яблоком и изюмом",
+    "nameEn": "Apple raisin oatmeal",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708381,
+        "grams": 180
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709215,
+        "grams": 80
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709212,
+        "grams": 18
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1145,
+        "grams": 5
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "overnight-oats",
+    "nameRu": "Ленивая овсянка с йогуртом и клубникой",
+    "nameEn": "Strawberry yogurt overnight oats",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 8120,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705418,
+        "grams": 115
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1211,
+        "grams": 60
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709283,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707590,
+        "grams": 8
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "chia-mango",
+    "nameRu": "Чиа-пудинг с манго",
+    "nameEn": "Mango chia pudding",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707590,
+        "grams": 25
+      },
+      {
+        "source": "FNDDS ingredients",
+        "id": 1211,
+        "grams": 160
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709242,
+        "grams": 90
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710281,
+        "grams": 7
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "banana-pancakes",
+    "nameRu": "Панкейки с бананом и мёдом",
+    "nameEn": "Pancakes with banana and honey",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708304,
+        "grams": 125
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709224,
+        "grams": 70
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710281,
+        "grams": 15
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "berry-pancakes",
+    "nameRu": "Панкейки с ягодами и йогуртом",
+    "nameEn": "Pancakes with berries and yogurt",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2708304,
+        "grams": 125
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709281,
+        "grams": 45
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709275,
+        "grams": 35
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705422,
+        "grams": 45
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "fruit-yogurt",
+    "nameRu": "Фруктовый салат с йогуртом",
+    "nameEn": "Fruit salad with yogurt",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709215,
+        "grams": 60
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709171,
+        "grams": 65
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709239,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709224,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705418,
+        "grams": 55
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "yogurt-parfait",
+    "nameRu": "Парфе из греческого йогурта с ягодами",
+    "nameEn": "Greek yogurt berry parfait",
+    "ingredients": [
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705422,
+        "grams": 150
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709281,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709273,
+        "grams": 40
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707531,
+        "grams": 14
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710281,
+        "grams": 10
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "cocoa-banana",
+    "nameRu": "Банановый десерт с какао и творогом",
+    "nameEn": "Cocoa banana quark dessert",
+    "ingredients": [
+      {
+        "source": "Producer label",
+        "id": "curd5",
+        "grams": 120
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2709224,
+        "grams": 90
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705587,
+        "grams": 8
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2710281,
+        "grams": 8
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
+  },
+  {
+    "id": "date-truffles",
+    "nameRu": "Конфеты из фиников с какао и миндалём",
+    "nameEn": "Date cocoa and almond truffles",
+    "ingredients": [
+      {
+        "source": "FNDDS ingredients",
+        "id": 9087,
+        "grams": 90
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707485,
+        "grams": 55
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2705587,
+        "grams": 12
+      },
+      {
+        "source": "USDA FNDDS 2021–2023",
+        "id": 2707537,
+        "grams": 15
+      }
+    ],
+    "estimate": "Estimated from assembled component weights."
   }
 ]

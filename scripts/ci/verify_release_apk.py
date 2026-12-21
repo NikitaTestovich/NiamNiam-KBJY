@@ -14,7 +14,7 @@ from verify_public_files import LOCAL_FILE, inspect_content
 CATALOG_KEY_ENTRY = "assets/catalog-public-key.txt"
 CATALOG_KEY_SOURCE = Path(__file__).resolve().parents[2] / "android/app/src/main" / CATALOG_KEY_ENTRY
 APPLICATION_ID = "com.niamniam.kbjy"
-TEST_ASSETS = {"assets/basic-products-ru.tsv", "assets/prepared-dishes-ru.tsv"}
+TEST_ASSETS = {"assets/basic-products-ru.tsv", "assets/prepared-dishes-ru.tsv", "assets/recipes-072.tsv"}
 RELEASE_ABIS = {"arm64-v8a", "armeabi-v7a"}
 CATALOG_INTAKE_URL = re.compile(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]{35,}/exec")
 DEX_ENTRY = re.compile(r"classes(?:[0-9]+)?\.dex")

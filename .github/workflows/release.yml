@@ -80,7 +80,7 @@ jobs:
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases" > "$RUNNER_TEMP/releases.json"
           python3 scripts/ci/release_signing.py previous "$RUNNER_TEMP/releases.json" "$VERSION_CODE" > "$RUNNER_TEMP/previous-release.txt"
       - name: Install compile SDK and release build tools
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;${RELEASE_BUILD_TOOLS_VERSION}"'
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;${RELEASE_BUILD_TOOLS_VERSION}"'
       - name: Build release APK
         working-directory: android
         env:

@@ -33,6 +33,8 @@ import com.niamniam.kbjy.data.DiaryEntry
 import com.niamniam.kbjy.data.DiaryDao
 import com.niamniam.kbjy.data.Food
 import com.niamniam.kbjy.data.FoodSource
+import com.niamniam.kbjy.data.favoriteKey
+import com.niamniam.kbjy.data.isSavedCopyOf
 import com.niamniam.kbjy.data.StarterCatalog
 import com.niamniam.kbjy.data.RegionalFood
 import com.niamniam.kbjy.data.RegionalSource
@@ -42,8 +44,8 @@ import com.niamniam.kbjy.scanner.ManualFoodUnit
 import com.niamniam.kbjy.scanner.CaptureScreen
 import com.niamniam.kbjy.scanner.LabelRecognizer
 import com.niamniam.kbjy.scanner.ParsedLabel
-import com.google.mlkit.vision.barcode.BarcodeScanning
-import com.google.mlkit.vision.common.InputImage
+import com.niamniam.kbjy.scanner.BarcodeScreen
+import com.niamniam.kbjy.data.DuplicateBarcodeException
 import com.niamniam.kbjy.profile.AppTheme
 import com.niamniam.kbjy.profile.AppLanguage
 import com.niamniam.kbjy.profile.NiamNiamTheme
@@ -67,6 +69,8 @@ import androidx.compose.ui.text.style.TextAlign
 import com.niamniam.kbjy.diary.DiaryEntryEditor
 import com.niamniam.kbjy.reports.ReportScreen
 import com.niamniam.kbjy.update.UpdatesScreen
+import com.niamniam.kbjy.privacy.PrivacyScreen
+import com.niamniam.kbjy.privacy.TemporaryFiles
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +88,11 @@ class MainActivity : ComponentActivity() {
         val weightDao = WeightDatabase.get(this).weightDao()
         val applicationContext = applicationContext
         setContent {
+            LaunchedEffect(Unit) {
+                if (savedInstanceState == null) withContext(Dispatchers.IO) {
+                    TemporaryFiles(applicationContext.cacheDir).clear()
+                }
+            }
             val loadedProfile = remember { runCatching { profileStore.load() } }
             var profileState by remember { mutableStateOf(loadedProfile.getOrNull()) }
             var theme by remember { mutableStateOf(profileState?.profile?.theme ?: AppTheme.LIGHT) }
@@ -148,6 +157,8 @@ class MainActivity : ComponentActivity() {
                 var entryDate by rememberSaveable { mutableStateOf<String?>(null) }
                 var choosingMeal by rememberSaveable { mutableStateOf(false) }
                 var scannedCode by rememberSaveable { mutableStateOf<String?>(null) }
+                var scannedAlternate by rememberSaveable { mutableStateOf<String?>(null) }
+                var duplicate by rememberSaveable(stateSaver = selectedFoodSaver) { mutableStateOf<Food?>(null) }
                 var scanError by remember { mutableStateOf(false) }
                 var waterDate by rememberSaveable { mutableStateOf<String?>(null) }
                 var todayEditingId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -164,6 +175,21 @@ class MainActivity : ComponentActivity() {
                 val historyEntries by key(historyDate) { historyFlow.collectAsState(initial = emptyList()) }
                 val language = profileState?.profile?.language ?: AppLanguage.RUSSIAN
                 val english = language == AppLanguage.ENGLISH
+                val favoritesDao = remember { database.favoriteDao() }
+                val pinned by remember { favoritesDao.observeKeys() }.collectAsState(initial = emptyList())
+                fun updateFavorites(action: suspend () -> Unit) {
+                    scope.launch {
+                        try { action() }
+                        catch (e: CancellationException) { throw e }
+                        catch (_: Exception) { saveError = true }
+                    }
+                }
+                val favorites = remember(pinned) {
+                    val keys = pinned.toSet()
+                    FavoriteControls(keys) { food ->
+                        food.favoriteKey()?.let { key -> updateFavorites { favoritesDao.setPinned(key, key !in keys) } }
+                    }
+                }
                 LaunchedEffect(screen, editingRecipeId) {
                     val id = editingRecipeId
                     if (screen == "recipe" && id != null && editingRecipe == null) {
@@ -206,7 +232,7 @@ class MainActivity : ComponentActivity() {
                             theme = profileState?.profile?.theme ?: AppTheme.LIGHT
                             (goalOrigin ?: "settings").also { goalOrigin = null }
                         }
-                        "licenses", "themes" -> "settings"
+                        "licenses", "themes", "privacy" -> "settings"
                         "weight" -> weightReturnScreen
                         else -> {
                             val destination = if (entryDate != null) "history" else "today"
@@ -237,7 +263,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }) { insets ->
-                  Surface(Modifier.fillMaxSize().padding(insets)) {
+                  Surface(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)) {
                     when (screen) {
                         "label" -> Column {
                             BackButton(english, onClick = { screen = "new" })
@@ -263,33 +289,25 @@ class MainActivity : ComponentActivity() {
                                 },
                             )
                         }
-                        "scan" -> Column {
-                            BackButton(english, onClick = { scannedCode = null; recognizedLabel = null; screen = "foods" })
-                            if (scanError) Text(if (english) "Code not recognized. Try again." else "Код не распознан. Попробуйте ещё раз.")
-                            CaptureScreen(
-                                english = english,
-                                forBarcode = true,
-                                onManualEntry = { scannedCode = null; screen = "new" },
-                                onImageCaptured = { bitmap ->
-                                    val scanner = BarcodeScanning.getClient()
-                                    scanner.process(InputImage.fromBitmap(bitmap, 0))
-                                        .addOnSuccessListener { codes ->
-                                            if (screen != "scan") return@addOnSuccessListener
-                                            val code = codes.firstNotNullOfOrNull { it.rawValue }
-                                            if (code == null) scanError = true
-                                            else scope.launch {
-                                                val food = dao.findByBarcode(code)
-                                                    ?: StarterCatalog.alternateBarcode(code)?.let { dao.findByBarcode(it) }
-                                                if (screen != "scan") return@launch
-                                                if (food == null) { scannedCode = code; screen = "new" }
-                                                else { scannedCode = null; selected = food; screen = "foods" }
-                                            }
-                                        }
-                                        .addOnFailureListener { scanError = true }
-                                        .addOnCompleteListener { scanner.close(); bitmap.recycle() }
-                                },
-                            )
-                        }
+                        "scan" -> BarcodeScreen(
+                            english = english,
+                            onBack = { scannedCode = null; recognizedLabel = null; screen = "foods" },
+                            onManual = { scannedCode = null; screen = "new" },
+                            onCode = { code ->
+                                val food = dao.lookupCode(code.value, code.alternate)
+                                if (screen == "scan") {
+                                    if (food == null) {
+                                        scannedCode = code.value
+                                        scannedAlternate = code.alternate
+                                        screen = "new"
+                                    } else {
+                                        scannedCode = null
+                                        selected = food
+                                        screen = "foods"
+                                    }
+                                }
+                            },
+                        )
                         "profile_error" -> Text("Не удалось прочитать сохранённый профиль. Данные сохранены на устройстве.", modifier = Modifier.padding(24.dp))
                         "history" -> Column {
                             HistoryScreen(
@@ -339,7 +357,7 @@ class MainActivity : ComponentActivity() {
                         "my-foods" -> myFoodsState.SaveableStateProvider("my-foods") {
                             val recipeIdsFlow = remember { database.recipeDao().observeRecipeFoodIds() }
                             val recipeIds by recipeIdsFlow.collectAsState(initial = null)
-                            MyFoodsScreen(foods.filterNot { it.id in sharedFoodIds }, english,
+                            MyFoodsScreen(foods.filterNot { it.id in sharedFoodIds }, english, favorites = favorites,
                                 onBack = {
                                     myFoodsState.removeState("my-foods")
                                     screen = "today"
@@ -388,6 +406,8 @@ class MainActivity : ComponentActivity() {
                             Text(if (english) "App" else "Приложение", style = MaterialTheme.typography.titleMedium)
                             SettingsLink(if (english) "Theme" else "Тема", if (english) "Diary appearance" else "Оформление дневника") { screen = "themes" }
                             SettingsLink(if (english) "Updates" else "Обновления", if (english) "App and food catalog" else "Приложение и каталог продуктов") { screen = "updates" }
+                            SettingsLink(if (english) "Privacy and storage" else "Приватность и хранение",
+                                if (english) "Your data and temporary files" else "Ваши данные и временные файлы") { screen = "privacy" }
                             SettingsLink(if (english) "Sources and licenses" else "Источники и лицензии", if (english) "Data and libraries" else "Данные и библиотеки") { screen = "licenses" }
                         }
                         "themes" -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -447,7 +467,14 @@ class MainActivity : ComponentActivity() {
                             SettingsLink(if (english) "Add water" else "Добавить воду", null) { waterDate = saveDate }
                         }
                         "report" -> ReportScreen(dao = dao, language = language, onBack = { screen = "settings" })
-                        "updates" -> UpdatesScreen(english = english, onBack = { screen = "settings" })
+                        "updates" -> {
+                            val count = remember(starterFoods, regionalFoods) {
+                                if (regionalFoods.isEmpty()) null
+                                else StarterCatalog.builtInCount(starterFoods, regionalFoods.values)
+                            }
+                            UpdatesScreen(english = english, onBack = { screen = "settings" }, builtInCount = count)
+                        }
+                        "privacy" -> PrivacyScreen(english, onBack = { screen = "settings" })
                         "licenses" -> ThirdPartyNoticesScreen(
                             english = english,
                             onBack = { screen = "settings" },
@@ -514,7 +541,8 @@ class MainActivity : ComponentActivity() {
                                         } else if (savingToMyFoods) {
                                             dao.insertFood(food)
                                         } else {
-                                            dao.saveNewFoodAndEntry(food, food.entry(saveDate, input.portion, meal, if (input.isDrink) input.portion else 0.0), scannedCode)
+                                            dao.saveNewFoodAndEntry(food, food.entry(saveDate, input.portion, meal, if (input.isDrink) input.portion else 0.0),
+                                                scannedCode, scannedAlternate)
                                         }
                                         manualFoodState.removeState("manual-food")
                                         scannedCode = null
@@ -522,6 +550,8 @@ class MainActivity : ComponentActivity() {
                                         scanError = false
                                         screen = finishFoodForm(if (entryDate == null) "today" else "history")
                                         entryDate = null
+                                    } catch (e: DuplicateBarcodeException) {
+                                        if (screen == "new") duplicate = e.existing
                                     } catch (e: CancellationException) { throw e }
                                     catch (_: Exception) { saveError = true }
                                     finally { saving = false }
@@ -536,6 +566,19 @@ class MainActivity : ComponentActivity() {
                         "foods" -> Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             val query = foodQuery
                             var showSaved by rememberSaveable { mutableStateOf(false) }
+                            var showFavorites by rememberSaveable { mutableStateOf(false) }
+                            val favoriteFoods = remember(pinned, foods, starterFoods, regionalFoods) {
+                                if (pinned.isEmpty()) emptyList() else {
+                                    val cards = foods.asSequence() + starterFoods.asSequence() +
+                                        regionalFoods.values.asSequence().flatten().map { it.food }
+                                    val index = cards.filter { it.favoriteKey() in favorites.keys }.associateBy { it.favoriteKey() }
+                                    pinned.mapNotNull { index[it] }
+                                }
+                            }
+                            fun openPortion(food: Food) {
+                                scannedCode = null
+                                selected = food
+                            }
                             fun startManual(name: String) {
                                 suggestedName = name
                                 scannedCode = null
@@ -579,9 +622,7 @@ class MainActivity : ComponentActivity() {
                             }
                             val regionalMatches = remember(regionalFoods, query, browseDishes) {
                                 regionalFoods.mapValues { (_, entries) ->
-                                    entries.filter { entry ->
-                                        if (query.isBlank()) entry.prepared == browseDishes else search.matches(entry.food.name)
-                                    }.sortedBy { search.rank(it.food.name) }.take(100)
+                                    search.regionalResults(entries, browseDishes)
                                 }
                             }
                             val unsaved = remember(savedMatches, available) {
@@ -598,6 +639,11 @@ class MainActivity : ComponentActivity() {
                                     maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
                             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                if (query.isBlank()) {
+                                    favoriteFoodsSection(favoriteFoods, english, showFavorites,
+                                        { showFavorites = !showFavorites }, ::openPortion,
+                                        { key, delta -> updateFavorites { favoritesDao.move(key, delta) } }, favorites.toggle)
+                                }
                                 if (query.isBlank()) item {
                                     MealShortcuts(dao, saveDate, meal, mealName(meal, english), english) {
                                         screen = if (entryDate == null) "today" else "history"
@@ -630,10 +676,7 @@ class MainActivity : ComponentActivity() {
                                             else -> "${formatDecimal(food.caloriesPer100, english)} " +
                                                 (if (english) "kcal per 100 " else "ккал на 100 ") + displayUnit(food.unit, english)
                                         }
-                                        SettingsLink(StarterCatalog.displayName(food.name, english), detail) {
-                                            scannedCode = null
-                                            selected = food
-                                        }
+                                        CatalogItemLink(food, english, favorites, detail) { openPortion(food) }
                                     }
                                     return@LazyColumn
                                 }
@@ -647,17 +690,18 @@ class MainActivity : ComponentActivity() {
                                     val detail = if (food.id in sharedFoodIds) {
                                         if (english) "Shared catalog" else "Общий каталог"
                                     } else if (english) "My foods" else "Мои блюда"
-                                    SettingsLink(StarterCatalog.displayName(food.name, english), detail) { scannedCode = null; selected = food }
+                                    CatalogItemLink(food, english, favorites, detail) { openPortion(food) }
                                 }
                                 if (query.isBlank() && !browseDishes && available.isNotEmpty()) item {
                                     Text(if (english) "Basic foods" else "Базовые продукты", style = MaterialTheme.typography.titleMedium)
                                 }
                                 items(unsaved) { food ->
-                                    CatalogItemLink(food, english) { scannedCode = null; selected = food }
+                                    CatalogItemLink(food, english, favorites) { openPortion(food) }
                                 }
                                 regionalMatches.forEach { (source, availableRegional) ->
                                     items(availableRegional, key = { "${source.name}-${it.id}" }) { entry ->
-                                        CatalogItemLink(entry.food, english) { scannedCode = null; selected = entry.food }
+                                        val card = foods.firstOrNull { it.isSavedCopyOf(entry.food) } ?: entry.food
+                                        CatalogItemLink(card, english, favorites) { openPortion(card) }
                                     }
                                 }
                             }
@@ -726,6 +770,23 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                   }
+                }
+                duplicate?.let { existing ->
+                    DiarySheet(
+                        onDismissRequest = { duplicate = null },
+                        title = { Text(if (english) "Code already in use" else "Код уже используется") },
+                        text = { Text(if (english) "This code belongs to “${existing.name}”. Opening it discards your draft."
+                            else "Этот код уже привязан к «${existing.name}». При переходе введённые данные будут потеряны.") },
+                        dismissButton = { DiaryAction(secondary = true, onClick = { duplicate = null }) {
+                            Text(if (english) "Keep editing" else "Продолжить ввод")
+                        } },
+                        confirmButton = { DiaryAction(onClick = {
+                            duplicate = null
+                            manualFoodChanged = false
+                            screen = closeManualFood()
+                            selected = existing
+                        }) { Text(if (english) "Open saved product" else "Открыть сохранённый продукт") } },
+                    )
                 }
                 if (screen == "new" && confirmManualExit) {
                     DiarySheet(
@@ -994,9 +1055,13 @@ private fun PrimaryNavigation(current: String, english: Boolean, enabled: Boolea
 }
 
 @Composable
-internal fun CatalogItemLink(food: Food, english: Boolean, onClick: () -> Unit) {
-    val detail = if (food.source == FoodSource.NIAMNIAM_REFERENCE_RECIPE) recipeEstimate(food, english) else null
-    SettingsLink(StarterCatalog.displayName(food.name, english), detail, onClick)
+internal fun CatalogItemLink(
+    food: Food, english: Boolean, favorites: FavoriteControls? = null,
+    detail: String? = if (food.source == FoodSource.NIAMNIAM_REFERENCE_RECIPE) recipeEstimate(food, english) else null,
+    onClick: () -> Unit,
+) {
+    SettingsLink(StarterCatalog.displayName(food.name, english), detail,
+        trailing = favorites?.let { { it.Star(food, english) } }, onClick = onClick)
 }
 
 private fun recipeEstimate(food: Food, english: Boolean): String {
@@ -1005,12 +1070,14 @@ private fun recipeEstimate(food: Food, english: Boolean): String {
 }
 
 @Composable
-private fun SettingsLink(title: String, detail: String?, onClick: () -> Unit) {
+private fun SettingsLink(
+    title: String, detail: String?, trailing: (@Composable () -> Unit)? = null, onClick: () -> Unit,
+) {
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         ListItem(
             headlineContent = { Text(title) },
             supportingContent = detail?.let { { Text(it) } },
-            trailingContent = { Icon(painterResource(R.drawable.ic_nav_next), contentDescription = null) },
+            trailingContent = trailing ?: { Icon(painterResource(R.drawable.ic_nav_next), contentDescription = null) },
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
         )
@@ -1075,7 +1142,7 @@ private val selectedFoodSaver = Saver<Food?, Bundle>(
     },
 )
 
-private fun Food.entry(date: String, amount: Double, meal: String, volume: Double = if (unit == "мл" || unit == "ml") amount else 0.0): DiaryEntry = DiaryEntry(
+internal fun Food.entry(date: String, amount: Double, meal: String, volume: Double = if (unit == "мл" || unit == "ml") amount else 0.0): DiaryEntry = DiaryEntry(
     date = date, meal = meal, name = name, amount = amount, unit = unit,
     calories = PortionCalculator.scale(caloriesPer100, amount),
     protein = PortionCalculator.scale(proteinPer100, amount),

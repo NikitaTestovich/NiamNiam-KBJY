@@ -2817,6 +2817,4790 @@
       "protein": 13.75,
       "fat": 8.69,
       "carbohydrate": 15.46
+    },
+    {
+      "id": "shurpa-lamb",
+      "nameRu": "Шурпа с бараниной",
+      "nameEn": "Lamb shurpa",
+      "ingredients": [
+        {
+          "source": "FNDDS ingredients",
+          "id": 6008,
+          "grams": 200,
+          "sourceNameEn": "Soup, beef broth or bouillon canned, ready-to-serve"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705905,
+          "grams": 70,
+          "sourceNameEn": "Lamb, NS as to cut"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709388,
+          "grams": 80,
+          "sourceNameEn": "Potato, boiled, from fresh, peel not eaten, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710793,
+          "grams": 35,
+          "sourceNameEn": "Carrots, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710795,
+          "grams": 35,
+          "sourceNameEn": "Tomatoes, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 20,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709977,
+          "grams": 20,
+          "sourceNameEn": "Peppers, red, cooked"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11297,
+          "grams": 4,
+          "sourceNameEn": "Parsley, fresh"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights. Beef broth approximates lamb broth.",
+      "prepared": true,
+      "assembledWeightGrams": 464.0,
+      "calories": 74.36,
+      "protein": 4.77,
+      "fat": 3.56,
+      "carbohydrate": 5.7
+    },
+    {
+      "id": "khinkali-beef-pork",
+      "nameRu": "Хинкали с говядиной и свининой",
+      "nameEn": "Beef and pork khinkali",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708357,
+          "grams": 110,
+          "sourceNameEn": "Pasta, cooked"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 23570,
+          "grams": 40,
+          "sourceNameEn": "Beef, ground, 85% lean meat / 15% fat, crumbles, cooked, pan-browned"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705863,
+          "grams": 40,
+          "sourceNameEn": "Pork, ground"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 6008,
+          "grams": 30,
+          "sourceNameEn": "Soup, beef broth or bouillon canned, ready-to-serve"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 16,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709782,
+          "grams": 4,
+          "sourceNameEn": "Cilantro, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights. Cooked pasta approximates boiled dough.",
+      "prepared": true,
+      "assembledWeightGrams": 240.0,
+      "calories": 170.58,
+      "protein": 12.01,
+      "fat": 6.75,
+      "carbohydrate": 14.84
+    },
+    {
+      "id": "manty-meat",
+      "nameRu": "Манты с мясом",
+      "nameEn": "Steamed beef manty",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708357,
+          "grams": 95,
+          "sourceNameEn": "Pasta, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705854,
+          "grams": 80,
+          "sourceNameEn": "Beef, ground"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 55,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 6008,
+          "grams": 15,
+          "sourceNameEn": "Soup, beef broth or bouillon canned, ready-to-serve"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights. Cooked pasta approximates steamed dough.",
+      "prepared": true,
+      "assembledWeightGrams": 245.0,
+      "calories": 162.92,
+      "protein": 10.95,
+      "fat": 6.55,
+      "carbohydrate": 14.29
+    },
+    {
+      "id": "adjarian-khachapuri",
+      "nameRu": "Хачапури по-аджарски",
+      "nameEn": "Adjarian khachapuri",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707613,
+          "grams": 140,
+          "sourceNameEn": "Bread, naan"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705722,
+          "grams": 95,
+          "sourceNameEn": "Cheese, Mozzarella, NFS"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705714,
+          "grams": 55,
+          "sourceNameEn": "Cheese, Feta"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707158,
+          "grams": 50,
+          "sourceNameEn": "Egg, whole, fried with oil"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1145,
+          "grams": 12,
+          "sourceNameEn": "Butter, stick, unsalted"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights. Naan approximates the bread base.",
+      "prepared": true,
+      "assembledWeightGrams": 352.0,
+      "calories": 298.84,
+      "protein": 15.57,
+      "fat": 16.43,
+      "carbohydrate": 22.17
+    },
+    {
+      "id": "lobiani",
+      "nameRu": "Лобиани",
+      "nameEn": "Georgian bean bread",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707613,
+          "grams": 125,
+          "sourceNameEn": "Bread, naan"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 16033,
+          "grams": 140,
+          "sourceNameEn": "Beans, kidney, red, mature seeds, cooked, boiled, without salt"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 30,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1145,
+          "grams": 8,
+          "sourceNameEn": "Butter, stick, unsalted"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2012,
+          "grams": 1,
+          "sourceNameEn": "Spices, coriander leaf, dried"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights. Naan approximates the bread base.",
+      "prepared": true,
+      "assembledWeightGrams": 304.0,
+      "calories": 214.04,
+      "protein": 8.78,
+      "fat": 5.71,
+      "carbohydrate": 32.36
+    },
+    {
+      "id": "kubdari",
+      "nameRu": "Кубдари",
+      "nameEn": "Georgian meat bread",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707613,
+          "grams": 130,
+          "sourceNameEn": "Bread, naan"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705854,
+          "grams": 85,
+          "sourceNameEn": "Beef, ground"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705863,
+          "grams": 40,
+          "sourceNameEn": "Pork, ground"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 26,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2012,
+          "grams": 1,
+          "sourceNameEn": "Spices, coriander leaf, dried"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2030,
+          "grams": 1,
+          "sourceNameEn": "Spices, pepper, black"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights. Naan approximates the bread base.",
+      "prepared": true,
+      "assembledWeightGrams": 283.0,
+      "calories": 272.1,
+      "protein": 16.82,
+      "fat": 11.7,
+      "carbohydrate": 24.44
+    },
+    {
+      "id": "belyash-meat",
+      "nameRu": "Беляш с мясом",
+      "nameEn": "Fried beef belyash",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707654,
+          "grams": 65,
+          "sourceNameEn": "Roll, white, soft"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 23570,
+          "grams": 45,
+          "sourceNameEn": "Beef, ground, 85% lean meat / 15% fat, crumbles, cooked, pan-browned"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 15,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710192,
+          "grams": 8,
+          "sourceNameEn": "Sunflower oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights. A bread roll and absorbed oil approximate fried dough.",
+      "prepared": true,
+      "assembledWeightGrams": 133.0,
+      "calories": 285.34,
+      "protein": 14.3,
+      "fat": 13.45,
+      "carbohydrate": 25.68
+    },
+    {
+      "id": "samsa-meat",
+      "nameRu": "Самса с мясом",
+      "nameEn": "Puff pastry beef samsa",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708053,
+          "grams": 70,
+          "sourceNameEn": "Pastry, puff"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705854,
+          "grams": 60,
+          "sourceNameEn": "Beef, ground"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 38,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707586,
+          "grams": 2,
+          "sourceNameEn": "Sesame seeds"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights. Baked puff pastry approximates the crust.",
+      "prepared": true,
+      "assembledWeightGrams": 170.0,
+      "calories": 345.62,
+      "protein": 12.6,
+      "fat": 23.2,
+      "carbohydrate": 21.32
+    },
+    {
+      "id": "lula-kebab-lamb",
+      "nameRu": "Люля-кебаб из баранины",
+      "nameEn": "Grilled minced lamb kebab",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705907,
+          "grams": 150,
+          "sourceNameEn": "Lamb, ground"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 22,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11297,
+          "grams": 5,
+          "sourceNameEn": "Parsley, fresh"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2030,
+          "grams": 1,
+          "sourceNameEn": "Spices, pepper, black"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 178.0,
+      "calories": 248.24,
+      "protein": 21.03,
+      "fat": 16.86,
+      "carbohydrate": 1.85
+    },
+    {
+      "id": "chanakhi-lamb",
+      "nameRu": "Чанахи с бараниной",
+      "nameEn": "Georgian lamb and eggplant stew",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705905,
+          "grams": 90,
+          "sourceNameEn": "Lamb, NS as to cut"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709930,
+          "grams": 85,
+          "sourceNameEn": "Eggplant, cooked, fat added"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709388,
+          "grams": 75,
+          "sourceNameEn": "Potato, boiled, from fresh, peel not eaten, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710795,
+          "grams": 65,
+          "sourceNameEn": "Tomatoes, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 30,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 6008,
+          "grams": 70,
+          "sourceNameEn": "Soup, beef broth or bouillon canned, ready-to-serve"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709782,
+          "grams": 5,
+          "sourceNameEn": "Cilantro, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights. Beef broth approximates lamb broth.",
+      "prepared": true,
+      "assembledWeightGrams": 420.0,
+      "calories": 99.56,
+      "protein": 6.24,
+      "fat": 5.37,
+      "carbohydrate": 6.64
+    },
+    {
+      "id": "potatoes-herring",
+      "nameRu": "Картофель с сельдью и луком",
+      "nameEn": "Potatoes with herring and onion",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709388,
+          "grams": 170,
+          "sourceNameEn": "Potato, boiled, from fresh, peel not eaten, no added fat"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 15041,
+          "grams": 75,
+          "sourceNameEn": "Fish, herring, Atlantic, pickled"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11282,
+          "grams": 20,
+          "sourceNameEn": "Onions, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710192,
+          "grams": 5,
+          "sourceNameEn": "Sunflower oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 270.0,
+      "calories": 150.96,
+      "protein": 5.25,
+      "fat": 6.92,
+      "carbohydrate": 16.91
+    },
+    {
+      "id": "buckwheat-pork",
+      "nameRu": "Гречка со свининой и морковью",
+      "nameEn": "Buckwheat with pork and carrots",
+      "ingredients": [
+        {
+          "source": "FNDDS ingredients",
+          "id": 20010,
+          "grams": 160,
+          "sourceNameEn": "Buckwheat groats, roasted, cooked"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 10073,
+          "grams": 80,
+          "sourceNameEn": "Pork, fresh, shoulder, whole, separable lean only, cooked, roasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710793,
+          "grams": 35,
+          "sourceNameEn": "Carrots, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 20,
+          "sourceNameEn": "Onions, cooked, fat added"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 295.0,
+      "calories": 123.15,
+      "protein": 8.9,
+      "fat": 4.26,
+      "carbohydrate": 12.8
+    },
+    {
+      "id": "barley-mushroom",
+      "nameRu": "Перловка с грибами и луком",
+      "nameEn": "Pearl barley with mushrooms and onions",
+      "ingredients": [
+        {
+          "source": "FNDDS ingredients",
+          "id": 20006,
+          "grams": 160,
+          "sourceNameEn": "Barley, pearled, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710797,
+          "grams": 75,
+          "sourceNameEn": "Mushrooms, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 30,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1145,
+          "grams": 6,
+          "sourceNameEn": "Butter, stick, unsalted"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 271.0,
+      "calories": 107.94,
+      "protein": 2.49,
+      "fat": 2.54,
+      "carbohydrate": 19.26
+    },
+    {
+      "id": "millet-pumpkin",
+      "nameRu": "Пшённая каша с тыквой",
+      "nameEn": "Millet porridge with pumpkin",
+      "ingredients": [
+        {
+          "source": "FNDDS ingredients",
+          "id": 20032,
+          "grams": 140,
+          "sourceNameEn": "Millet, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709692,
+          "grams": 90,
+          "sourceNameEn": "Pumpkin, cooked"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1211,
+          "grams": 70,
+          "sourceNameEn": "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1145,
+          "grams": 5,
+          "sourceNameEn": "Butter, stick, unsalted"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 305.0,
+      "calories": 96.15,
+      "protein": 2.66,
+      "fat": 3.4,
+      "carbohydrate": 13.96
+    },
+    {
+      "id": "potato-bacon",
+      "nameRu": "Картошка с беконом и луком",
+      "nameEn": "Potatoes with bacon and onions",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709388,
+          "grams": 180,
+          "sourceNameEn": "Potato, boiled, from fresh, peel not eaten, no added fat"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 10862,
+          "grams": 32,
+          "sourceNameEn": "Pork, cured, bacon, pre-sliced, cooked, pan-fried"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 40,
+          "sourceNameEn": "Onions, cooked, fat added"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 252.0,
+      "calories": 137.44,
+      "protein": 5.9,
+      "fat": 5.02,
+      "carbohydrate": 17.26
+    },
+    {
+      "id": "buckwheat-egg",
+      "nameRu": "Гречка с яйцом и зеленью",
+      "nameEn": "Buckwheat with egg and parsley",
+      "ingredients": [
+        {
+          "source": "FNDDS ingredients",
+          "id": 20010,
+          "grams": 165,
+          "sourceNameEn": "Buckwheat groats, roasted, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707154,
+          "grams": 50,
+          "sourceNameEn": "Egg, whole, boiled or poached"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11297,
+          "grams": 8,
+          "sourceNameEn": "Parsley, fresh"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1145,
+          "grams": 5,
+          "sourceNameEn": "Butter, stick, unsalted"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 228.0,
+      "calories": 115.5,
+      "protein": 5.29,
+      "fat": 4.46,
+      "carbohydrate": 14.86
+    },
+    {
+      "id": "beet-raisin-walnut",
+      "nameRu": "Салат из свёклы с грецкими орехами и изюмом",
+      "nameEn": "Beet salad with walnuts and raisins",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709874,
+          "grams": 140,
+          "sourceNameEn": "Beets, NS as to form, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707531,
+          "grams": 20,
+          "sourceNameEn": "Walnuts, excluding honey roasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709212,
+          "grams": 18,
+          "sourceNameEn": "Raisins"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1179,
+          "grams": 25,
+          "sourceNameEn": "Sour cream, light"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 203.0,
+      "calories": 151.73,
+      "protein": 2.78,
+      "fat": 10.05,
+      "carbohydrate": 13.81
+    },
+    {
+      "id": "minsk-salad",
+      "nameRu": "Салат Минский с квашеной капустой и грибами",
+      "nameEn": "Minsk potato salad with sauerkraut and mushrooms",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709388,
+          "grams": 110,
+          "sourceNameEn": "Potato, boiled, from fresh, peel not eaten, no added fat"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11439,
+          "grams": 75,
+          "sourceNameEn": "Sauerkraut, canned, solids and liquids"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710797,
+          "grams": 50,
+          "sourceNameEn": "Mushrooms, cooked, as ingredient"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11282,
+          "grams": 15,
+          "sourceNameEn": "Onions, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710192,
+          "grams": 9,
+          "sourceNameEn": "Sunflower oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 259.0,
+      "calories": 86.12,
+      "protein": 1.85,
+      "fat": 3.65,
+      "carbohydrate": 11.91
+    },
+    {
+      "id": "potato-cucumber",
+      "nameRu": "Салат картофельный с огурцом и яйцом",
+      "nameEn": "Potato salad with cucumber and egg",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709388,
+          "grams": 120,
+          "sourceNameEn": "Potato, boiled, from fresh, peel not eaten, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 75,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707154,
+          "grams": 50,
+          "sourceNameEn": "Egg, whole, boiled or poached"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1179,
+          "grams": 22,
+          "sourceNameEn": "Sour cream, light"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11297,
+          "grams": 4,
+          "sourceNameEn": "Parsley, fresh"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 271.0,
+      "calories": 83.56,
+      "protein": 3.65,
+      "fat": 2.8,
+      "carbohydrate": 11.18
+    },
+    {
+      "id": "barley-chicken-soup",
+      "nameRu": "Суп с перловкой и курицей",
+      "nameEn": "Chicken and barley soup",
+      "ingredients": [
+        {
+          "source": "FNDDS ingredients",
+          "id": 6194,
+          "grams": 190,
+          "sourceNameEn": "Soup, chicken broth, ready-to-serve"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 20006,
+          "grams": 65,
+          "sourceNameEn": "Barley, pearled, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705966,
+          "grams": 55,
+          "sourceNameEn": "Chicken breast, stewed, skin not eaten"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710793,
+          "grams": 25,
+          "sourceNameEn": "Carrots, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 15,
+          "sourceNameEn": "Onions, cooked, fat added"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 350.0,
+      "calories": 56.21,
+      "protein": 5.29,
+      "fat": 0.87,
+      "carbohydrate": 6.7
+    },
+    {
+      "id": "buckwheat-soup",
+      "nameRu": "Гречневый суп с говядиной",
+      "nameEn": "Beef and buckwheat soup",
+      "ingredients": [
+        {
+          "source": "FNDDS ingredients",
+          "id": 6008,
+          "grams": 190,
+          "sourceNameEn": "Soup, beef broth or bouillon canned, ready-to-serve"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 20010,
+          "grams": 55,
+          "sourceNameEn": "Buckwheat groats, roasted, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705824,
+          "grams": 45,
+          "sourceNameEn": "Beef, steak, NFS"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709388,
+          "grams": 50,
+          "sourceNameEn": "Potato, boiled, from fresh, peel not eaten, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710793,
+          "grams": 20,
+          "sourceNameEn": "Carrots, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 15,
+          "sourceNameEn": "Onions, cooked, fat added"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 375.0,
+      "calories": 62.51,
+      "protein": 4.68,
+      "fat": 1.91,
+      "carbohydrate": 6.81
+    },
+    {
+      "id": "pea-ham-soup",
+      "nameRu": "Гороховый суп с ветчиной",
+      "nameEn": "Green pea and ham soup",
+      "ingredients": [
+        {
+          "source": "FNDDS ingredients",
+          "id": 6194,
+          "grams": 170,
+          "sourceNameEn": "Soup, chicken broth, ready-to-serve"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709962,
+          "grams": 110,
+          "sourceNameEn": "Green peas, NS as to form, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706206,
+          "grams": 50,
+          "sourceNameEn": "Ham, prepackaged or deli, luncheon meat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709388,
+          "grams": 50,
+          "sourceNameEn": "Potato, boiled, from fresh, peel not eaten, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 15,
+          "sourceNameEn": "Onions, cooked, fat added"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 395.0,
+      "calories": 57.2,
+      "protein": 4.07,
+      "fat": 1.48,
+      "carbohydrate": 7.19
+    },
+    {
+      "id": "cabbage-beet",
+      "nameRu": "Салат из капусты со свёклой",
+      "nameEn": "Cabbage and beet salad",
+      "ingredients": [
+        {
+          "source": "FNDDS ingredients",
+          "id": 11109,
+          "grams": 100,
+          "sourceNameEn": "Cabbage, green, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709874,
+          "grams": 80,
+          "sourceNameEn": "Beets, NS as to form, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709660,
+          "grams": 40,
+          "sourceNameEn": "Carrots, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710192,
+          "grams": 8,
+          "sourceNameEn": "Sunflower oil"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2048,
+          "grams": 5,
+          "sourceNameEn": "Vinegar, cider"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 233.0,
+      "calories": 70.41,
+      "protein": 0.87,
+      "fat": 4.5,
+      "carbohydrate": 6.82
+    },
+    {
+      "id": "carrot-apple",
+      "nameRu": "Салат морковный с яблоком и сметаной",
+      "nameEn": "Carrot and apple salad with sour cream",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709660,
+          "grams": 100,
+          "sourceNameEn": "Carrots, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709215,
+          "grams": 80,
+          "sourceNameEn": "Apple, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1179,
+          "grams": 25,
+          "sourceNameEn": "Sour cream, light"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 205.0,
+      "calories": 61.85,
+      "protein": 0.92,
+      "fat": 1.47,
+      "carbohydrate": 11.36
+    },
+    {
+      "id": "radish-egg",
+      "nameRu": "Салат из редиса с яйцом и сметаной",
+      "nameEn": "Radish and egg salad with sour cream",
+      "ingredients": [
+        {
+          "source": "FNDDS ingredients",
+          "id": 11429,
+          "grams": 100,
+          "sourceNameEn": "Radishes, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707154,
+          "grams": 55,
+          "sourceNameEn": "Egg, whole, boiled or poached"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 50,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1179,
+          "grams": 25,
+          "sourceNameEn": "Sour cream, light"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 230.0,
+      "calories": 59.41,
+      "protein": 3.78,
+      "fat": 3.62,
+      "carbohydrate": 3.12
+    },
+    {
+      "id": "herring-rye",
+      "nameRu": "Бутерброд с сельдью на ржаном хлебе",
+      "nameEn": "Rye open sandwich with herring",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707755,
+          "grams": 45,
+          "sourceNameEn": "Bread, rye"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 15041,
+          "grams": 40,
+          "sourceNameEn": "Fish, herring, Atlantic, pickled"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11282,
+          "grams": 8,
+          "sourceNameEn": "Onions, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 16,
+          "sourceNameEn": "Cucumber, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 109.0,
+      "calories": 208.36,
+      "protein": 8.89,
+      "fat": 8.0,
+      "carbohydrate": 24.6
+    },
+    {
+      "id": "cottage-herbs",
+      "nameRu": "Творог с зеленью и чесноком",
+      "nameEn": "Quark with herbs and garlic",
+      "ingredients": [
+        {
+          "source": "Producer label",
+          "id": "curd5",
+          "grams": 150,
+          "sourceNameEn": "Quark 5% · Prostokvashino"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1179,
+          "grams": 25,
+          "sourceNameEn": "Sour cream, light"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11297,
+          "grams": 7,
+          "sourceNameEn": "Parsley, fresh"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 3,
+          "sourceNameEn": "Garlic, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 185.0,
+      "calories": 120.17,
+      "protein": 13.67,
+      "fat": 5.52,
+      "carbohydrate": 4.09
+    },
+    {
+      "id": "cottage-banana",
+      "nameRu": "Творог с бананом и мёдом",
+      "nameEn": "Quark with banana and honey",
+      "ingredients": [
+        {
+          "source": "Producer label",
+          "id": "curd5",
+          "grams": 150,
+          "sourceNameEn": "Quark 5% · Prostokvashino"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709224,
+          "grams": 85,
+          "sourceNameEn": "Banana, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710281,
+          "grams": 10,
+          "sourceNameEn": "Honey"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 245.0,
+      "calories": 120.14,
+      "protein": 10.06,
+      "fat": 3.16,
+      "carbohydrate": 13.08
+    },
+    {
+      "id": "cottage-cherries",
+      "nameRu": "Творог с вишней и сметаной",
+      "nameEn": "Quark with cherries and sour cream",
+      "ingredients": [
+        {
+          "source": "Producer label",
+          "id": "curd5",
+          "grams": 150,
+          "sourceNameEn": "Quark 5% · Prostokvashino"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709231,
+          "grams": 80,
+          "sourceNameEn": "Cherries, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1179,
+          "grams": 20,
+          "sourceNameEn": "Sour cream, light"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 250.0,
+      "calories": 106.2,
+      "protein": 10.21,
+      "fat": 3.91,
+      "carbohydrate": 7.55
+    },
+    {
+      "id": "cottage-dates",
+      "nameRu": "Творожный десерт с финиками и орехами",
+      "nameEn": "Quark dessert with dates and walnuts",
+      "ingredients": [
+        {
+          "source": "Producer label",
+          "id": "curd5",
+          "grams": 125,
+          "sourceNameEn": "Quark 5% · Prostokvashino"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 9087,
+          "grams": 25,
+          "sourceNameEn": "Dates, deglet noor"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707531,
+          "grams": 14,
+          "sourceNameEn": "Walnuts, excluding honey roasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705418,
+          "grams": 40,
+          "sourceNameEn": "Yogurt, whole milk, plain"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 204.0,
+      "calories": 174.09,
+      "protein": 11.86,
+      "fat": 8.77,
+      "carbohydrate": 12.87
+    },
+    {
+      "id": "georgian-salad",
+      "nameRu": "Грузинский салат с ореховой заправкой",
+      "nameEn": "Georgian cucumber and tomato salad with walnut dressing",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 120,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 110,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11282,
+          "grams": 25,
+          "sourceNameEn": "Onions, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707531,
+          "grams": 22,
+          "sourceNameEn": "Walnuts, excluding honey roasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709782,
+          "grams": 7,
+          "sourceNameEn": "Cilantro, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2048,
+          "grams": 6,
+          "sourceNameEn": "Vinegar, cider"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 3,
+          "sourceNameEn": "Garlic, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 293.0,
+      "calories": 74.87,
+      "protein": 1.88,
+      "fat": 5.45,
+      "carbohydrate": 4.77
+    },
+    {
+      "id": "beet-pkhali",
+      "nameRu": "Пхали из свёклы",
+      "nameEn": "Beet pkhali",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709874,
+          "grams": 150,
+          "sourceNameEn": "Beets, NS as to form, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707531,
+          "grams": 35,
+          "sourceNameEn": "Walnuts, excluding honey roasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709782,
+          "grams": 9,
+          "sourceNameEn": "Cilantro, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 4,
+          "sourceNameEn": "Garlic, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2048,
+          "grams": 5,
+          "sourceNameEn": "Vinegar, cider"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 203.0,
+      "calories": 169.38,
+      "protein": 3.4,
+      "fat": 14.04,
+      "carbohydrate": 7.79
+    },
+    {
+      "id": "bean-pkhali",
+      "nameRu": "Пхали из стручковой фасоли",
+      "nameEn": "Green bean pkhali",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709852,
+          "grams": 150,
+          "sourceNameEn": "Green beans, fresh, cooked, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707531,
+          "grams": 32,
+          "sourceNameEn": "Walnuts, excluding honey roasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709782,
+          "grams": 10,
+          "sourceNameEn": "Cilantro, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 4,
+          "sourceNameEn": "Garlic, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2048,
+          "grams": 5,
+          "sourceNameEn": "Vinegar, cider"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 201.0,
+      "calories": 152.07,
+      "protein": 4.09,
+      "fat": 11.35,
+      "carbohydrate": 8.25
+    },
+    {
+      "id": "chicken-walnut",
+      "nameRu": "Салат с курицей и грецкими орехами",
+      "nameEn": "Chicken salad with walnuts",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705966,
+          "grams": 110,
+          "sourceNameEn": "Chicken breast, stewed, skin not eaten"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707531,
+          "grams": 20,
+          "sourceNameEn": "Walnuts, excluding honey roasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 80,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705422,
+          "grams": 30,
+          "sourceNameEn": "Yogurt, Greek, whole milk, plain"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 3,
+          "sourceNameEn": "Garlic, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 243.0,
+      "calories": 146.17,
+      "protein": 15.25,
+      "fat": 7.82,
+      "carbohydrate": 2.8
+    },
+    {
+      "id": "yogurt-cucumber-soup",
+      "nameRu": "Холодный суп таратор",
+      "nameEn": "Tarator cold cucumber soup",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705418,
+          "grams": 170,
+          "sourceNameEn": "Yogurt, whole milk, plain"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 100,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710707,
+          "grams": 90,
+          "sourceNameEn": "Water, tap"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707531,
+          "grams": 12,
+          "sourceNameEn": "Walnuts, excluding honey roasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 3,
+          "sourceNameEn": "Garlic, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 4,
+          "sourceNameEn": "Olive oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 379.0,
+      "calories": 72.95,
+      "protein": 2.39,
+      "fat": 5.32,
+      "carbohydrate": 3.85
+    },
+    {
+      "id": "shepherd-salad",
+      "nameRu": "Салат чобан с перцем и зеленью",
+      "nameEn": "Choban salad with peppers and herbs",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 100,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 95,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709801,
+          "grams": 60,
+          "sourceNameEn": "Peppers, sweet, red, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11282,
+          "grams": 15,
+          "sourceNameEn": "Onions, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11297,
+          "grams": 10,
+          "sourceNameEn": "Parsley, fresh"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 10,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 8,
+          "sourceNameEn": "Olive oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 298.0,
+      "calories": 46.17,
+      "protein": 0.82,
+      "fat": 2.91,
+      "carbohydrate": 4.55
+    },
+    {
+      "id": "lamb-rice",
+      "nameRu": "Плов с бараниной",
+      "nameEn": "Lamb pilaf with carrots",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708408,
+          "grams": 170,
+          "sourceNameEn": "Rice, white, cooked, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705905,
+          "grams": 85,
+          "sourceNameEn": "Lamb, NS as to cut"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710793,
+          "grams": 65,
+          "sourceNameEn": "Carrots, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 35,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710192,
+          "grams": 10,
+          "sourceNameEn": "Sunflower oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 365.0,
+      "calories": 168.64,
+      "protein": 7.2,
+      "fat": 8.08,
+      "carbohydrate": 15.96
+    },
+    {
+      "id": "beef-pilaf",
+      "nameRu": "Плов с говядиной и нутом",
+      "nameEn": "Beef and chickpea pilaf",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708408,
+          "grams": 160,
+          "sourceNameEn": "Rice, white, cooked, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705824,
+          "grams": 80,
+          "sourceNameEn": "Beef, steak, NFS"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707416,
+          "grams": 45,
+          "sourceNameEn": "Chickpeas, from dried, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710793,
+          "grams": 50,
+          "sourceNameEn": "Carrots, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 30,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710192,
+          "grams": 8,
+          "sourceNameEn": "Sunflower oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 373.0,
+      "calories": 155.99,
+      "protein": 8.23,
+      "fat": 5.64,
+      "carbohydrate": 17.59
+    },
+    {
+      "id": "chickpea-soup",
+      "nameRu": "Суп из нута с бараниной",
+      "nameEn": "Chickpea and lamb soup",
+      "ingredients": [
+        {
+          "source": "FNDDS ingredients",
+          "id": 6008,
+          "grams": 190,
+          "sourceNameEn": "Soup, beef broth or bouillon canned, ready-to-serve"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707416,
+          "grams": 85,
+          "sourceNameEn": "Chickpeas, from dried, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705905,
+          "grams": 65,
+          "sourceNameEn": "Lamb, NS as to cut"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710795,
+          "grams": 55,
+          "sourceNameEn": "Tomatoes, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 25,
+          "sourceNameEn": "Onions, cooked, fat added"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 420.0,
+      "calories": 88.57,
+      "protein": 6.28,
+      "fat": 4.06,
+      "carbohydrate": 6.81
+    },
+    {
+      "id": "lagman",
+      "nameRu": "Лагман с говядиной и овощами",
+      "nameEn": "Beef lagman noodle soup",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708357,
+          "grams": 120,
+          "sourceNameEn": "Pasta, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705824,
+          "grams": 75,
+          "sourceNameEn": "Beef, steak, NFS"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709977,
+          "grams": 45,
+          "sourceNameEn": "Peppers, red, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710795,
+          "grams": 50,
+          "sourceNameEn": "Tomatoes, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710793,
+          "grams": 35,
+          "sourceNameEn": "Carrots, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 25,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 6008,
+          "grams": 130,
+          "sourceNameEn": "Soup, beef broth or bouillon canned, ready-to-serve"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709782,
+          "grams": 6,
+          "sourceNameEn": "Cilantro, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 486.0,
+      "calories": 90.97,
+      "protein": 6.25,
+      "fat": 2.75,
+      "carbohydrate": 10.07
+    },
+    {
+      "id": "achichuk",
+      "nameRu": "Ачичук из помидоров с луком",
+      "nameEn": "Achichuk tomato and onion salad",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 180,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11282,
+          "grams": 40,
+          "sourceNameEn": "Onions, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709798,
+          "grams": 6,
+          "sourceNameEn": "Peppers, hot, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2044,
+          "grams": 5,
+          "sourceNameEn": "Basil, fresh"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 231.0,
+      "calories": 23.89,
+      "protein": 0.93,
+      "fat": 0.28,
+      "carbohydrate": 5.02
+    },
+    {
+      "id": "chicken-pita",
+      "nameRu": "Пита с курицей и йогуртовым соусом",
+      "nameEn": "Chicken pita with yogurt sauce",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707616,
+          "grams": 70,
+          "sourceNameEn": "Bread, pita"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705966,
+          "grams": 95,
+          "sourceNameEn": "Chicken breast, stewed, skin not eaten"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 45,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 40,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705422,
+          "grams": 30,
+          "sourceNameEn": "Yogurt, Greek, whole milk, plain"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 3,
+          "sourceNameEn": "Garlic, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 283.0,
+      "calories": 134.89,
+      "protein": 12.87,
+      "fat": 1.93,
+      "carbohydrate": 15.62
+    },
+    {
+      "id": "chickpea-wrap",
+      "nameRu": "Ролл с нутом и хумусом",
+      "nameEn": "Chickpea and hummus wrap",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707824,
+          "grams": 65,
+          "sourceNameEn": "Tortilla, flour"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707416,
+          "grams": 80,
+          "sourceNameEn": "Chickpeas, from dried, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707402,
+          "grams": 35,
+          "sourceNameEn": "Hummus, plain"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 45,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 45,
+          "sourceNameEn": "Tomatoes, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 270.0,
+      "calories": 159.46,
+      "protein": 5.78,
+      "fat": 4.99,
+      "carbohydrate": 23.08
+    },
+    {
+      "id": "hummus-beets",
+      "nameRu": "Свекольный хумус",
+      "nameEn": "Beet hummus",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707402,
+          "grams": 100,
+          "sourceNameEn": "Hummus, plain"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709874,
+          "grams": 75,
+          "sourceNameEn": "Beets, NS as to form, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 6,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 2,
+          "sourceNameEn": "Garlic, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 183.0,
+      "calories": 156.79,
+      "protein": 4.46,
+      "fat": 10.46,
+      "carbohydrate": 11.55
+    },
+    {
+      "id": "muhammara",
+      "nameRu": "Мухаммара из перца и орехов",
+      "nameEn": "Muhammara pepper and walnut dip",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709977,
+          "grams": 130,
+          "sourceNameEn": "Peppers, red, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707531,
+          "grams": 40,
+          "sourceNameEn": "Walnuts, excluding honey roasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707599,
+          "grams": 20,
+          "sourceNameEn": "Bread, white, toasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 8,
+          "sourceNameEn": "Olive oil"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 10,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 3,
+          "sourceNameEn": "Garlic, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 211.0,
+      "calories": 237.25,
+      "protein": 4.43,
+      "fat": 19.11,
+      "carbohydrate": 12.06
+    },
+    {
+      "id": "tabbouleh",
+      "nameRu": "Табуле с булгуром",
+      "nameEn": "Bulgur tabbouleh",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708438,
+          "grams": 85,
+          "sourceNameEn": "Bulgur, no added fat"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11297,
+          "grams": 65,
+          "sourceNameEn": "Parsley, fresh"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 85,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 65,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 15,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 12,
+          "sourceNameEn": "Olive oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 327.0,
+      "calories": 71.15,
+      "protein": 1.74,
+      "fat": 4.02,
+      "carbohydrate": 8.02
+    },
+    {
+      "id": "fattoush",
+      "nameRu": "Фаттуш с питой",
+      "nameEn": "Fattoush pita salad",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707616,
+          "grams": 45,
+          "sourceNameEn": "Bread, pita"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 90,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 80,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 100281,
+          "grams": 60,
+          "sourceNameEn": "Lettuce, romaine, green, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11429,
+          "grams": 30,
+          "sourceNameEn": "Radishes, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 12,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 10,
+          "sourceNameEn": "Olive oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 327.0,
+      "calories": 80.91,
+      "protein": 1.88,
+      "fat": 3.38,
+      "carbohydrate": 10.81
+    },
+    {
+      "id": "mujaddara",
+      "nameRu": "Муджадара с чечевицей и рисом",
+      "nameEn": "Mujaddara lentils with rice and onions",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707423,
+          "grams": 120,
+          "sourceNameEn": "Lentils, NFS"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708408,
+          "grams": 120,
+          "sourceNameEn": "Rice, white, cooked, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 60,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 7,
+          "sourceNameEn": "Olive oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 307.0,
+      "calories": 150.1,
+      "protein": 4.57,
+      "fat": 5.68,
+      "carbohydrate": 20.33
+    },
+    {
+      "id": "couscous-chicken",
+      "nameRu": "Кускус с курицей и овощами",
+      "nameEn": "Chicken couscous with vegetables",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708441,
+          "grams": 155,
+          "sourceNameEn": "Couscous, plain, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705966,
+          "grams": 85,
+          "sourceNameEn": "Chicken breast, stewed, skin not eaten"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710793,
+          "grams": 40,
+          "sourceNameEn": "Carrots, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709977,
+          "grams": 35,
+          "sourceNameEn": "Peppers, red, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 6,
+          "sourceNameEn": "Olive oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 321.0,
+      "calories": 122.1,
+      "protein": 9.46,
+      "fat": 3.16,
+      "carbohydrate": 13.22
+    },
+    {
+      "id": "couscous-raisin",
+      "nameRu": "Кускус с изюмом и миндалём",
+      "nameEn": "Couscous with raisins and almonds",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708441,
+          "grams": 165,
+          "sourceNameEn": "Couscous, plain, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709212,
+          "grams": 25,
+          "sourceNameEn": "Raisins"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707485,
+          "grams": 18,
+          "sourceNameEn": "Almonds, NFS"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1145,
+          "grams": 5,
+          "sourceNameEn": "Butter, stick, unsalted"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 213.0,
+      "calories": 189.06,
+      "protein": 5.1,
+      "fat": 6.52,
+      "carbohydrate": 28.98
+    },
+    {
+      "id": "caprese-basil",
+      "nameRu": "Капрезе с базиликом",
+      "nameEn": "Caprese with basil",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 140,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705722,
+          "grams": 90,
+          "sourceNameEn": "Cheese, Mozzarella, NFS"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2044,
+          "grams": 8,
+          "sourceNameEn": "Basil, fresh"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 8,
+          "sourceNameEn": "Olive oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 246.0,
+      "calories": 149.69,
+      "protein": 9.24,
+      "fat": 10.91,
+      "carbohydrate": 4.01
+    },
+    {
+      "id": "bruschetta-tomato",
+      "nameRu": "Брускетта с томатами и базиликом",
+      "nameEn": "Tomato and basil bruschetta",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707611,
+          "grams": 65,
+          "sourceNameEn": "Bread, French or Vienna, toasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 90,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2044,
+          "grams": 5,
+          "sourceNameEn": "Basil, fresh"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 8,
+          "sourceNameEn": "Olive oil"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 2,
+          "sourceNameEn": "Garlic, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 170.0,
+      "calories": 169.62,
+      "protein": 5.12,
+      "fat": 5.91,
+      "carbohydrate": 24.34
+    },
+    {
+      "id": "bruschetta-mushrooms",
+      "nameRu": "Брускетта с грибами и пармезаном",
+      "nameEn": "Mushroom and parmesan bruschetta",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707611,
+          "grams": 65,
+          "sourceNameEn": "Bread, French or Vienna, toasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710797,
+          "grams": 75,
+          "sourceNameEn": "Mushrooms, cooked, as ingredient"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1032,
+          "grams": 10,
+          "sourceNameEn": "Cheese, parmesan, grated"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 6,
+          "sourceNameEn": "Olive oil"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 2,
+          "sourceNameEn": "Garlic, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 158.0,
+      "calories": 204.09,
+      "protein": 8.53,
+      "fat": 6.87,
+      "carbohydrate": 27.04
+    },
+    {
+      "id": "tuna-nicoise",
+      "nameRu": "Нисуаз с тунцом и фасолью",
+      "nameEn": "Tuna Nicoise with green beans",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706311,
+          "grams": 80,
+          "sourceNameEn": "Fish, tuna, canned"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709852,
+          "grams": 60,
+          "sourceNameEn": "Green beans, fresh, cooked, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709388,
+          "grams": 65,
+          "sourceNameEn": "Potato, boiled, from fresh, peel not eaten, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 70,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707154,
+          "grams": 50,
+          "sourceNameEn": "Egg, whole, boiled or poached"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710088,
+          "grams": 15,
+          "sourceNameEn": "Olives, NFS"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 10,
+          "sourceNameEn": "Olive oil"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 5,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 355.0,
+      "calories": 97.93,
+      "protein": 6.93,
+      "fat": 5.02,
+      "carbohydrate": 6.54
+    },
+    {
+      "id": "shopska",
+      "nameRu": "Шопский салат с фетой",
+      "nameEn": "Shopska salad with feta",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 110,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 90,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709801,
+          "grams": 60,
+          "sourceNameEn": "Peppers, sweet, red, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705714,
+          "grams": 45,
+          "sourceNameEn": "Cheese, Feta"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11282,
+          "grams": 20,
+          "sourceNameEn": "Onions, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710192,
+          "grams": 8,
+          "sourceNameEn": "Sunflower oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 333.0,
+      "calories": 77.43,
+      "protein": 3.33,
+      "fat": 5.16,
+      "carbohydrate": 4.65
+    },
+    {
+      "id": "panzanella",
+      "nameRu": "Панцанелла с огурцом",
+      "nameEn": "Panzanella with cucumber",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707610,
+          "grams": 60,
+          "sourceNameEn": "Bread, French or Vienna"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 140,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 70,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11282,
+          "grams": 12,
+          "sourceNameEn": "Onions, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2044,
+          "grams": 5,
+          "sourceNameEn": "Basil, fresh"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 10,
+          "sourceNameEn": "Olive oil"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2048,
+          "grams": 5,
+          "sourceNameEn": "Vinegar, cider"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 302.0,
+      "calories": 99.14,
+      "protein": 2.77,
+      "fat": 3.99,
+      "carbohydrate": 13.3
+    },
+    {
+      "id": "gazpacho-pepper",
+      "nameRu": "Гаспачо из томатов и перца",
+      "nameEn": "Tomato and pepper gazpacho",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 180,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709801,
+          "grams": 60,
+          "sourceNameEn": "Peppers, sweet, red, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 65,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707598,
+          "grams": 22,
+          "sourceNameEn": "Bread, white"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 8,
+          "sourceNameEn": "Olive oil"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2048,
+          "grams": 6,
+          "sourceNameEn": "Vinegar, cider"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 2,
+          "sourceNameEn": "Garlic, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 343.0,
+      "calories": 58.27,
+      "protein": 1.35,
+      "fat": 2.78,
+      "carbohydrate": 7.18
+    },
+    {
+      "id": "broccoli-almond",
+      "nameRu": "Салат из брокколи с миндалём",
+      "nameEn": "Broccoli almond salad",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710792,
+          "grams": 145,
+          "sourceNameEn": "Broccoli, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707485,
+          "grams": 22,
+          "sourceNameEn": "Almonds, NFS"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 10,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 7,
+          "sourceNameEn": "Olive oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 184.0,
+      "calories": 139.24,
+      "protein": 4.64,
+      "fat": 10.37,
+      "carbohydrate": 8.03
+    },
+    {
+      "id": "kidney-bean-tuna",
+      "nameRu": "Салат с тунцом и красной фасолью",
+      "nameEn": "Tuna and kidney bean salad",
+      "ingredients": [
+        {
+          "source": "FNDDS ingredients",
+          "id": 16033,
+          "grams": 105,
+          "sourceNameEn": "Beans, kidney, red, mature seeds, cooked, boiled, without salt"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706311,
+          "grams": 85,
+          "sourceNameEn": "Fish, tuna, canned"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 70,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11282,
+          "grams": 20,
+          "sourceNameEn": "Onions, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11297,
+          "grams": 5,
+          "sourceNameEn": "Parsley, fresh"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 8,
+          "sourceNameEn": "Olive oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 293.0,
+      "calories": 102.87,
+      "protein": 8.94,
+      "fat": 3.28,
+      "carbohydrate": 9.9
+    },
+    {
+      "id": "salmon-avocado",
+      "nameRu": "Салат с копчёным лососем и авокадо",
+      "nameEn": "Smoked salmon and avocado salad",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706292,
+          "grams": 65,
+          "sourceNameEn": "Fish, salmon, smoked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709223,
+          "grams": 65,
+          "sourceNameEn": "Avocado, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 80,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 100281,
+          "grams": 55,
+          "sourceNameEn": "Lettuce, romaine, green, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 10,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 275.0,
+      "calories": 75.13,
+      "protein": 5.19,
+      "fat": 4.57,
+      "carbohydrate": 3.94
+    },
+    {
+      "id": "lentil-feta",
+      "nameRu": "Салат из чечевицы с фетой",
+      "nameEn": "Lentil salad with feta",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707423,
+          "grams": 125,
+          "sourceNameEn": "Lentils, NFS"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705714,
+          "grams": 45,
+          "sourceNameEn": "Cheese, Feta"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 85,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11297,
+          "grams": 10,
+          "sourceNameEn": "Parsley, fresh"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 10,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 5,
+          "sourceNameEn": "Olive oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 280.0,
+      "calories": 142.2,
+      "protein": 7.27,
+      "fat": 8.05,
+      "carbohydrate": 10.94
+    },
+    {
+      "id": "pear-walnut",
+      "nameRu": "Салат с грушей и грецкими орехами",
+      "nameEn": "Pear and walnut salad",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709254,
+          "grams": 100,
+          "sourceNameEn": "Pear, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709614,
+          "grams": 65,
+          "sourceNameEn": "Spinach, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707531,
+          "grams": 20,
+          "sourceNameEn": "Walnuts, excluding honey roasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705714,
+          "grams": 40,
+          "sourceNameEn": "Cheese, Feta"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 7,
+          "sourceNameEn": "Olive oil"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 6,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 238.0,
+      "calories": 166.42,
+      "protein": 5.48,
+      "fat": 12.25,
+      "carbohydrate": 9.07
+    },
+    {
+      "id": "watermelon-feta",
+      "nameRu": "Салат из арбуза с фетой",
+      "nameEn": "Watermelon feta salad",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709270,
+          "grams": 185,
+          "sourceNameEn": "Watermelon, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705714,
+          "grams": 45,
+          "sourceNameEn": "Cheese, Feta"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 60,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2044,
+          "grams": 4,
+          "sourceNameEn": "Basil, fresh"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 6,
+          "sourceNameEn": "Olive oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 300.0,
+      "calories": 80.96,
+      "protein": 3.5,
+      "fat": 5.0,
+      "carbohydrate": 6.12
+    },
+    {
+      "id": "quinoa-avocado",
+      "nameRu": "Салат с киноа и авокадо",
+      "nameEn": "Quinoa and avocado salad",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708400,
+          "grams": 125,
+          "sourceNameEn": "Quinoa, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709223,
+          "grams": 60,
+          "sourceNameEn": "Avocado, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709719,
+          "grams": 75,
+          "sourceNameEn": "Tomatoes, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 65,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 10,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 335.0,
+      "calories": 81.67,
+      "protein": 2.31,
+      "fat": 3.46,
+      "carbohydrate": 11.12
+    },
+    {
+      "id": "salmon-rice",
+      "nameRu": "Рис с запечённым лососем и брокколи",
+      "nameEn": "Rice with baked salmon and broccoli",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708408,
+          "grams": 155,
+          "sourceNameEn": "Rice, white, cooked, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706286,
+          "grams": 105,
+          "sourceNameEn": "Fish, salmon, baked or broiled"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710792,
+          "grams": 80,
+          "sourceNameEn": "Broccoli, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 7,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 347.0,
+      "calories": 150.43,
+      "protein": 9.5,
+      "fat": 5.78,
+      "carbohydrate": 14.15
+    },
+    {
+      "id": "cod-potato",
+      "nameRu": "Треска с картофелем и стручковой фасолью",
+      "nameEn": "Cod with potatoes and green beans",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706241,
+          "grams": 130,
+          "sourceNameEn": "Fish, cod, baked or broiled"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709388,
+          "grams": 150,
+          "sourceNameEn": "Potato, boiled, from fresh, peel not eaten, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709852,
+          "grams": 80,
+          "sourceNameEn": "Green beans, fresh, cooked, no added fat"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1145,
+          "grams": 6,
+          "sourceNameEn": "Butter, stick, unsalted"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 366.0,
+      "calories": 104.23,
+      "protein": 8.01,
+      "fat": 3.24,
+      "carbohydrate": 10.5
+    },
+    {
+      "id": "chicken-bulgur",
+      "nameRu": "Булгур с курицей и грибами",
+      "nameEn": "Bulgur with chicken and mushrooms",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708438,
+          "grams": 150,
+          "sourceNameEn": "Bulgur, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705966,
+          "grams": 90,
+          "sourceNameEn": "Chicken breast, stewed, skin not eaten"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710797,
+          "grams": 70,
+          "sourceNameEn": "Mushrooms, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 20,
+          "sourceNameEn": "Onions, cooked, fat added"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 330.0,
+      "calories": 91.06,
+      "protein": 9.87,
+      "fat": 1.28,
+      "carbohydrate": 10.15
+    },
+    {
+      "id": "chicken-pesto",
+      "nameRu": "Паста с курицей и песто",
+      "nameEn": "Chicken pesto pasta",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708357,
+          "grams": 160,
+          "sourceNameEn": "Pasta, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705966,
+          "grams": 85,
+          "sourceNameEn": "Chicken breast, stewed, skin not eaten"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710175,
+          "grams": 25,
+          "sourceNameEn": "Pesto sauce"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1032,
+          "grams": 8,
+          "sourceNameEn": "Cheese, parmesan, grated"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 278.0,
+      "calories": 200.16,
+      "protein": 13.5,
+      "fat": 7.66,
+      "carbohydrate": 18.54
+    },
+    {
+      "id": "pasta-tuna",
+      "nameRu": "Паста с тунцом и оливками",
+      "nameEn": "Pasta with tuna and olives",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708357,
+          "grams": 170,
+          "sourceNameEn": "Pasta, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706311,
+          "grams": 80,
+          "sourceNameEn": "Fish, tuna, canned"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11549,
+          "grams": 65,
+          "sourceNameEn": "Tomato products, canned, sauce"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710088,
+          "grams": 25,
+          "sourceNameEn": "Olives, NFS"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 6,
+          "sourceNameEn": "Olive oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 346.0,
+      "calories": 125.29,
+      "protein": 7.51,
+      "fat": 3.25,
+      "carbohydrate": 16.54
+    },
+    {
+      "id": "shrimp-pasta",
+      "nameRu": "Паста с креветками и чесноком",
+      "nameEn": "Garlic shrimp pasta",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708357,
+          "grams": 155,
+          "sourceNameEn": "Pasta, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706363,
+          "grams": 95,
+          "sourceNameEn": "Shrimp, steamed or boiled"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 4,
+          "sourceNameEn": "Garlic, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 9,
+          "sourceNameEn": "Olive oil"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11297,
+          "grams": 5,
+          "sourceNameEn": "Parsley, fresh"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 8,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 276.0,
+      "calories": 151.86,
+      "protein": 9.31,
+      "fat": 4.24,
+      "carbohydrate": 18.36
+    },
+    {
+      "id": "pasta-spinach",
+      "nameRu": "Паста со шпинатом и фетой",
+      "nameEn": "Spinach and feta pasta",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708358,
+          "grams": 160,
+          "sourceNameEn": "Pasta, whole grain, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710791,
+          "grams": 80,
+          "sourceNameEn": "Spinach, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705714,
+          "grams": 45,
+          "sourceNameEn": "Cheese, Feta"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 6,
+          "sourceNameEn": "Olive oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 291.0,
+      "calories": 151.22,
+      "protein": 7.26,
+      "fat": 6.15,
+      "carbohydrate": 18.16
+    },
+    {
+      "id": "pasta-eggplant",
+      "nameRu": "Паста с баклажанами и томатами",
+      "nameEn": "Pasta with eggplant and tomatoes",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708357,
+          "grams": 160,
+          "sourceNameEn": "Pasta, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709930,
+          "grams": 90,
+          "sourceNameEn": "Eggplant, cooked, fat added"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710795,
+          "grams": 65,
+          "sourceNameEn": "Tomatoes, cooked, as ingredient"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1032,
+          "grams": 10,
+          "sourceNameEn": "Cheese, parmesan, grated"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2044,
+          "grams": 4,
+          "sourceNameEn": "Basil, fresh"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 329.0,
+      "calories": 107.7,
+      "protein": 4.24,
+      "fat": 2.15,
+      "carbohydrate": 17.98
+    },
+    {
+      "id": "aglio-olio",
+      "nameRu": "Спагетти с чесноком и оливковым маслом",
+      "nameEn": "Spaghetti aglio e olio",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708357,
+          "grams": 185,
+          "sourceNameEn": "Pasta, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710186,
+          "grams": 16,
+          "sourceNameEn": "Olive oil"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 5,
+          "sourceNameEn": "Garlic, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11297,
+          "grams": 8,
+          "sourceNameEn": "Parsley, fresh"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709798,
+          "grams": 3,
+          "sourceNameEn": "Peppers, hot, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 217.0,
+      "calories": 205.3,
+      "protein": 5.19,
+      "fat": 8.2,
+      "carbohydrate": 27.16
+    },
+    {
+      "id": "pumpkin-risotto",
+      "nameRu": "Ризотто с тыквой",
+      "nameEn": "Pumpkin risotto",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708408,
+          "grams": 150,
+          "sourceNameEn": "Rice, white, cooked, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709692,
+          "grams": 95,
+          "sourceNameEn": "Pumpkin, cooked"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 6194,
+          "grams": 40,
+          "sourceNameEn": "Soup, chicken broth, ready-to-serve"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 20,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1032,
+          "grams": 15,
+          "sourceNameEn": "Cheese, parmesan, grated"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1145,
+          "grams": 6,
+          "sourceNameEn": "Butter, stick, unsalted"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 326.0,
+      "calories": 112.72,
+      "protein": 3.07,
+      "fat": 3.97,
+      "carbohydrate": 16.13
+    },
+    {
+      "id": "pea-risotto",
+      "nameRu": "Ризотто с зелёным горошком",
+      "nameEn": "Green pea risotto",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708408,
+          "grams": 160,
+          "sourceNameEn": "Rice, white, cooked, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709962,
+          "grams": 85,
+          "sourceNameEn": "Green peas, NS as to form, cooked"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 6194,
+          "grams": 45,
+          "sourceNameEn": "Soup, chicken broth, ready-to-serve"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1032,
+          "grams": 15,
+          "sourceNameEn": "Cheese, parmesan, grated"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1145,
+          "grams": 7,
+          "sourceNameEn": "Butter, stick, unsalted"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 312.0,
+      "calories": 130.58,
+      "protein": 4.26,
+      "fat": 4.13,
+      "carbohydrate": 18.78
+    },
+    {
+      "id": "creamy-potato-soup",
+      "nameRu": "Картофельный крем-суп со сливками",
+      "nameEn": "Creamy potato soup",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709388,
+          "grams": 155,
+          "sourceNameEn": "Potato, boiled, from fresh, peel not eaten, no added fat"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 6194,
+          "grams": 170,
+          "sourceNameEn": "Soup, chicken broth, ready-to-serve"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 30,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "Producer label",
+          "id": "cream20",
+          "grams": 30,
+          "sourceNameEn": "Sour cream 20% · Prostokvashino"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1145,
+          "grams": 5,
+          "sourceNameEn": "Butter, stick, unsalted"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 390.0,
+      "calories": 70.41,
+      "protein": 1.35,
+      "fat": 2.96,
+      "carbohydrate": 9.81
+    },
+    {
+      "id": "spinach-soup",
+      "nameRu": "Крем-суп из шпината",
+      "nameEn": "Cream of spinach soup",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710791,
+          "grams": 130,
+          "sourceNameEn": "Spinach, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709388,
+          "grams": 60,
+          "sourceNameEn": "Potato, boiled, from fresh, peel not eaten, no added fat"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 6194,
+          "grams": 150,
+          "sourceNameEn": "Soup, chicken broth, ready-to-serve"
+        },
+        {
+          "source": "Producer label",
+          "id": "cream20",
+          "grams": 35,
+          "sourceNameEn": "Sour cream 20% · Prostokvashino"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 15,
+          "sourceNameEn": "Onions, cooked, fat added"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 390.0,
+      "calories": 48.73,
+      "protein": 1.96,
+      "fat": 2.25,
+      "carbohydrate": 5.23
+    },
+    {
+      "id": "cauliflower-soup",
+      "nameRu": "Суп-пюре из цветной капусты",
+      "nameEn": "Creamy cauliflower soup",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710801,
+          "grams": 170,
+          "sourceNameEn": "Cauliflower, cooked, as ingredient"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 6194,
+          "grams": 150,
+          "sourceNameEn": "Soup, chicken broth, ready-to-serve"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709388,
+          "grams": 60,
+          "sourceNameEn": "Potato, boiled, from fresh, peel not eaten, no added fat"
+        },
+        {
+          "source": "Producer label",
+          "id": "cream20",
+          "grams": 30,
+          "sourceNameEn": "Sour cream 20% · Prostokvashino"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 410.0,
+      "calories": 41.51,
+      "protein": 1.53,
+      "fat": 1.68,
+      "carbohydrate": 5.7
+    },
+    {
+      "id": "pumpkin-carrot",
+      "nameRu": "Тыквенный суп с морковью и семечками",
+      "nameEn": "Pumpkin and carrot soup with seeds",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709692,
+          "grams": 140,
+          "sourceNameEn": "Pumpkin, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710793,
+          "grams": 75,
+          "sourceNameEn": "Carrots, cooked, as ingredient"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 6194,
+          "grams": 145,
+          "sourceNameEn": "Soup, chicken broth, ready-to-serve"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707579,
+          "grams": 15,
+          "sourceNameEn": "Pumpkin seeds, NFS"
+        },
+        {
+          "source": "Producer label",
+          "id": "cream20",
+          "grams": 20,
+          "sourceNameEn": "Sour cream 20% · Prostokvashino"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 395.0,
+      "calories": 62.25,
+      "protein": 2.05,
+      "fat": 4.03,
+      "carbohydrate": 5.32
+    },
+    {
+      "id": "mushroom-barley-soup",
+      "nameRu": "Грибной суп с перловкой",
+      "nameEn": "Mushroom barley soup",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710797,
+          "grams": 80,
+          "sourceNameEn": "Mushrooms, cooked, as ingredient"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 20006,
+          "grams": 70,
+          "sourceNameEn": "Barley, pearled, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 25,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710793,
+          "grams": 25,
+          "sourceNameEn": "Carrots, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710707,
+          "grams": 175,
+          "sourceNameEn": "Water, tap"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1179,
+          "grams": 20,
+          "sourceNameEn": "Sour cream, light"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 395.0,
+      "calories": 44.37,
+      "protein": 1.45,
+      "fat": 0.92,
+      "carbohydrate": 7.75
+    },
+    {
+      "id": "poke-salmon",
+      "nameRu": "Поке с запечённым лососем",
+      "nameEn": "Baked salmon poke bowl",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708408,
+          "grams": 145,
+          "sourceNameEn": "Rice, white, cooked, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706286,
+          "grams": 90,
+          "sourceNameEn": "Fish, salmon, baked or broiled"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709223,
+          "grams": 55,
+          "sourceNameEn": "Avocado, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 55,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707442,
+          "grams": 10,
+          "sourceNameEn": "Soy sauce"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707586,
+          "grams": 5,
+          "sourceNameEn": "Sesame seeds"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 360.0,
+      "calories": 157.58,
+      "protein": 8.34,
+      "fat": 7.85,
+      "carbohydrate": 13.33
+    },
+    {
+      "id": "poke-shrimp",
+      "nameRu": "Поке с креветками и манго",
+      "nameEn": "Shrimp mango poke bowl",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708414,
+          "grams": 145,
+          "sourceNameEn": "Rice, brown, cooked, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706363,
+          "grams": 90,
+          "sourceNameEn": "Shrimp, steamed or boiled"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709242,
+          "grams": 65,
+          "sourceNameEn": "Mango, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 55,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707442,
+          "grams": 12,
+          "sourceNameEn": "Soy sauce"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707586,
+          "grams": 5,
+          "sourceNameEn": "Sesame seeds"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 372.0,
+      "calories": 92.76,
+      "protein": 5.88,
+      "fat": 1.68,
+      "carbohydrate": 13.71
+    },
+    {
+      "id": "rice-noodles-chicken",
+      "nameRu": "Рисовая лапша с курицей и перцем",
+      "nameEn": "Rice noodles with chicken and peppers",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708356,
+          "grams": 160,
+          "sourceNameEn": "Rice noodles, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705972,
+          "grams": 90,
+          "sourceNameEn": "Chicken breast, sauteed, skin not eaten"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709977,
+          "grams": 60,
+          "sourceNameEn": "Peppers, red, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710793,
+          "grams": 40,
+          "sourceNameEn": "Carrots, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707442,
+          "grams": 15,
+          "sourceNameEn": "Soy sauce"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 365.0,
+      "calories": 107.0,
+      "protein": 8.67,
+      "fat": 1.95,
+      "carbohydrate": 12.95
+    },
+    {
+      "id": "rice-noodles-shrimp",
+      "nameRu": "Рисовая лапша с креветками и кунжутом",
+      "nameEn": "Sesame shrimp rice noodles",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708356,
+          "grams": 165,
+          "sourceNameEn": "Rice noodles, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706363,
+          "grams": 100,
+          "sourceNameEn": "Shrimp, steamed or boiled"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709871,
+          "grams": 55,
+          "sourceNameEn": "Bean sprouts, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707442,
+          "grams": 12,
+          "sourceNameEn": "Soy sauce"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707586,
+          "grams": 8,
+          "sourceNameEn": "Sesame seeds"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 340.0,
+      "calories": 113.88,
+      "protein": 8.28,
+      "fat": 3.05,
+      "carbohydrate": 13.37
+    },
+    {
+      "id": "rice-egg",
+      "nameRu": "Жареный рис с яйцом и горошком",
+      "nameEn": "Egg fried rice with peas",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708408,
+          "grams": 165,
+          "sourceNameEn": "Rice, white, cooked, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707158,
+          "grams": 55,
+          "sourceNameEn": "Egg, whole, fried with oil"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709962,
+          "grams": 45,
+          "sourceNameEn": "Green peas, NS as to form, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710793,
+          "grams": 30,
+          "sourceNameEn": "Carrots, cooked, as ingredient"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707442,
+          "grams": 10,
+          "sourceNameEn": "Soy sauce"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710192,
+          "grams": 6,
+          "sourceNameEn": "Sunflower oil"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 311.0,
+      "calories": 140.47,
+      "protein": 4.55,
+      "fat": 5.33,
+      "carbohydrate": 18.2
+    },
+    {
+      "id": "rice-pineapple",
+      "nameRu": "Рис с ананасом и креветками",
+      "nameEn": "Pineapple and shrimp rice",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708408,
+          "grams": 150,
+          "sourceNameEn": "Rice, white, cooked, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706363,
+          "grams": 90,
+          "sourceNameEn": "Shrimp, steamed or boiled"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709260,
+          "grams": 80,
+          "sourceNameEn": "Pineapple, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 12085,
+          "grams": 15,
+          "sourceNameEn": "Nuts, cashew nuts, dry roasted, without salt added"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707442,
+          "grams": 10,
+          "sourceNameEn": "Soy sauce"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 345.0,
+      "calories": 119.97,
+      "protein": 6.66,
+      "fat": 2.54,
+      "carbohydrate": 17.31
+    },
+    {
+      "id": "sushi-bowl",
+      "nameRu": "Суши-боул с тунцом и огурцом",
+      "nameEn": "Tuna and cucumber sushi bowl",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708422,
+          "grams": 140,
+          "sourceNameEn": "Rice, white, cooked, glutinous"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706311,
+          "grams": 85,
+          "sourceNameEn": "Fish, tuna, canned"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 70,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709988,
+          "grams": 3,
+          "sourceNameEn": "Seaweed, dried"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707442,
+          "grams": 12,
+          "sourceNameEn": "Soy sauce"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707586,
+          "grams": 4,
+          "sourceNameEn": "Sesame seeds"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 314.0,
+      "calories": 82.29,
+      "protein": 7.05,
+      "fat": 1.22,
+      "carbohydrate": 10.88
+    },
+    {
+      "id": "chicken-cashew",
+      "nameRu": "Курица с кешью и сладким перцем",
+      "nameEn": "Cashew chicken with peppers",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705972,
+          "grams": 130,
+          "sourceNameEn": "Chicken breast, sauteed, skin not eaten"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 12085,
+          "grams": 30,
+          "sourceNameEn": "Nuts, cashew nuts, dry roasted, without salt added"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709977,
+          "grams": 75,
+          "sourceNameEn": "Peppers, red, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709951,
+          "grams": 35,
+          "sourceNameEn": "Onions, cooked, fat added"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707442,
+          "grams": 15,
+          "sourceNameEn": "Soy sauce"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 285.0,
+      "calories": 166.93,
+      "protein": 15.94,
+      "fat": 8.51,
+      "carbohydrate": 6.77
+    },
+    {
+      "id": "cucumber-sesame",
+      "nameRu": "Битые огурцы с кунжутом",
+      "nameEn": "Smashed cucumber salad with sesame",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 200,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707442,
+          "grams": 15,
+          "sourceNameEn": "Soy sauce"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 5,
+          "sourceNameEn": "Garlic, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707586,
+          "grams": 9,
+          "sourceNameEn": "Sesame seeds"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2048,
+          "grams": 6,
+          "sourceNameEn": "Vinegar, cider"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709798,
+          "grams": 3,
+          "sourceNameEn": "Peppers, hot, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 238.0,
+      "calories": 44.61,
+      "protein": 1.96,
+      "fat": 2.51,
+      "carbohydrate": 3.94
+    },
+    {
+      "id": "carrot-korean",
+      "nameRu": "Морковь по-корейски с чесноком",
+      "nameEn": "Korean-style carrot salad with garlic",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709660,
+          "grams": 180,
+          "sourceNameEn": "Carrots, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710192,
+          "grams": 14,
+          "sourceNameEn": "Sunflower oil"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709786,
+          "grams": 5,
+          "sourceNameEn": "Garlic, raw"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2048,
+          "grams": 10,
+          "sourceNameEn": "Vinegar, cider"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 19335,
+          "grams": 5,
+          "sourceNameEn": "Sugars, granulated"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 2030,
+          "grams": 1,
+          "sourceNameEn": "Spices, pepper, black"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 215.0,
+      "calories": 110.24,
+      "protein": 0.93,
+      "fat": 6.74,
+      "carbohydrate": 11.42
+    },
+    {
+      "id": "quesadilla-chicken",
+      "nameRu": "Кесадилья с курицей и перцем",
+      "nameEn": "Chicken and pepper quesadilla",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707824,
+          "grams": 70,
+          "sourceNameEn": "Tortilla, flour"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705972,
+          "grams": 80,
+          "sourceNameEn": "Chicken breast, sauteed, skin not eaten"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705709,
+          "grams": 40,
+          "sourceNameEn": "Cheese, Cheddar"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709977,
+          "grams": 40,
+          "sourceNameEn": "Peppers, red, cooked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709738,
+          "grams": 20,
+          "sourceNameEn": "Salsa, red"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 250.0,
+      "calories": 218.96,
+      "protein": 15.76,
+      "fat": 9.88,
+      "carbohydrate": 15.84
+    },
+    {
+      "id": "quesadilla-beans",
+      "nameRu": "Кесадилья с фасолью и кукурузой",
+      "nameEn": "Bean and corn quesadilla",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707824,
+          "grams": 70,
+          "sourceNameEn": "Tortilla, flour"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 16033,
+          "grams": 65,
+          "sourceNameEn": "Beans, kidney, red, mature seeds, cooked, boiled, without salt"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709912,
+          "grams": 45,
+          "sourceNameEn": "Corn, canned, cooked, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705709,
+          "grams": 40,
+          "sourceNameEn": "Cheese, Cheddar"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709738,
+          "grams": 20,
+          "sourceNameEn": "Salsa, red"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 240.0,
+      "calories": 207.21,
+      "protein": 9.17,
+      "fat": 8.38,
+      "carbohydrate": 24.23
+    },
+    {
+      "id": "burrito-beef",
+      "nameRu": "Буррито с говядиной и рисом",
+      "nameEn": "Beef and rice burrito",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707824,
+          "grams": 75,
+          "sourceNameEn": "Tortilla, flour"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 23570,
+          "grams": 80,
+          "sourceNameEn": "Beef, ground, 85% lean meat / 15% fat, crumbles, cooked, pan-browned"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708408,
+          "grams": 60,
+          "sourceNameEn": "Rice, white, cooked, no added fat"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 16033,
+          "grams": 50,
+          "sourceNameEn": "Beans, kidney, red, mature seeds, cooked, boiled, without salt"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709738,
+          "grams": 25,
+          "sourceNameEn": "Salsa, red"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705709,
+          "grams": 20,
+          "sourceNameEn": "Cheese, Cheddar"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 310.0,
+      "calories": 214.68,
+      "protein": 12.67,
+      "fat": 8.23,
+      "carbohydrate": 21.75
+    },
+    {
+      "id": "fish-taco",
+      "nameRu": "Тако с треской и капустой",
+      "nameEn": "Cod and cabbage tacos",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707823,
+          "grams": 55,
+          "sourceNameEn": "Tortilla, corn"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706241,
+          "grams": 95,
+          "sourceNameEn": "Fish, cod, baked or broiled"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 11109,
+          "grams": 45,
+          "sourceNameEn": "Cabbage, green, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705422,
+          "grams": 22,
+          "sourceNameEn": "Yogurt, Greek, whole milk, plain"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 7,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709782,
+          "grams": 5,
+          "sourceNameEn": "Cilantro, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 229.0,
+      "calories": 120.93,
+      "protein": 10.34,
+      "fat": 3.26,
+      "carbohydrate": 12.72
+    },
+    {
+      "id": "toast-avocado",
+      "nameRu": "Тост с авокадо и яйцом",
+      "nameEn": "Avocado and egg toast",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707599,
+          "grams": 50,
+          "sourceNameEn": "Bread, white, toasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709223,
+          "grams": 65,
+          "sourceNameEn": "Avocado, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707154,
+          "grams": 50,
+          "sourceNameEn": "Egg, whole, boiled or poached"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709180,
+          "grams": 4,
+          "sourceNameEn": "Lemon juice, 100%, NS as to form"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 169.0,
+      "calories": 191.05,
+      "protein": 7.52,
+      "fat": 9.77,
+      "carbohydrate": 19.73
+    },
+    {
+      "id": "toast-peanut",
+      "nameRu": "Тост с арахисовой пастой и бананом",
+      "nameEn": "Banana peanut butter toast",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707599,
+          "grams": 50,
+          "sourceNameEn": "Bread, white, toasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707537,
+          "grams": 22,
+          "sourceNameEn": "Peanut butter"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709224,
+          "grams": 65,
+          "sourceNameEn": "Banana, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 137.0,
+      "calories": 248.99,
+      "protein": 7.71,
+      "fat": 9.82,
+      "carbohydrate": 34.1
+    },
+    {
+      "id": "salmon-bagel",
+      "nameRu": "Бейгл с лососем и сливочным сыром",
+      "nameEn": "Smoked salmon cream cheese bagel",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707732,
+          "grams": 90,
+          "sourceNameEn": "Bagel, wheat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706292,
+          "grams": 55,
+          "sourceNameEn": "Fish, salmon, smoked"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705760,
+          "grams": 25,
+          "sourceNameEn": "Cream cheese, regular, plain"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 25,
+          "sourceNameEn": "Cucumber, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 195.0,
+      "calories": 194.41,
+      "protein": 10.69,
+      "fat": 6.24,
+      "carbohydrate": 23.53
+    },
+    {
+      "id": "tuna-sandwich",
+      "nameRu": "Сэндвич с тунцом и огурцом",
+      "nameEn": "Tuna cucumber sandwich",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707709,
+          "grams": 75,
+          "sourceNameEn": "Bread, whole wheat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706311,
+          "grams": 75,
+          "sourceNameEn": "Fish, tuna, canned"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709784,
+          "grams": 35,
+          "sourceNameEn": "Cucumber, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710220,
+          "grams": 16,
+          "sourceNameEn": "Mayonnaise, light"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 100281,
+          "grams": 12,
+          "sourceNameEn": "Lettuce, romaine, green, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 213.0,
+      "calories": 141.06,
+      "protein": 11.21,
+      "fat": 3.28,
+      "carbohydrate": 16.61
+    },
+    {
+      "id": "ham-sandwich",
+      "nameRu": "Сэндвич с ветчиной и горчицей",
+      "nameEn": "Ham and mustard sandwich",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707709,
+          "grams": 80,
+          "sourceNameEn": "Bread, whole wheat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2706206,
+          "grams": 55,
+          "sourceNameEn": "Ham, prepackaged or deli, luncheon meat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705709,
+          "grams": 22,
+          "sourceNameEn": "Cheese, Cheddar"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710085,
+          "grams": 8,
+          "sourceNameEn": "Mustard"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 100281,
+          "grams": 12,
+          "sourceNameEn": "Lettuce, romaine, green, raw"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 177.0,
+      "calories": 201.56,
+      "protein": 13.9,
+      "fat": 7.15,
+      "carbohydrate": 20.38
+    },
+    {
+      "id": "oats-blueberry",
+      "nameRu": "Овсянка с черникой и миндалём",
+      "nameEn": "Blueberry almond oatmeal",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708381,
+          "grams": 185,
+          "sourceNameEn": "Oatmeal, regular or quick, made with water, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709275,
+          "grams": 60,
+          "sourceNameEn": "Blueberries, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707485,
+          "grams": 15,
+          "sourceNameEn": "Almonds, NFS"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710281,
+          "grams": 8,
+          "sourceNameEn": "Honey"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 268.0,
+      "calories": 101.05,
+      "protein": 2.87,
+      "fat": 3.76,
+      "carbohydrate": 14.77
+    },
+    {
+      "id": "oats-apple",
+      "nameRu": "Овсянка с яблоком и изюмом",
+      "nameEn": "Apple raisin oatmeal",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708381,
+          "grams": 180,
+          "sourceNameEn": "Oatmeal, regular or quick, made with water, no added fat"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709215,
+          "grams": 80,
+          "sourceNameEn": "Apple, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709212,
+          "grams": 18,
+          "sourceNameEn": "Raisins"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1145,
+          "grams": 5,
+          "sourceNameEn": "Butter, stick, unsalted"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 283.0,
+      "calories": 90.1,
+      "protein": 1.68,
+      "fat": 2.2,
+      "carbohydrate": 16.48
+    },
+    {
+      "id": "overnight-oats",
+      "nameRu": "Ленивая овсянка с йогуртом и клубникой",
+      "nameEn": "Strawberry yogurt overnight oats",
+      "ingredients": [
+        {
+          "source": "FNDDS ingredients",
+          "id": 8120,
+          "grams": 45,
+          "sourceNameEn": "Cereals, oats, regular and quick, not fortified, dry"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705418,
+          "grams": 115,
+          "sourceNameEn": "Yogurt, whole milk, plain"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1211,
+          "grams": 60,
+          "sourceNameEn": "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709283,
+          "grams": 65,
+          "sourceNameEn": "Strawberries, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707590,
+          "grams": 8,
+          "sourceNameEn": "Chia seeds"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 293.0,
+      "calories": 122.57,
+      "protein": 4.76,
+      "fat": 4.32,
+      "carbohydrate": 16.48
+    },
+    {
+      "id": "chia-mango",
+      "nameRu": "Чиа-пудинг с манго",
+      "nameEn": "Mango chia pudding",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707590,
+          "grams": 25,
+          "sourceNameEn": "Chia seeds"
+        },
+        {
+          "source": "FNDDS ingredients",
+          "id": 1211,
+          "grams": 160,
+          "sourceNameEn": "Milk, whole, 3.25% milkfat, without added vitamin A and vitamin D"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709242,
+          "grams": 90,
+          "sourceNameEn": "Mango, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710281,
+          "grams": 7,
+          "sourceNameEn": "Honey"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 282.0,
+      "calories": 104.39,
+      "protein": 3.52,
+      "fat": 4.7,
+      "carbohydrate": 13.28
+    },
+    {
+      "id": "banana-pancakes",
+      "nameRu": "Панкейки с бананом и мёдом",
+      "nameEn": "Pancakes with banana and honey",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708304,
+          "grams": 125,
+          "sourceNameEn": "Pancakes, plain"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709224,
+          "grams": 70,
+          "sourceNameEn": "Banana, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710281,
+          "grams": 15,
+          "sourceNameEn": "Honey"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 210.0,
+      "calories": 221.9,
+      "protein": 4.68,
+      "fat": 7.3,
+      "carbohydrate": 34.46
+    },
+    {
+      "id": "berry-pancakes",
+      "nameRu": "Панкейки с ягодами и йогуртом",
+      "nameEn": "Pancakes with berries and yogurt",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2708304,
+          "grams": 125,
+          "sourceNameEn": "Pancakes, plain"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709281,
+          "grams": 45,
+          "sourceNameEn": "Raspberries, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709275,
+          "grams": 35,
+          "sourceNameEn": "Blueberries, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705422,
+          "grams": 45,
+          "sourceNameEn": "Yogurt, Greek, whole milk, plain"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 250.0,
+      "calories": 177.14,
+      "protein": 5.57,
+      "fat": 6.92,
+      "carbohydrate": 22.87
+    },
+    {
+      "id": "fruit-yogurt",
+      "nameRu": "Фруктовый салат с йогуртом",
+      "nameEn": "Fruit salad with yogurt",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709215,
+          "grams": 60,
+          "sourceNameEn": "Apple, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709171,
+          "grams": 65,
+          "sourceNameEn": "Orange, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709239,
+          "grams": 55,
+          "sourceNameEn": "Kiwi fruit, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709224,
+          "grams": 40,
+          "sourceNameEn": "Banana, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705418,
+          "grams": 55,
+          "sourceNameEn": "Yogurt, whole milk, plain"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 275.0,
+      "calories": 67.64,
+      "protein": 1.34,
+      "fat": 1.09,
+      "carbohydrate": 13.23
+    },
+    {
+      "id": "yogurt-parfait",
+      "nameRu": "Парфе из греческого йогурта с ягодами",
+      "nameEn": "Greek yogurt berry parfait",
+      "ingredients": [
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705422,
+          "grams": 150,
+          "sourceNameEn": "Yogurt, Greek, whole milk, plain"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709281,
+          "grams": 40,
+          "sourceNameEn": "Raspberries, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709273,
+          "grams": 40,
+          "sourceNameEn": "Blackberries, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707531,
+          "grams": 14,
+          "sourceNameEn": "Walnuts, excluding honey roasted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710281,
+          "grams": 10,
+          "sourceNameEn": "Honey"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 254.0,
+      "calories": 123.46,
+      "protein": 6.38,
+      "fat": 6.54,
+      "carbohydrate": 10.19
+    },
+    {
+      "id": "cocoa-banana",
+      "nameRu": "Банановый десерт с какао и творогом",
+      "nameEn": "Cocoa banana quark dessert",
+      "ingredients": [
+        {
+          "source": "Producer label",
+          "id": "curd5",
+          "grams": 120,
+          "sourceNameEn": "Quark 5% · Prostokvashino"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2709224,
+          "grams": 90,
+          "sourceNameEn": "Banana, raw"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705587,
+          "grams": 8,
+          "sourceNameEn": "Cocoa powder, not reconstituted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2710281,
+          "grams": 8,
+          "sourceNameEn": "Honey"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 226.0,
+      "calories": 121.71,
+      "protein": 9.49,
+      "fat": 3.25,
+      "carbohydrate": 15.6
+    },
+    {
+      "id": "date-truffles",
+      "nameRu": "Конфеты из фиников с какао и миндалём",
+      "nameEn": "Date cocoa and almond truffles",
+      "ingredients": [
+        {
+          "source": "FNDDS ingredients",
+          "id": 9087,
+          "grams": 90,
+          "sourceNameEn": "Dates, deglet noor"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707485,
+          "grams": 55,
+          "sourceNameEn": "Almonds, NFS"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2705587,
+          "grams": 12,
+          "sourceNameEn": "Cocoa powder, not reconstituted"
+        },
+        {
+          "source": "USDA FNDDS 2021–2023",
+          "id": 2707537,
+          "grams": 15,
+          "sourceNameEn": "Peanut butter"
+        }
+      ],
+      "estimate": "Estimated from assembled component weights.",
+      "prepared": true,
+      "assembledWeightGrams": 172.0,
+      "calories": 406.84,
+      "protein": 11.3,
+      "fat": 22.43,
+      "carbohydrate": 51.96
     }
   ]
 }

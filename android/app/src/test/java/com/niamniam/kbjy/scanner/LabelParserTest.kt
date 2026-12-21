@@ -2,9 +2,121 @@ package com.niamniam.kbjy.scanner
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LabelParserTest {
+    @Test fun readsSplitEnergyPairWithoutMergingUnrelatedCalorieRows() {
+        val header = "Пищевая ценность на 100 г\n"
+        val pair = "Energy/Energija |1566 kJ (кДж) /\n- о КалорйнстьКалорийность 372 kcal (ккал)"
+        assertEquals(372.0, LabelParser.parse(header + pair).calories)
+        assertEquals(125.0, LabelParser.parse(header + "Энергия 523 кДж /\r\nКалорийность 125 ккал").calories)
+        for (text in listOf(
+            pair + "\nЭнергия 90 ккал",
+            "Energy 1566 kJ /\nCalories per serving 90 kcal",
+            "Energy 1566 kJ /\nКалорийность 90 ккал 372 ккал",
+            "Energy 1566 kJ\nКалорийность 372 ккал",
+            "Energy 1566 kJ /\nКалорийность 37 2 ккал",
+        )) assertNull(text, LabelParser.parse(header + text).calories)
+    }
+
+    @Test fun damagedAmountInBilingualRowDoesNotShiftTheServingValueTo100Grams() {
+        val label = LabelParser.parse("На100г Hat шматок\nProtein/Eiweils/ Wg/r 0,9g/r\nFat 2,6g/r")
+        assertNull(label.protein)
+        assertTrue(LabelField.PROTEIN in label.conflicts)
+        assertEquals(2.6, label.fat)
+        val reversed = LabelParser.parse("Per 100 g\nProtein 10g/г | ?g/г")
+        assertNull(reversed.protein)
+        assertTrue(LabelField.PROTEIN in reversed.conflicts)
+    }
+
+    @Test fun readsOnlyCompleteRowsWhenSliceAnd100GramColumnsArePrintedTogether() {
+        val first = LabelParser.parse("Per 100 g | Per slice\nProtein 10g/г 0,9g/г\nFat 0,5g\nEnergy 350 kcal 30 kcal")
+        assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 350.0, 10.0, null, null, setOf(LabelField.FAT)), first)
+        val second = LabelParser.parse("На ломтик | На 100 г\nБелки 0,9 г 10 г\nЖиры 0,5 г")
+        assertEquals(10.0, second.protein)
+        assertNull(second.fat)
+    }
+
+    @Test fun readsEnergyWhenTheTitleWrapsButDoesNotJoinUnrelatedLines() {
+        val rows = "Пищевая ценность в 100 г\nБелки 13 г, жиры 7 г, углеводы 60 г, энергетическая"
+        assertEquals(380.0, LabelParser.parse("$rows\nценность - 380 ккал / 1590 кДж").calories)
+        assertNull(LabelParser.parse("$rows\nМасса 380 г").calories)
+    }
+
+    @Test fun labelWithJoinedUnitAndDamagedEnergyTitleKeepsOnlyExplicitValues() {
+        val text = "Пищевая ценность на 100 гпродукта*: белки — 8,0 сжиры-3/0 г\n" +
+            "Хнергетическая ценность Ha 100 г: 1240 кДж/300 ккал."
+        val label = LabelParser.parse(text)
+        assertEquals(LabelBasis.PER_100_GRAMS, label.basis)
+        assertEquals(300.0, label.calories)
+        assertNull(label.protein)
+        assertNull(label.fat)
+        assertNull(LabelParser.parse("масса нетто 100 гпродукта\n1240 кДж/300 ккал").basis)
+        assertNull(LabelParser.parse("На 100 г\nСуточная потребность 8400 кДж/2000 ккал").calories)
+        assertNull(LabelParser.parse("На 100 г\nЭнергия 120 ккал\nХнергетическая ценность 900 кДж/215 ккал").calories)
+        assertNull(LabelParser.parse("На 100 г\nЭнергия 12/0 ккал").calories)
+    }
+
+
+    @Test fun brokenDecimalsCannotBecomeZerosOrSuffixes() {
+        for (number in listOf("3/0", "3 / 0", "3 0", "3, 0", "3. 0")) {
+            val label = LabelParser.parse("На 100 г\nБелки $number г\nЖиры 0 г\nУглеводы 7,5 г")
+            assertNull(number, label.protein)
+            assertEquals(0.0, label.fat)
+            assertEquals(7.5, label.carbs)
+        }
+        assertEquals(300.0, LabelParser.parse("на 100 г\nЭнергетическая ценность 1240 кДж/300 ккал").calories)
+    }
+
+    @Test fun readsFoodAndDrinkHeadersWithoutUsingNetWeightOrFibre() {
+        for (header in listOf("Пищевая ценность в 100 г продукта", "ПИЩЕВАЯ ЦЕННОСТЬ В 100 ГПРОДУКТА")) {
+            val text = "$header\nБелки 13,0 г Жиры 6,5 г Углеводы 55 г пищевые волокна 10 г\nЭнергетическая ценность 360 ккал/1510 кДж"
+            assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 360.0, 13.0, 6.5, 55.0), LabelParser.parse(text))
+        }
+        for (header in listOf("Пищевая ценность 100 мл продукта", "Пищевая ценность в 100 мл*")) {
+            val text = "$header\nЭнергетическая ценность (калорийность)\nа 27,4 кДж (13,6 ккал)"
+            assertEquals(ParsedLabel(LabelBasis.PER_100_MILLILITERS, 13.6, null, null, null), LabelParser.parse(text))
+        }
+        for (header in listOf("Масса нетто 100 г", "Объем 100 мл", "Цена 100 г", "Пищевая ценность 100 граммовка")) {
+            assertNull(LabelParser.parse("$header\nБелки 5 г").basis)
+        }
+        assertNull(LabelParser.parse("на 100 г\nЭнергия\nна порцию 50 ккал").calories)
+    }
+
+    @Test fun readsUsServingWithoutTreatingDailyAdviceOrFatSubtypesAsTotals() {
+        val heading = "Nutrition Facts\nServing size 1 oz (30g)\nAmount Per Serving\n"
+        val body = "\nTotal Fat 10g 13%\nSaturated Fat 6g\nTrans Fat 0g\nTotal Carbohydrate 15g\nProtein 3g\n2,000 calories a day"
+        for (energy in listOf("Calories 170", "Calories\n170", "Calories 170 kcal")) {
+            assertEquals(ParsedLabel(LabelBasis.PER_SERVING, 170.0, 3.0, 10.0, 15.0), LabelParser.parse(heading + energy + body))
+        }
+        for (energy in listOf("Calories 170 kJ", "Calories 170 340", "Calories 170%", "Calories from Fat 90")) {
+            assertNull(LabelParser.parse(heading + energy + body).calories)
+        }
+        assertNull(LabelParser.parse("Per serving\nCalories 170").calories)
+        assertNull(LabelParser.parse("Nutrition Facts\nPer 100 g\nCalories 170").calories)
+        assertNull(LabelParser.parse(heading + "Saturated Fat 6g").fat)
+        assertNull(LabelParser.parse(heading + "Calories 170\nCalories 200").calories)
+    }
+
+    @Test fun oneLineNeverBorrowsTheNextNutrientOrHeaderWeight() {
+        val label = LabelParser.parse("ПИЩЕВАЯ ЦЕННОСТЬ 100 Г ПРОДУКТА: БЕЛКИ - 2.5, УГЛЕВОДЫ 149 Г.")
+        assertEquals(LabelBasis.PER_100_GRAMS, label.basis)
+        assertNull(label.protein)
+        assertEquals(149.0, label.carbs)
+        assertTrue(LabelIssue(LabelField.CARBS, IssueReason.RANGE) in reviewLabel(label))
+        val joined = LabelParser.parse("100 гпродукта содержат:\nбелка - 11, РР- 0.18\nжира - 10 г, углеводов - 7 г.\nКалорийность - 122 ккал.")
+        assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 122.0, null, 10.0, 7.0), joined)
+    }
+
+    @Test fun recognizesNutritionHeadersWithoutPrepositionAndKeepsNetWeightSeparate() {
+        for (header in listOf("100 г продукта содержат:", "Пищевая ценность 100 г продукта")) {
+            val label = LabelParser.parse("$header\nбелка - 1 г\nжира - 10 г\nуглеводов - 7 г.\nКалорийность - 122 ккал.\nМасса нетто 220 г")
+            assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 122.0, 1.0, 10.0, 7.0), label)
+        }
+        assertNull(LabelParser.parse("Масса нетто 100 г продукта\nБелки 8 г").basis)
+    }
+
     @Test fun distinguishesUnreadableHeadersFromAmbiguousOrValidOnes() {
         assertEquals(false, LabelParser.hasBasisHeader("на LOOT\nЭнергия 120 ккал"))
         assertEquals(true, LabelParser.hasBasisHeader("НА 100 Г"))
@@ -51,7 +163,7 @@ class LabelParserTest {
             Carbohydrates 20 g    10 g
             """.trimIndent()
         )
-        assertEquals(ParsedLabel(LabelBasis.PER_100_MILLILITERS, 45.0, 0.5, null, 10.0), result)
+        assertEquals(ParsedLabel(LabelBasis.PER_100_MILLILITERS, 45.0, 0.5, null, 10.0, setOf(LabelField.FAT)), result)
     }
 
     @Test fun doesNotReadColumnsWhenHeadersAreOnDifferentLinesOrRepeat() {

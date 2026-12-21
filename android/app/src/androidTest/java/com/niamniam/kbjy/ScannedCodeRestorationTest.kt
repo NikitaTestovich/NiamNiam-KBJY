@@ -119,6 +119,7 @@ class ScannedCodeRestorationTest {
         val original = prefs.getString("state", null)
         val code = "NIAMNIAM-RESTORE-${System.nanoTime()}"
         val name = "Проверка QR и этикетки ${System.nanoTime()}"
+        val next = "Второй продукт ${System.nanoTime()}"
         val dao = DiaryDatabase.get(context).diaryDao()
         ProfileStore(context).save(
             Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT),
@@ -144,7 +145,16 @@ class ScannedCodeRestorationTest {
                         .fetchSemanticsNodes().isNotEmpty()
                 }
                 compose.onNodeWithText(name).assertExists()
+                fun assertNutrition(expectedFat: String) {
+                    mapOf("Калории, ккал" to "120", "Белки, г" to "5", "Жиры, г" to expectedFat,
+                        "Углеводы, г" to "20", "Порция, г" to "50").forEach { (label, expected) ->
+                        val field = compose.onNodeWithText(label).performScrollTo().fetchSemanticsNode()
+                        assertEquals(label, expected, field.config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+                    }
+                }
+                assertNutrition("3")
                 compose.onNodeWithText("Жиры, г").performScrollTo().performTextReplacement("3,5")
+                assertNutrition("3,5")
                 compose.onNodeWithText("Сохранить").performClick()
                 compose.waitUntil(10_000) { runBlocking { dao.findByBarcode(code) } != null }
                 val saved = checkNotNull(runBlocking { dao.findByBarcode(code) })
@@ -158,7 +168,26 @@ class ScannedCodeRestorationTest {
                 val lunch = runBlocking { dao.entriesBetween(today, today) }.single { it.name == name }
                 assertEquals("lunch", lunch.meal)
                 assertEquals(60.0, lunch.calories, 0.0)
+                assertEquals(50.0, lunch.amount, 0.0)
+                assertEquals(2.5, lunch.protein, 0.0)
                 assertEquals(1.75, lunch.fat, 0.0)
+                assertEquals(10.0, lunch.carbohydrate, 0.0)
+
+                compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Добавить на обед")).fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+                compose.onNodeWithText("Создать").performClick()
+                compose.onNodeWithText(name).assertDoesNotExist()
+                compose.onNodeWithText("Проверьте все распознанные значения по этикетке.").assertDoesNotExist()
+                mapOf("Название" to next, "Калории, ккал" to "173", "Белки, г" to "11", "Жиры, г" to "5",
+                    "Углеводы, г" to "21", "Порция, г" to "125").forEach { (label, value) ->
+                    val field = compose.onNodeWithText(label).performScrollTo()
+                    assertEquals("", field.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+                    field.performTextInput(value)
+                }
+                compose.onNodeWithText("Сохранить").performClick()
+                compose.waitUntil(10_000) { runBlocking { dao.entriesBetween(today, today).any { it.name == next } } }
+                assertEquals(saved, runBlocking { dao.findByBarcode(code) })
+                assertEquals(lunch, runBlocking { dao.entriesBetween(today, today).single { it.name == name } })
 
                 compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Добавить на обед")).fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
@@ -182,42 +211,150 @@ class ScannedCodeRestorationTest {
             sql.execSQL("DELETE FROM food_barcodes WHERE code = ?", arrayOf(code))
             sql.execSQL("DELETE FROM foods WHERE name = ?", arrayOf(name))
             sql.execSQL("DELETE FROM diary_entries WHERE name = ?", arrayOf(name))
+            sql.execSQL("DELETE FROM foods WHERE name = ?", arrayOf(next))
+            sql.execSQL("DELETE FROM diary_entries WHERE name = ?", arrayOf(next))
         }
     }
 
-    private fun barcodeCaptureMonitor(
-        instrumentation: Instrumentation,
-        code: String,
-        format: BarcodeFormat,
-        labelFixture: String? = null,
-    ) = object : Instrumentation.ActivityMonitor() {
-        private var captures = 0
-
-        override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
-            if (intent.action != MediaStore.ACTION_IMAGE_CAPTURE) return null
-            @Suppress("DEPRECATION")
-            val output = intent.getParcelableExtra<Uri>(MediaStore.EXTRA_OUTPUT)!!
-            captures++
-            if (labelFixture != null && captures == 2) {
-                instrumentation.context.assets.open("ocr/$labelFixture").use { label ->
-                    checkNotNull(instrumentation.targetContext.contentResolver.openOutputStream(output)).use { label.copyTo(it) }
+    @Test fun conflictingCodeKeepsDraftAndOpensOriginalOnlyOnRequest() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val prefs = context.getSharedPreferences("profile", 0)
+        val original = prefs.getString("state", null)
+        val code = "DUPLICATE-${System.nanoTime()}"
+        val draft = "Черновик $code"
+        val saved = "Сохранённый $code"
+        val database = DiaryDatabase.get(context)
+        val dao = database.diaryDao()
+        val monitor = barcodeCaptureMonitor(instrumentation, code, BarcodeFormat.QR_CODE)
+        instrumentation.addMonitor(monitor)
+        try {
+            ProfileStore(context).save(
+                Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT),
+                DailyGoal(2000.0, 100.0, 70.0, 200.0, null),
+            )
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+                compose.onNodeWithText("Сканировать").performClick()
+                compose.onNodeWithText("Открыть камеру").performClick()
+                compose.waitUntil(20_000) { compose.onAllNodesWithText("Название").fetchSemanticsNodes().isNotEmpty() }
+                mapOf("Название" to draft, "Калории, ккал" to "173", "Белки, г" to "11", "Жиры, г" to "5",
+                    "Углеводы, г" to "21", "Порция, г" to "125").forEach { (label, value) ->
+                    compose.onNodeWithText(label).performScrollTo().performTextInput(value)
                 }
-                return Instrumentation.ActivityResult(Activity.RESULT_OK, null)
+                runBlocking {
+                    val id = dao.insertFood(Food(0, saved, "г", 70.0, 4.0, 3.0, 5.0, 250.0))
+                    dao.insertBarcode(FoodBarcode(code, id))
+                }
+                fun save() {
+                    compose.onNodeWithText("Сохранить").performClick()
+                    compose.waitUntil(10_000) { compose.onAllNodesWithText("Код уже используется").fetchSemanticsNodes().isNotEmpty() }
+                }
+                save()
+                scenario.recreate()
+                compose.onNodeWithText("Продолжить ввод").performClick()
+                compose.onNodeWithText(draft).assertExists()
+                compose.onNodeWithText("125").assertExists()
+                save()
+                compose.onNodeWithText("Открыть сохранённый продукт").performClick()
+                compose.onNode(hasText(saved) and hasAnyAncestor(isDialog())).assertExists()
+                compose.onNode(hasText("250") and hasAnyAncestor(isDialog())).assertExists()
+                val today = LocalDate.now().toString()
+                assertEquals(saved, runBlocking { dao.findByBarcode(code) }?.name)
+                assertEquals(0, runBlocking { dao.entriesBetween(today, today).count { it.name == draft } })
             }
-            val matrix = MultiFormatWriter().encode(code, format, 800, 800)
+        } finally {
+            instrumentation.removeMonitor(monitor)
+            prefs.edit().putString("state", original).commit()
+            val sql = database.openHelper.writableDatabase
+            sql.execSQL("DELETE FROM food_barcodes WHERE code = ?", arrayOf(code))
+            sql.execSQL("DELETE FROM foods WHERE name IN (?, ?)", arrayOf(saved, draft))
+            sql.execSQL("DELETE FROM diary_entries WHERE name = ?", arrayOf(draft))
+        }
+    }
+
+    @Test fun twoBarcodesKeepChoiceAfterRotationAndAllowRescan() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val prefs = context.getSharedPreferences("profile", 0)
+        val prior = prefs.getString("state", null)
+        val first = "4006381333931"
+        val second = "0797589001046"
+        val monitor = barcodeCaptureMonitor(instrumentation, first, BarcodeFormat.EAN_13, secondCode = second, cancelFirst = true)
+        instrumentation.addMonitor(monitor)
+        try {
+            ProfileStore(context).save(
+                Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT),
+                DailyGoal(2000.0, 100.0, 70.0, 200.0, null),
+            )
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+                compose.onNodeWithText("Сканировать").performClick()
+                compose.onNodeWithText("Открыть камеру").performClick()
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithText("Снимок не получен.", substring = true).fetchSemanticsNodes().isNotEmpty()
+                }
+                fun scan() {
+                    compose.onNodeWithText("Открыть камеру").performClick()
+                    compose.waitUntil(15_000) { compose.onAllNodesWithText("Выберите код").fetchSemanticsNodes().isNotEmpty() }
+                }
+                scan()
+                scenario.recreate()
+                compose.onNodeWithText(first).assertExists()
+                // Some ML Kit versions report an EAN starting with zero as a 12-digit UPC-A.
+                val secondOption = hasText(second) or hasText(second.drop(1))
+                compose.onNode(secondOption).assertExists()
+                compose.onNodeWithText("Сканировать ещё раз").performClick()
+                scan()
+                compose.onNode(secondOption).performClick()
+                compose.waitUntil(10_000) { compose.onAllNodesWithText("Название").fetchSemanticsNodes().isNotEmpty() }
+            }
+        } finally {
+            instrumentation.removeMonitor(monitor)
+            prefs.edit().putString("state", prior).commit()
+        }
+    }
+}
+
+internal fun barcodeCaptureMonitor(
+    instrumentation: Instrumentation,
+    code: String,
+    format: BarcodeFormat,
+    labelFixture: String? = null,
+    secondCode: String? = null,
+    cancelFirst: Boolean = false,
+) = object : Instrumentation.ActivityMonitor() {
+    private var captures = 0
+
+    override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+        if (intent.action != MediaStore.ACTION_IMAGE_CAPTURE) return null
+        @Suppress("DEPRECATION")
+        val output = intent.getParcelableExtra<Uri>(MediaStore.EXTRA_OUTPUT)!!
+        captures++
+        if (cancelFirst && captures == 1) return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+        if (labelFixture != null && captures == 2) {
+            instrumentation.context.assets.open("ocr/$labelFixture").use { label ->
+                checkNotNull(instrumentation.targetContext.contentResolver.openOutputStream(output)).use { label.copyTo(it) }
+            }
+            return Instrumentation.ActivityResult(Activity.RESULT_OK, null)
+        }
+        val bitmap = Bitmap.createBitmap(900, 900, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(android.graphics.Color.WHITE)
+        for ((i, value) in listOfNotNull(code, secondCode).withIndex()) {
+            val matrix = MultiFormatWriter().encode(value, format, 800, if (secondCode == null) 800 else 300)
             val pixels = IntArray(matrix.width * matrix.height) { index ->
                 if (matrix[index % matrix.width, index / matrix.width]) android.graphics.Color.BLACK
                 else android.graphics.Color.WHITE
             }
-            val bitmap = Bitmap.createBitmap(pixels, matrix.width, matrix.height, Bitmap.Config.ARGB_8888)
-            try {
-                instrumentation.targetContext.contentResolver.openOutputStream(output)!!.use {
-                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-                }
-            } finally {
-                bitmap.recycle()
-            }
-            return Instrumentation.ActivityResult(Activity.RESULT_OK, null)
+            bitmap.setPixels(pixels, 0, matrix.width, 50, 50 + 450 * i, matrix.width, matrix.height)
         }
+        try {
+            instrumentation.targetContext.contentResolver.openOutputStream(output)!!.use {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        } finally {
+            bitmap.recycle()
+        }
+        return Instrumentation.ActivityResult(Activity.RESULT_OK, null)
     }
 }
