@@ -80,7 +80,7 @@ jobs:
           python3 scripts/ci/verify_test_results.py android/app/build/test-results/testDebugUnitTest
       - name: Upload verification reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unit-coverage-lint
           path: |
@@ -89,7 +89,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Upload test APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: NiamNiam-debug-${{ github.sha }}
           path: android/app/build/outputs/apk/debug/*.apk
@@ -124,7 +124,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Android tests and coverage
-        uses: ReactiveCircus/android-emulator-runner@324029e2f414c084d8b15ba075288885e74aef9c # v2.34.0
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
           arch: x86_64
@@ -137,7 +137,7 @@ jobs:
         run: python3 scripts/ci/verify_test_results.py android/app/build/outputs/androidTest-results/connected
       - name: Upload Android verification reports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-tests-coverage
           path: |
