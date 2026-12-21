@@ -19,13 +19,16 @@ object LabelParser {
             """(?:(?<!\p{L})на|per)\s*100\s*(?:г(?:продукта)?|g)(?![а-яa-z])|пищевая\s+ценность\s+(?:в\s+)?100\s*г(?:\s*продукта)?(?!\p{L})|(?<![\d.,])100\s*г\s*продукта\s+содерж""",
         ),
         LabelBasis.PER_100_MILLILITERS to Regex("""(?:(?<!\p{L})на|per|пищевая\s+ценность\s+(?:в\s+)?)\s*100\s*(?:мл|ml)(?!\p{L})"""),
-        LabelBasis.PER_SERVING to Regex("""(?:(?<!\p{L})на\s+порци\p{L}*|per\s+serving)"""),
+        LabelBasis.PER_SERVING to Regex("""(?:(?<!\p{L})на\s+(?:порци\p{L}*|ломтик(?!\p{L}))|per\s+(?:serving|slice)(?!\p{L}))"""),
     )
     private val columnGap = Regex(
         """[\p{Zs}\t|:/_—–-]*(?:\(?[\p{Zs}\t]*\d+(?:[.,]\d+)?[\p{Zs}\t]*(?:мл|ml|г|g)[\p{Zs}\t]*\)?[\p{Zs}\t|:/_—–-]*)?"""
     )
     // A printed divider can add one stray OCR character attached to the next heading.
     private val dividerNoise = Regex("""([|_—–-])[a-zа-я]$""")
+
+    // A second bilingual unit without a legible amount still marks a separate column.
+    private val bilingualGram = Regex("""[гg][ \t]*/[ \t]*[гgr](?!\p{L})""")
 
     // A damaged decimal separator must not turn the fractional part into a separate nutrient.
     private val brokenDecimal = Regex("""\d[ \t]*[.,/]?[ \t]*$""")
@@ -69,7 +72,10 @@ object LabelParser {
             if (matching.size != 1) return null
             val row = matching.single()
             val matches = unit.findAll(row).toList()
-            if (matches.any { brokenDecimal.containsMatchIn(row.take(it.range.first)) }) {
+            val missingAmount = field != LabelField.CALORIES && bilingualGram.findAll(row).any { marker ->
+                matches.none { it.range.last == marker.range.first }
+            }
+            if (missingAmount || matches.any { brokenDecimal.containsMatchIn(row.take(it.range.first)) }) {
                 conflicts += field
                 return null
             }

@@ -6,6 +6,24 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LabelParserTest {
+    @Test fun damagedAmountInBilingualRowDoesNotShiftTheServingValueTo100Grams() {
+        val label = LabelParser.parse("На100г Hat шматок\nProtein/Eiweils/ Wg/r 0,9g/r\nFat 2,6g/r")
+        assertNull(label.protein)
+        assertTrue(LabelField.PROTEIN in label.conflicts)
+        assertEquals(2.6, label.fat)
+        val reversed = LabelParser.parse("Per 100 g\nProtein 10g/г | ?g/г")
+        assertNull(reversed.protein)
+        assertTrue(LabelField.PROTEIN in reversed.conflicts)
+    }
+
+    @Test fun readsOnlyCompleteRowsWhenSliceAnd100GramColumnsArePrintedTogether() {
+        val first = LabelParser.parse("Per 100 g | Per slice\nProtein 10g/г 0,9g/г\nFat 0,5g\nEnergy 350 kcal 30 kcal")
+        assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 350.0, 10.0, null, null, setOf(LabelField.FAT)), first)
+        val second = LabelParser.parse("На ломтик | На 100 г\nБелки 0,9 г 10 г\nЖиры 0,5 г")
+        assertEquals(10.0, second.protein)
+        assertNull(second.fat)
+    }
+
     @Test fun readsEnergyWhenTheTitleWrapsButDoesNotJoinUnrelatedLines() {
         val rows = "Пищевая ценность в 100 г\nБелки 13 г, жиры 7 г, углеводы 60 г, энергетическая"
         assertEquals(380.0, LabelParser.parse("$rows\nценность - 380 ккал / 1590 кДж").calories)
