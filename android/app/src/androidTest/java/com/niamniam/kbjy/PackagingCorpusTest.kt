@@ -23,6 +23,17 @@ class PackagingCorpusTest {
         require(mode == "codes" || mode == "labels")
         val dir = File(context.cacheDir, if (context.packageName.endsWith(".regression073")) "packaging073" else "packaging072")
         val selected = InstrumentationRegistry.getArguments().getString("photos")?.split(",")?.toSet()
+        // file.jpg:left:top:right:bottom in normalized, EXIF-oriented coordinates.
+        // A separate run preserves the full-frame baseline and cold-start timing.
+        val crops = InstrumentationRegistry.getArguments().getString("cropBoxes")?.let { specification ->
+            require(mode == "labels" && context.packageName.endsWith(".regression073"))
+            val entries = specification.split(",")
+            entries.associate { item ->
+                val parts = item.split(":")
+                require(parts.size == 5)
+                parts[0] to CropBox(parts[1].toDouble(), parts[2].toDouble(), parts[3].toDouble(), parts[4].toDouble())
+            }.also { require(it.size == entries.size && it.keys == selected) }
+        }
         val photos = dir.listFiles().orEmpty().filter {
             it.name.matches(Regex("[0-9]+-[0-9]+[.]jpg")) && (selected == null || it.name in selected)
         }.sorted()
@@ -32,7 +43,9 @@ class PackagingCorpusTest {
             for (file in photos) {
                 val row = JSONObject().put("file", file.name)
                 try {
-                    val bitmap = checkNotNull(decodePhoto(file))
+                    val crop = crops?.getValue(file.name)
+                    if (crop != null) row.put("crop", JSONArray(listOf(crop.left, crop.top, crop.right, crop.bottom)))
+                    val bitmap = checkNotNull(decodePhoto(file, crop ?: CropBox.Full))
                     try {
                         if (mode == "codes") {
                             val codes = Tasks.await(scanner.process(InputImage.fromBitmap(bitmap, 0)), 30, TimeUnit.SECONDS)
