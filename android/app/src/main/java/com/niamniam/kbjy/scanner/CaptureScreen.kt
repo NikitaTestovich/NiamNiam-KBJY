@@ -2,9 +2,6 @@ package com.niamniam.kbjy.scanner
 
 import android.content.ActivityNotFoundException
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Matrix
-import androidx.exifinterface.media.ExifInterface
 import com.niamniam.kbjy.DiaryAction
 import com.niamniam.kbjy.privacy.TemporaryFiles
 import kotlinx.coroutines.CoroutineStart
@@ -130,30 +127,4 @@ fun CaptureScreen(
             Text(if (english) "Open camera" else "Открыть камеру")
         }
     }
-}
-
-internal fun decodePhoto(file: File): Bitmap? {
-    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(file.absolutePath, options)
-    options.inSampleSize = photoSampleSize(options.outWidth, options.outHeight) ?: return null
-    options.inJustDecodeBounds = false
-    options.inPreferredConfig = Bitmap.Config.ARGB_8888
-    val original = BitmapFactory.decodeFile(file.absolutePath, options) ?: return null
-    val orientation = runCatching {
-        ExifInterface(file.absolutePath).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-    }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
-    val matrix = Matrix()
-    when (orientation) {
-        ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
-        ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
-        ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
-        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
-        ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
-        ExifInterface.ORIENTATION_TRANSPOSE -> { matrix.postRotate(90f); matrix.postScale(-1f, 1f) }
-        ExifInterface.ORIENTATION_TRANSVERSE -> { matrix.postRotate(270f); matrix.postScale(-1f, 1f) }
-        else -> return original
-    }
-    val rotated = Bitmap.createBitmap(original, 0, 0, original.width, original.height, matrix, true)
-    if (rotated !== original) original.recycle()
-    return rotated
 }

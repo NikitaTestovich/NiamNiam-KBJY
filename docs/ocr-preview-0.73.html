@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кадрирование и сверка · NiamNiam 0.73</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 12px;max-width:820px;background:#e6e9ed;color:#142820;font:16px/1.35 system-ui}
+header{max-width:680px;margin:auto}h1{font-size:26px;margin:6px 0}p{margin:8px 0 16px}
+fieldset{display:flex;flex-wrap:wrap;gap:12px;border:0;padding:12px 0 24px}label{cursor:pointer}input{accent-color:#175740}
+main{display:flex;justify-content:center;flex-wrap:wrap;gap:28px;--bg:#f6f7fa;--fg:#142820;--card:white;--action:#175740;--on:white;--line:#85958e;--error:#a43429;--size:16px}
+body:has(#dark:checked) main{--bg:#151421;--fg:#f3effa;--card:#1e1c2d;--action:#ccc0ff;--on:#261456;--line:#9389ab;--error:#ffa9ae}
+body:has(#forest:checked) main{--bg:#0b241e;--fg:#f0f8ec;--card:#14332a;--action:#ffcf7a;--on:#382500;--line:#88ab9b;--error:#ffb4ab}
+body:has(#big:checked) main{--size:21px}
+section{width:320px;max-width:100%}h2{font-size:16px;margin:0 0 10px}
+article{background:var(--bg);color:var(--fg);font-size:var(--size);height:640px;border-radius:22px;display:flex;flex-direction:column;box-shadow:0 8px 24px #172f2419;overflow:hidden}
+.scroll{overflow:auto;flex:1;padding:20px 16px 8px}h3{font-size:1.32em;line-height:1.16;margin:0 0 12px}
+.photo{position:relative;overflow:hidden;padding:40px 18px;background:linear-gradient(102deg,#21372a,#49795a 42%,#234338 95%);border-radius:14px;margin:12px 0}
+.table{color:#20211c;background:#f9f4e4;font:14px/1.25 Arial;padding:9px}
+.table div,.entry{display:flex;justify-content:space-between;align-items:center;gap:5px;border-top:1px solid;padding:4px 0}
+.frame{outline:2px solid white;box-shadow:0 0 0 1000px #08130e91;position:absolute;inset:32px 10px}
+.frame i{width:16px;height:16px;background:white;border:2px solid #175740;border-radius:50%;position:absolute}
+.frame i:nth-child(odd){left:-8px}.frame i:nth-child(even){right:-8px}.frame i:nth-child(-n+2){top:-8px}.frame i:nth-child(n+3){bottom:-8px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions span,footer,.link{min-height:48px;display:grid;place-items:center;padding:10px 12px;text-align:center;border-radius:24px;font-weight:600;color:var(--action);font-size:.92em}
+.actions span{flex:auto;border:1px solid var(--line)}footer{margin:10px 16px 16px;background:var(--action);color:var(--on)}
+.entry{padding:9px 10px;flex-wrap:wrap;border:1px solid var(--line);margin:8px 0;background:var(--card);border-radius:12px;min-height:48px}
+.warn{border-color:var(--error);color:var(--error)}small{display:block;width:100%}
+section>p{font-size:14px;margin:16px 4px}b{font-variant-numeric:tabular-nums}
+</style>
+<header><strong>NIAMNIAM · 0.73</strong><h1>От снимка до проверенных КБЖУ</h1>
+<p>Макеты экрана 320 × 640. Прокрутите содержимое каждого экрана. На макете показан пример этикетки, кнопки приложения здесь неактивны.</p>
+<fieldset><label><input type="radio" name="theme" checked> Светлая</label>
+<label><input id="dark" type="radio" name="theme"> Тёмная</label>
+<label><input id="forest" type="radio" name="theme"> Лесная</label>
+<label><input id="big" type="checkbox" checked> Шрифт 130 %</label></fieldset></header>
+<main><section><h2>01 · Выделение после съёмки</h2><article><div class="scroll">
+<h3>Выделите таблицу</h3>Оставьте в рамке заголовок, цифры и единицы измерения.
+<div class="photo"><div class="table"><b>Пищевая ценность на 100 г</b>
+<div>Энергетическая ценность<b>360 ккал</b></div><div>Белки<b>13 г</b></div><div>Жиры<b>6,5 г</b></div><div>Углеводы<b>58 г</b></div></div>
+<div class="frame"><i></i><i></i><i></i><i></i></div></div>
+<div class="actions"><span>↻ Повернуть</span><span>Весь снимок</span><span>Переснять</span></div>
+<div class="link">Ввести вручную</div></div><footer>Распознать</footer></article>
+<p>Вначале выбран весь кадр. Здесь пользователь уже сдвинул углы. У штрихкода этот шаг пропускается.</p></section>
+<section><h2>02 · Сверка в форме продукта</h2><article><div class="scroll">
+<h3>Добавить продукт</h3>Сверьте значения с этикеткой.
+<div class="table" style="margin-top:12px"><b>Пищевая ценность на 100 г</b>
+<div>Энергетическая ценность<b>360 ккал</b></div><div>Белки<b>13 г</b></div><div>Жиры<b>6,5 г</b></div><div>Углеводы<b>58 г</b></div></div>
+<div class="link">Изменить область</div>
+<div class="entry">Название <b>Хлопья</b></div><div class="entry">Значения <b>на 100 г</b></div>
+<div class="entry">Энергетическая ценность <b>360 ккал</b></div><div class="entry">Белки <b>13 г</b></div>
+<div class="entry warn">Жиры <b>— г</b><small>Проверьте запятую на фото и введите значение.</small></div>
+<div class="entry">Углеводы <b>58 г</b></div><div class="entry">Порция <b>100 г</b></div>
+<div class="link">Переснять</div></div><footer>Сохранить</footer></article>
+<p>При спорном чтении «6,5» или «65» поле остаётся пустым до исправления. Снимок виден при сверке. Значения из прошлого продукта не переносятся.</p></section></main></html>

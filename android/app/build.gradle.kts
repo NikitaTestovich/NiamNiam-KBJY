@@ -89,6 +89,7 @@ tasks.register("verifyUnitCoverageBaseline") {
             "com.niamniam.kbjy.profile/CurrentWeight.kt" to (0 to 0),
             "com.niamniam.kbjy.profile/ProfileGoals.kt" to (2 to 6),
             "com.niamniam.kbjy.scanner/PhotoSampling.kt" to (0 to 0),
+            "com.niamniam.kbjy.scanner/CropGeometry.kt" to (0 to 0),
             "com.niamniam.kbjy.scanner/LabelParser.kt" to (0 to 4),
             "com.niamniam.kbjy.scanner/LabelOcrFallback.kt" to (0 to 4),
             "com.niamniam.kbjy.reports/DailyReport.kt" to (2 to 11),
