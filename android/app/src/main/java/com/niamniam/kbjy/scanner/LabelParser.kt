@@ -20,13 +20,19 @@ object LabelParser {
     private const val nutrition = """(?:пищевая\s+ценность(?:\s*\(средние\s+значения\))?|nutrition(?:al)?\s+information)"""
     private const val perHundred = start +
         """(?:(?:на|per)\s*:?|""" + nutrition + """\s*[*:]?(?:\s+в)?)\s*100\s*"""
+    // A damaged Russian heading can precede a separate English serving panel.
+    // Require both the product and a nutrient so a package weight cannot start a table.
+    private const val productBasis = start + """ценности\s+в\s+100\s*"""
+    private const val productRow = """\s*продукта\s*:\s*(?=(?:энергетическая|белки|жиры|углеводы)$end)"""
     private val basisPatterns = listOf(
         LabelBasis.PER_100_GRAMS to Regex(
             perHundred + """(?:г(?:продукта|рамм(?:ов)?)?|g(?:rams?)?)""" + end +
-                """|(?<![\p{L}\d.,])100\s*г\s*продукта\s+содерж""",
+                """|(?<![\p{L}\d.,])100\s*г\s*продукта\s+содерж""" +
+                "|" + productBasis + "г" + productRow,
         ),
         LabelBasis.PER_100_MILLILITERS to Regex(
-            perHundred + """(?:мл|миллилитров|ml|millilit(?:ers|res))""" + end,
+            perHundred + """(?:мл|миллилитров|ml|millilit(?:ers|res))""" + end +
+                "|" + productBasis + "мл" + productRow,
         ),
         LabelBasis.PER_SERVING to Regex(
             start + """(?:на\s+(?:(?:1|одну)\s+)?порцию|на\s+ломтик|в\s+одной\s+порции|per\s+(?:1\s+)?(?:serving|slice))""" + end,
@@ -79,7 +85,8 @@ object LabelParser {
         val rows = if (column.basis == LabelBasis.PER_SERVING && "nutrition facts" in normalized) {
             normalized.replace(usCalories, "calories $1 kcal")
         } else normalized
-        val lines = rows.replace(wrappedEnergyTitle, "энергетическая ценность")
+        val aligned = if (column.count == 1) alignMacroRows(rows) else rows
+        val lines = aligned.replace(wrappedEnergyTitle, "энергетическая ценность")
             .replace(splitEnergyPair, "$1 ")
             .replace(continuedEnergy, "$1 ")
             .replace(fatSubtype, "\n")

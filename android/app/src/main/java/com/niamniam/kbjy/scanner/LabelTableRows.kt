@@ -1,0 +1,93 @@
+package com.niamniam.kbjy.scanner
+
+import kotlin.math.abs
+
+private const val gap = """(?:[ \t]*[|;][ \t]*|[ \t]+)"""
+private const val name = """(белки|жиры|углеводы|protein|fat|carbohydrates?|carbs)"""
+private const val amount = """(\d+(?:[.,]\d+)?[ \t]*[гg])"""
+private val horizontalMacros = Regex(
+    """(?m)^[ \t]*$name$gap$name$gap$name[ \t]*\r?\n[ \t]*$amount$gap$amount$gap$amount[ \t]*$"""
+)
+
+// Only join two complete adjacent lines. A blank cell must not move the other values left.
+internal fun alignMacroRows(text: String): String = horizontalMacros.replace(text) { match ->
+    val cells = match.groupValues
+    val keys = (1..3).map {
+        when (cells[it]) {
+            "белки", "protein" -> LabelField.PROTEIN
+            "жиры", "fat" -> LabelField.FAT
+            else -> LabelField.CARBS
+        }
+    }
+    if (keys.distinct().size != 3) match.value
+    else (1..3).joinToString("\n") { cells[it] + " " + cells[it + 3] }
+}
+
+private val splitColumns = Regex(
+    """(?m)^[ \t]*valeurs nutritionnelles\s*\|\s*pour\s*\|\s*portion\s+moyennes\s+100\s*g\s*\|\s*""" +
+        """(\d+(?:[.,]\d+)?)[ \t]*(g?)[ \t]*\r?\n\s*(\d+)\s*kcal\s*\|\s*(\d+)\s*kcal[ \t]*$"""
+)
+private val horizontalEnergy = Regex(
+    """(?m)^[ \t]*pour[ \t]+100[ \t]*g\s+[\[|( ]*(?:\d+[.,]?\d*\s*k[j})]\s*/\s*)?(\d+)\s*kcal\b([^\n]*)"""
+)
+private val germanBasis = Regex("""\bn[aä]hrwerte\b(?:\s+[\p{L}|])?\s+pro\s*100\s*g\b""")
+private val otherColumn = Regex("""\b(?:portion|tranche|serving|slice)\b|100\s*(?:ml|мл)\b|порци""")
+private val namedEnergy = Regex("""(?m)^.*\b(?:energy|brennwert|valeur [ée]nerg[ée]tique)\b[^\n]*?(?<![\p{L}\d.,/-])(\d+(?:[.,]\d+)?)\s*kcal\b""")
+private val rowGrams = Regex("""^[^\d<>%\n]*?(\d+(?:[.,]\d+)?)\s*g[ .]*$""")
+private val proteinTitle = Regex("""^(?:eiwei[ßb]|protein)(?!\p{L})""")
+private val fatTitle = Regex("""^(?:fett|fat)\b""")
+private val carbsTitle = Regex("""^(?:kohlenhydrate|carbohydrate[s]?|carbs)\b""")
+
+private data class TableReading(
+    val layout: HeaderPass,
+    val calories: Double,
+    val portion: Double? = null,
+    val hasGramUnit: Boolean = false,
+    val protein: Double? = null,
+    val fat: Double? = null,
+    val carbs: Double? = null,
+)
+
+private fun String.number() = replace(',', '.').toDouble()
+
+private fun tableReading(raw: String): TableReading? {
+    val text = raw.lowercase()
+    val kcalCount = Regex("""\bkcal\b|(?<=\d)kcal\b""").findAll(text).count()
+    splitColumns.findAll(text).singleOrNull()?.let { match ->
+        val (_, weight, unit, kcal, serving) = match.groupValues
+        val grams = weight.number()
+        val energy = kcal.number()
+        if (kcalCount != 2 || grams <= 0 || energy <= 0 || serving.number() <= 0 ||
+            !grams.isFinite() || !energy.isFinite() || !serving.number().isFinite() ||
+            abs(energy * grams / 100 - serving.number()) > 1.0) return null
+        return TableReading(HeaderPass.ENGLISH_BLOCK, energy, grams, unit == "g")
+    }
+    if ("valeurs nutritionnelles" in text && Regex("""\b[ée]nergie\b""").containsMatchIn(text)) {
+        val match = horizontalEnergy.findAll(text).singleOrNull() ?: return null
+        if ("kcal" in match.groupValues[2]) return null
+        return TableReading(HeaderPass.ENGLISH_SPARSE, match.groupValues[1].number())
+    }
+    if (!germanBasis.containsMatchIn(text) || kcalCount != 1 || otherColumn.containsMatchIn(text)) return null
+    val energy = namedEnergy.find(text)?.groupValues?.get(1)?.number() ?: return null
+    val lines = text.lines().map(String::trim)
+    fun grams(title: Regex): Double? {
+        val row = lines.singleOrNull { title.containsMatchIn(it) } ?: return null
+        return rowGrams.matchEntire(row)?.groupValues?.get(1)?.number()?.takeIf { it > 0 && it <= 100 }
+    }
+    return TableReading(HeaderPass.ENGLISH_BLOCK, energy,
+        protein = grams(proteinTitle), fat = grams(fatTitle), carbs = grams(carbsTitle))
+}
+
+// The header is already resolved. Read the same layout again before importing any value.
+// Portion arithmetic is a rejection test only. Never calculate a missing amount.
+internal fun ParsedLabel.confirmTableRows(text: String, read: (HeaderPass) -> String): ParsedLabel {
+    if (basis != LabelBasis.PER_100_GRAMS || conflicts.isNotEmpty() ||
+        listOf(calories, protein, fat, carbs).any { it != null }) return this
+    val a = tableReading(text) ?: return this
+    val b = tableReading(read(a.layout)) ?: return this
+    if (a.layout != b.layout || a.calories != b.calories || !a.calories.isFinite() || a.calories <= 0 ||
+        a.portion != b.portion) return this
+    if (a.portion != null && !a.hasGramUnit && !b.hasGramUnit) return this
+    return copy(calories = a.calories, protein = a.protein?.takeIf { it == b.protein },
+        fat = a.fat?.takeIf { it == b.fat }, carbs = a.carbs?.takeIf { it == b.carbs })
+}

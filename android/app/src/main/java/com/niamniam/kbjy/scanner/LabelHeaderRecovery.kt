@@ -1,6 +1,6 @@
 package com.niamniam.kbjy.scanner
 
-internal enum class HeaderPass { RUSSIAN_SPARSE, ENGLISH_BLOCK, ENGLISH_AUTO }
+internal enum class HeaderPass { RUSSIAN_SPARSE, ENGLISH_BLOCK, ENGLISH_AUTO, ENGLISH_SPARSE }
 
 private val russianTitle = Regex("""пищевая\s+ценность""")
 private val russianProduct = Regex("""(?:ценность|значения\))\s+100\s*(г|мл)\s*продукта\s*:\s*(?:белк|жир|углевод)""")

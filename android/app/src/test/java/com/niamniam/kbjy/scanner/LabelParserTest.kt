@@ -6,6 +6,39 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LabelParserTest {
+    @Test fun keepsRussianProductValuesSeparateFromAnEnglishServingPanel() {
+        for ((unit, basis) in listOf("г" to LabelBasis.PER_100_GRAMS, "мл" to LabelBasis.PER_100_MILLILITERS)) {
+            val russian = "Средние значения ей ценности в 100 $unit продукта: энергетическая\nценность 200 ккал, белки 9,5 г"
+            assertEquals(ParsedLabel(basis, 200.0, 9.5, null, null), LabelParser.parse(russian))
+            val english = "Nutrition Facts\nServing size 1 oz (30g)\nAmount Per Serving\nCalories 60"
+            for (text in listOf("$russian\n$english", "$english\n$russian")) {
+                assertEquals(ParsedLabel(null, null, null, null, null, setOf(LabelField.BASIS)), LabelParser.parse(text))
+            }
+        }
+        assertNull(LabelParser.parse("В 100 г продукта: белки 9 г").basis)
+        assertNull(LabelParser.parse("Ценности в 100 г продукта: содержание сахара 1 г").basis)
+    }
+
+    @Test fun linesUpThreeHeadingsWithTheirPrintedAmountsInAnyOrder() {
+        val russian = "Пищевая ценность 100 г\nБелки | Жиры | Углеводы\n7,0 г | 2,0 г | 4,2 г\nЭнергия 62,8 ккал"
+        assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 62.8, 7.0, 2.0, 4.2), LabelParser.parse(russian))
+        val english = "Per 100 ml\nFat Carbohydrates Protein\n0 g 14 g 2.5 g\nEnergy 65 kcal"
+        assertEquals(ParsedLabel(LabelBasis.PER_100_MILLILITERS, 65.0, 2.5, 0.0, 14.0), LabelParser.parse(english))
+    }
+
+    @Test fun neverShiftsAnIncompleteOrAmbiguousRowToTheNextHeading() {
+        val text = "на 100 г\nБелки | Жиры | Углеводы\n7 г | 2 г | 4 г"
+        for (bad in listOf(text.replace("2 г", ""), text.replace("2 г", "2"), text.replace("2 г", "2 %"),
+                text.replace("2 г", "<2 г"), text.replace("Жиры", "Белки"), text + " | 1 г",
+                text.replace("на 100 г", "на 100 г на порцию"), text.replace("2 г", "2/0 г"),
+                text.replace("7 г |", "7 г ||"))) {
+            val label = LabelParser.parse(bad)
+            assertNull(bad, label.protein)
+            assertNull(bad, label.fat)
+            assertNull(bad, label.carbs)
+        }
+    }
+
     @Test fun readsNutritionHeadingsWithPunctuationWrappedTextAndLongUnits() {
         val grams = listOf("Пищевая ценность (средние значения) в 100 г продукта",
             "Пищевая ценность:\n100 граммов", "в 100 г продукта содержится", "на 100 грамм",

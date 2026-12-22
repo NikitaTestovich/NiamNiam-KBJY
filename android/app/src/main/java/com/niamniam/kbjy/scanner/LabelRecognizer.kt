@@ -33,9 +33,15 @@ object LabelRecognizer {
             LabelGridImage.detect(bitmap)?.let { grid ->
                 readGrid(root, grid, primary)?.let { return it }
             }
-            return recoverLabelHeader(primary, sourceText) { pass ->
-                readHeader(root, bitmap, pass)
+            var tableText = primary
+            var previousPass: HeaderPass? = null
+            val recovered = recoverLabelHeader(primary, sourceText) { pass ->
+                previousPass = pass
+                readHeader(root, bitmap, pass).also { tableText = it }
             } ?: safe
+            return recovered.confirmTableRows(tableText) { next ->
+                if (next == previousPass) "" else readHeader(root, bitmap, next)
+            }
         }
         if (bitmap.width < bitmap.height) return safe
         if (safe != standard && LabelParser.singleBasis(sourceText) == LabelBasis.PER_100_GRAMS &&
@@ -66,6 +72,7 @@ object LabelRecognizer {
                 HeaderPass.RUSSIAN_SPARSE -> readText(root, input, "rus", sparse = true)
                 HeaderPass.ENGLISH_BLOCK -> readText(root, input, "eng")
                 HeaderPass.ENGLISH_AUTO -> readText(root, input, "eng", autoLayout = true)
+                HeaderPass.ENGLISH_SPARSE -> readText(root, input, "eng", sparse = true)
             }.orEmpty()
         } finally {
             if (input !== bitmap) input.recycle()
