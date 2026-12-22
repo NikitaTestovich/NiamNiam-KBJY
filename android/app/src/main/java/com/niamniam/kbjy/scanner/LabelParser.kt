@@ -61,7 +61,7 @@ object LabelParser {
             """(?=[ \t|—–-]*(?:\p{L}[ \t]+)?\p{L}*(?:калорийность|calories)[ \t]+\d+(?:[.,]\d+)?[ \t]*(?:ккал|kcal)(?!\p{L}))"""
     )
     private val continuedEnergy = Regex(
-        """(энергетическая[ \t]+ценность(?:[ \t]*\(калорийность\))?)[ \t]*\r?\n(?=[ \t|а]*\d+(?:[.,]\d+)?\s*(?:кдж|ккал))"""
+        """(энергетическая[ \t]+ценность(?:[ \t]*\(калорийность\))?)[ \t]*[-—–:]?[ \t]*\r?\n(?=[ \t|а_]*\d+(?:[.,]\d+)?\s*(?:кдж|ккал))"""
     )
     private val fatSubtype = Regex("""\b(?:(?:mono|poly)?unsaturated|saturated|trans)\s*fat\b""")
 
@@ -85,7 +85,7 @@ object LabelParser {
         val rows = if (column.basis == LabelBasis.PER_SERVING && "nutrition facts" in normalized) {
             normalized.replace(usCalories, "calories $1 kcal")
         } else normalized
-        val aligned = if (column.count == 1) alignMacroRows(rows) else rows
+        val aligned = if (column.count == 1) expandRowUnits(alignMacroRows(rows), column.basis) else rows
         val lines = aligned.replace(wrappedEnergyTitle, "энергетическая ценность")
             .replace(splitEnergyPair, "$1 ")
             .replace(continuedEnergy, "$1 ")

@@ -2,6 +2,31 @@ package com.niamniam.kbjy.scanner
 
 import kotlin.math.abs
 
+private const val printedNumber = """(\d{1,4}(?:[.,]\d{1,3})?)"""
+private const val separatedValue = """\s*[-—–:]\s*""" + printedNumber
+private val sharedGrams = Regex(
+    """(?<![\p{L}\d.,])100\s*г\s*продукта\s*,\s*г\s*:\s*""" +
+        """белки$separatedValue\s*;\s*жиры$separatedValue\s*;\s*углеводы$separatedValue""" +
+        """(?=[ \t]*(?:;[ \t]*\p{L}|\.(?:\s+\p{L}|$)|$))"""
+)
+private val bracketedEnergy = Regex(
+    """(?m)^[ \t_|]*(?:энергетическая[ \t]+ценность|\(калорийность\))[ \t]*,[ \t]*""" +
+        """кдж[ \t]*\(ккал\)[ \t|:]+$printedNumber[ \t]*\($printedNumber\)[ \t]*\.?[ \t]*$"""
+)
+
+// Expand only the printed unit, so the usual duplicate and conflict checks still apply.
+internal fun expandRowUnits(text: String, basis: LabelBasis): String = sharedGrams.replace(text) { match ->
+    val (protein, fat, carbs) = match.destructured
+    if (basis != LabelBasis.PER_100_GRAMS || protein.number() + fat.number() + carbs.number() > 100) match.value
+    else "100 г продукта, г: белки $protein г; жиры $fat г; углеводы $carbs г"
+}.let { rows ->
+    bracketedEnergy.replace(rows) { match ->
+        val (kj, kcal) = match.destructured
+        // Check the order and magnitude, never infer a missing number by conversion.
+        if (kj.number() / kcal.number() in 3.9..4.4) "энергия $kcal ккал" else match.value
+    }
+}
+
 private const val gap = """(?:[ \t]*[|;][ \t]*|[ \t]+)"""
 private const val name = """(белки|жиры|углеводы|protein|fat|carbohydrates?|carbs)"""
 private const val amount = """(\d+(?:[.,]\d+)?[ \t]*[гg])"""

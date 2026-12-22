@@ -11,6 +11,8 @@ import com.niamniam.kbjy.scanner.evenLabelLighting
 import com.niamniam.kbjy.scanner.LabelBasis
 import com.niamniam.kbjy.scanner.LabelRecognizer
 import com.niamniam.kbjy.scanner.ParsedLabel
+import com.niamniam.kbjy.scanner.nutritionLines
+import com.niamniam.kbjy.scanner.readNutritionLines
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -18,6 +20,35 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class LabelRecognizerTest {
+    @Test fun isolatedRowsReadTheHeadingAndEnergyWithoutTheSurroundingText() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = File(context.filesDir, "tesseract")
+        val source = Bitmap.createBitmap(1500, 460, Bitmap.Config.ARGB_8888)
+        val api = TessBaseAPI()
+        try {
+            source.eraseColor(android.graphics.Color.WHITE)
+            val canvas = android.graphics.Canvas(source)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 52f }
+            listOf("Пищевая ценность 100 г продукта", "Белки 5 г", "Жиры 3 г", "Углеводы 20 г",
+                "Энергетическая ценность 500 кДж / 120 ккал").forEachIndexed { index, text ->
+                canvas.drawText(text, 25f, 65f + index * 80f, paint)
+            }
+            LabelRecognizer.recognize(context, source)
+            check(api.init(root.absolutePath, "rus"))
+            api.setImage(source)
+            api.getUTF8Text()
+            val lines = nutritionLines(api)
+            assertEquals(2, lines.size)
+            val raw = readNutritionLines(root, source, lines)
+            org.junit.Assert.assertTrue(raw, "100" in raw && "120" in raw && "Белки" !in raw)
+            assertEquals("", readNutritionLines(root, source, lines.reversed()))
+            assertEquals("", readNutritionLines(root, source, lines.take(1)))
+        } finally {
+            api.recycle()
+            source.recycle()
+        }
+    }
+
     @Test fun redChannelSeparatesColoursWithEqualGreyscaleIntensity() {
         val source = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888)
         source.eraseColor(android.graphics.Color.rgb(200, 0, 0))

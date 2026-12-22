@@ -2,6 +2,7 @@ package com.niamniam.kbjy.scanner
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Rect
 import androidx.core.graphics.scale
 import com.googlecode.tesseract.android.TessBaseAPI
 import java.io.File
@@ -25,11 +26,17 @@ object LabelRecognizer {
                 check(temporary.renameTo(target))
             }
         }
-        val primary = checkNotNull(readText(root, bitmap, "eng+rus")) { "Could not initialize label OCR" }
+        var lines = emptyList<Rect>()
+        val primary = checkNotNull(readText(root, bitmap, "eng+rus") { api, text ->
+            if (!LabelParser.hasBasisHeader(text) && lineCandidate(text) != null) lines = nutritionLines(api)
+        }) { "Could not initialize label OCR" }
         val (standard, sourceText) = recognizeStandard(root, bitmap, primary)
         val safe = standard.safeForAutofill()
         if (standard.conflicts.isNotEmpty()) return safe
         if (safe.basis == null && !LabelParser.hasBasisHeader(primary)) {
+            if (lines.isNotEmpty()) {
+                recoverPrintedLines(primary, readNutritionLines(root, bitmap, lines))?.let { return it }
+            }
             LabelGridImage.detect(bitmap)?.let { grid ->
                 readGrid(root, grid, primary)?.let { return it }
             }
@@ -184,14 +191,17 @@ object LabelRecognizer {
         }
     }
 
-    private fun readText(root: File, bitmap: Bitmap, language: String, autoLayout: Boolean = false, sparse: Boolean = false): String? {
+    private fun readText(
+        root: File, bitmap: Bitmap, language: String, autoLayout: Boolean = false, sparse: Boolean = false,
+        inspect: ((TessBaseAPI, String) -> Unit)? = null,
+    ): String? {
         val api = TessBaseAPI()
         try {
             if (!api.init(root.absolutePath, language)) return null
             if (autoLayout) api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
             if (sparse) api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT)
             api.setImage(bitmap)
-            return api.getUTF8Text().orEmpty()
+            return api.getUTF8Text().orEmpty().also { inspect?.invoke(api, it) }
         } finally {
             api.recycle()
         }

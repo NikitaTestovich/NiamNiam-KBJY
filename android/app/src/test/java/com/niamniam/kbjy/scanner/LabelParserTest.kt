@@ -6,6 +6,39 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LabelParserTest {
+    @Test fun followsThePrintedGramUnitForThreeNamedAmountsOnly() {
+        val header = "Пищевая\nценность (средние значения) в 100 г продукта, г: "
+        val row = "белки - 12,0; жиры — 6,0;\nуглеводы — 62,0"
+        val tail = "; пищевые волокна - 6,0. Энергетическая ценность (калорийность) -\n1530 кДж/ 360 ккал."
+        assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 360.0, 12.0, 6.0, 62.0),
+            LabelParser.parse(header + row + tail))
+        assertNull(LabelParser.parse("на 100 мл\n100 г продукта, г: $row").protein)
+        assertNull(LabelParser.parse("на порцию\n100 г продукта, г: $row").fat)
+        for (bad in listOf(header.replace(", г:", ":") + row, header + row.replace("6,0", "6 0"),
+                header + row.replace("6,0", ""), header + row.replace("62,0", "62,0 %"),
+                header + row.replace("62,0", "620"), header + row.replace("62,0", "92,0"),
+                header + row.replace("62,0", "62,0 31,0"), header + row.replace("жиры", "белки"),
+                header + row.replace("12,0", "<12,0"), header + row + "\nна порцию")) {
+            val label = LabelParser.parse(bad)
+            assertNull(bad, label.protein)
+            assertNull(bad, label.fat)
+            assertNull(bad, label.carbs)
+        }
+    }
+
+    @Test fun associatesParenthesizedKcalWithItsPrintedColumnOnly() {
+        val title = "Пищевая ценность 100 мл продукта\n"
+        val row = "_ (калорийность), кДж (ккал) | 180 (45)."
+        assertEquals(45.0, LabelParser.parse(title + row).calories)
+        assertEquals(60.0, LabelParser.parse(title + "Энергетическая ценность, кДж (ккал) 250 (60)").calories)
+        for (bad in listOf(row.replace("180", "18"), row.replace("45", "450"), row.replace("45", "0"),
+                row.replace("180", "180,0 90"), row.replace("(45)", "45"), row.replace("кДж", "г"),
+                row.replace("ккал", "кДж"), row.replace("калорийность", "суточная норма"),
+                row + " 90 (22)", row + "\n" + row, row + "\nЭнергия 44 ккал", row + "\nна порцию")) {
+            assertNull(bad, LabelParser.parse(title + bad).calories)
+        }
+    }
+
     @Test fun keepsRussianProductValuesSeparateFromAnEnglishServingPanel() {
         for ((unit, basis) in listOf("г" to LabelBasis.PER_100_GRAMS, "мл" to LabelBasis.PER_100_MILLILITERS)) {
             val russian = "Средние значения ей ценности в 100 $unit продукта: энергетическая\nценность 200 ккал, белки 9,5 г"
