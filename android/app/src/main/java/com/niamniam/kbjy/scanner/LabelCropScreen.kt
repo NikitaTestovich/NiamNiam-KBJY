@@ -141,6 +141,9 @@ internal fun LabelCropScreen(
         return
     }
     LabelPreview(file, LabelFrame(turns = frame.turns), onError) { image ->
+        val warning by produceState<PhotoWarning?>(null, image) {
+            value = withContext(Dispatchers.Default) { image.photoWarning() }
+        }
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -152,6 +155,18 @@ internal fun LabelCropScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 CropOverlay(image, frame.box, english) { frame = frame.copy(box = it) }
+                warning?.let { problem ->
+                    val hint = when (problem) {
+                        PhotoWarning.DARK -> if (english) "Too dark. Try another photo with more light."
+                            else "Снимок тёмный. Попробуйте переснять при хорошем освещении."
+                        PhotoWarning.GLARE -> if (english) "The label looks washed out. Tilt the package to reduce glare."
+                            else "Снимок засвечен. Наклоните упаковку и переснимите без бликов."
+                        PhotoWarning.SOFT -> if (english) "The text may be blurry. Focus on the numbers and retake."
+                            else "Текст может быть размыт. Наведите фокус на цифры и переснимите."
+                    }
+                    Text(hint, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                }
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val rotate: @Composable () -> Unit = {
                         DiaryAction(onClick = { frame = frame.rotated() }, secondary = true) {

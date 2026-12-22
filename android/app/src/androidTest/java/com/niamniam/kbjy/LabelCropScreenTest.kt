@@ -154,6 +154,22 @@ class LabelCropScreenTest {
         }
     }
 
+    @Test fun glareWarningDoesNotPreventRecognitionOrRetake() {
+        val file = File.createTempFile("overexposed", ".jpg", context.cacheDir)
+        try {
+            val bitmap = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(android.graphics.Color.WHITE)
+            file.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it)) }
+            bitmap.recycle()
+            compose.setContent {
+                LabelCropScreen(file, LabelFrame(), false, { _, _ -> }, {}, {}, { error("Bad photo") })
+            }
+            waitFor("Снимок засвечен. Наклоните упаковку и переснимите без бликов.")
+            compose.onNodeWithText("Распознать").assertIsEnabled()
+            compose.onNodeWithText("Переснять").performScrollTo().assertIsEnabled()
+        } finally { file.delete() }
+    }
+
     @Test fun unreadablePhotoReleasesCameraAndShowsNoResult() {
         photo.parentFile?.mkdirs()
         photo.writeText("interrupted image")

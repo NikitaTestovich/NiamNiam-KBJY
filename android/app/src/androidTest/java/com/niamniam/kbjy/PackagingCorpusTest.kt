@@ -20,7 +20,7 @@ class PackagingCorpusTest {
         val context = instrumentation.targetContext
         check(context.packageName in setOf("com.niamniam.kbjy.v072qa", "com.niamniam.kbjy.regression073"))
         val mode = InstrumentationRegistry.getArguments().getString("corpus")
-        require(mode == "codes" || mode == "labels")
+        require(mode == "codes" || mode == "labels" || mode == "quality")
         val dir = File(context.cacheDir, if (context.packageName.endsWith(".regression073")) "packaging073" else "packaging072")
         val selected = InstrumentationRegistry.getArguments().getString("photos")?.split(",")?.toSet()
         // file.jpg:left:top:right:bottom in normalized, EXIF-oriented coordinates.
@@ -45,9 +45,11 @@ class PackagingCorpusTest {
                 try {
                     val crop = crops?.getValue(file.name)
                     if (crop != null) row.put("crop", JSONArray(listOf(crop.left, crop.top, crop.right, crop.bottom)))
-                    val bitmap = checkNotNull(decodePhoto(file, crop ?: CropBox.Full))
+                    val bitmap = checkNotNull(decodePhoto(file, crop ?: CropBox.Full, preview = mode == "quality"))
                     try {
-                        if (mode == "codes") {
+                        if (mode == "quality") {
+                            row.put("warning", bitmap.photoWarning()?.name ?: "NONE")
+                        } else if (mode == "codes") {
                             val codes = Tasks.await(scanner.process(InputImage.fromBitmap(bitmap, 0)), 30, TimeUnit.SECONDS)
                             val primary = codes.mapNotNull { code -> code.rawValue?.let { DetectedCode(code.format, it) } }
                             val start = android.os.SystemClock.elapsedRealtime()

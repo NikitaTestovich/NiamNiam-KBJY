@@ -10,6 +10,10 @@ import androidx.exifinterface.media.ExifInterface
 import java.io.File
 import java.io.IOException
 
+internal fun Bitmap.photoWarning(): PhotoWarning? = labelQuality(width, height) { y, row ->
+    getPixels(row, 0, width, 0, y, width, 1)
+}
+
 internal fun decodePhoto(file: File, crop: CropBox = CropBox.Full, turns: Int = 0, preview: Boolean = false): Bitmap? {
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.absolutePath, options)
