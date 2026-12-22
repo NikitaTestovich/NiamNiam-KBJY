@@ -5,6 +5,13 @@ from check_library_versions import declared, inspect, stable
 
 
 class LibraryCheckTest(unittest.TestCase):
+    def test_includes_local_ocr_wrapper_version_from_gradle_provider(self):
+        import tomllib
+        from check_library_versions import ANDROID
+        build = (ANDROID / "app/build.gradle.kts").read_text(encoding="utf-8")
+        catalog = tomllib.loads((ANDROID / "gradle/libs.versions.toml").read_text(encoding="utf-8"))
+        self.assertIn("cz.adaptech.tesseract4android:tesseract4android", declared(build, catalog))
+
     def test_selects_numeric_stable_not_preview_or_lexicographic(self):
         xml = "<metadata><versioning><versions><version>2.9.9</version><version>2.10.0</version><version>3.0.0-rc01</version></versions></versioning></metadata>"
         self.assertEqual(stable(xml), "2.10.0")

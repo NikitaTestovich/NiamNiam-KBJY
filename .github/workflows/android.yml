@@ -65,6 +65,7 @@ jobs:
           test -s "docs/releases/v$VERSION_NAME.md"
           APK="$RUNNER_TEMP/niamniam-kbjy-vc$VERSION_CODE.apk"
           cp android/app/build/outputs/apk/release/app-release-unsigned.apk "$APK"
+          python3 scripts/ci/native_versions.py "$APK"
           python3 scripts/ci/verify_release_apk.py "$APK" --aapt2 "$ANDROID_HOME/build-tools/36.0.0/aapt2" --version-name "$VERSION_NAME" --version-code "$VERSION_CODE"
       - name: Read exported XLSX workbooks
         working-directory: .

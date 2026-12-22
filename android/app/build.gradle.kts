@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -41,6 +43,13 @@ android {
     }
 }
 
+val ocrArchive = file("libs/tesseract4android-${libs.tesseract.get().version}-png1.6.59.aar")
+val ocrSha256 = MessageDigest.getInstance("SHA-256").digest(ocrArchive.readBytes())
+    .joinToString("") { "%02x".format(it) }
+check(ocrSha256 == "ed4d86cb0e4bb784f7678d5b76b0759ab9ae67a97079ec7f8fbe83a5b202c6e2") {
+    "Unexpected OCR archive. See docs/native-ocr-0.73.md"
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -52,7 +61,7 @@ dependencies {
     implementation(libs.androidx.exif)
     implementation(libs.mlkit.barcode)
     implementation(libs.zxing.core)
-    implementation(libs.tesseract)
+    implementation(files(ocrArchive))
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.ext.junit)

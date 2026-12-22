@@ -17,7 +17,7 @@ def declared(build, catalog):
     for key in re.findall(r"\blibs\.([\w.]+)", build):
         if key.startswith("plugins."):
             continue
-        item = aliases[key]
+        item = aliases[key.removesuffix(".get")]
         if "version" in item:
             result[item["module"]] = catalog["versions"][item["version"]["ref"]]
         elif not item["module"].startswith("androidx.compose"):

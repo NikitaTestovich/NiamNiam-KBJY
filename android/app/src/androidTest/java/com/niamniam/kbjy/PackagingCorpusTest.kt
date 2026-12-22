@@ -18,10 +18,10 @@ class PackagingCorpusTest {
     @Test fun readImages() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        check(context.packageName == "com.niamniam.kbjy.v072qa")
+        check(context.packageName in setOf("com.niamniam.kbjy.v072qa", "com.niamniam.kbjy.regression073"))
         val mode = InstrumentationRegistry.getArguments().getString("corpus")
         require(mode == "codes" || mode == "labels")
-        val dir = File(context.cacheDir, "packaging072")
+        val dir = File(context.cacheDir, if (context.packageName.endsWith(".regression073")) "packaging073" else "packaging072")
         val selected = InstrumentationRegistry.getArguments().getString("photos")?.split(",")?.toSet()
         val photos = dir.listFiles().orEmpty().filter {
             it.name.matches(Regex("[0-9]+-[0-9]+[.]jpg")) && (selected == null || it.name in selected)
@@ -49,7 +49,9 @@ class PackagingCorpusTest {
                                 is CodeSelection.Choose -> row.put("options", JSONArray(choice.options.map { it.value }))
                             }
                         } else {
+                            val start = android.os.SystemClock.elapsedRealtime()
                             val label = LabelRecognizer.recognize(context, bitmap)
+                            row.put("ocrMs", android.os.SystemClock.elapsedRealtime() - start)
                             if (InstrumentationRegistry.getArguments().getString("diagnose") == "true") {
                                 val api = com.googlecode.tesseract.android.TessBaseAPI()
                                 try {

@@ -39,8 +39,8 @@ def main():
     if len(markers) != 1 or "unknown" in markers:
         parser.error("Check ambiguous or mismatched libpng versions manually.")
     version = tuple(map(int, markers.pop().split(".")))
-    if (1, 6, 0) <= version < (1, 6, 51):
-        parser.error("Version in CVE-2025-64720 range. Verify vendor fixes before release.")
+    if version < (1, 6, 59):
+        parser.error("The project requires libpng 1.6.59 or newer in every ABI.")
     print("Check current advisories separately. Version markers alone do not prove safety.")
 
 
