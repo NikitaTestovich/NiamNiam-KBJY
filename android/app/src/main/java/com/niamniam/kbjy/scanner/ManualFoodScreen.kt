@@ -59,6 +59,7 @@ fun ManualFoodScreen(
     initialFood: Food? = null,
     onDelete: (() -> Unit)? = null,
     onReadLabel: (() -> Unit)? = null,
+    labelPreview: (@Composable () -> Unit)? = null,
     onRecognitionApplied: () -> Unit = {},
     suggestedName: String = "",
     onChanged: (Boolean) -> Unit = {},
@@ -201,9 +202,11 @@ fun ManualFoodScreen(
                 DiaryChoice(gramUnit, unit == ManualFoodUnit.GRAMS, modifier = Modifier.weight(1f)) { confirmed = emptyList(); unit = ManualFoodUnit.GRAMS; isDrink = false }
                 DiaryChoice(mlUnit, unit == ManualFoodUnit.MILLILITERS, modifier = Modifier.weight(1f)) { confirmed = emptyList(); unit = ManualFoodUnit.MILLILITERS; isDrink = true }
             }
+            labelPreview?.invoke()
             onReadLabel?.let { readLabel ->
                 DiaryAction(onClick = readLabel, secondary = true) {
-                    Text(if (english) "Read nutrition label" else "Считать этикетку")
+                    if (labelPreview != null) Text(if (english) "Retake" else "Переснять")
+                    else Text(if (english) "Read nutrition label" else "Считать этикетку")
                 }
             }
             Text(if (english) "Nutrition facts" else "Пищевая ценность", style = MaterialTheme.typography.titleMedium)

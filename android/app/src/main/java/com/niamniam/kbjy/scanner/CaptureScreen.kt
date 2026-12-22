@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,26 +43,33 @@ private enum class CaptureFailure {
 
 /**
  * Captures a camera image and decodes it within the scanner memory budget.
- * The caller owns recognition and must handle its result.
+ * The label flow keeps the original for cropping. Codes are read immediately.
  */
 @Composable
 fun CaptureScreen(
-    onImageCaptured: (Bitmap) -> Unit,
     onManualEntry: () -> Unit,
     modifier: Modifier = Modifier,
+    onImageCaptured: ((Bitmap) -> Unit)? = null,
     english: Boolean = false,
     forBarcode: Boolean = false,
+    onLabelCaptured: (() -> Unit)? = null,
+    openImmediately: Boolean = false,
 ) {
+    require((onImageCaptured == null) != (onLabelCaptured == null))
     var failure by rememberSaveable { mutableStateOf<CaptureFailure?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val photo = File(context.cacheDir, "camera/capture.jpg")
     val uri = FileProvider.getUriForFile(context, context.packageName + ".files", photo)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        if (success && onLabelCaptured != null && photo.length() > 0) {
+            onLabelCaptured()
+            return@rememberLauncherForActivityResult
+        }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             val bitmap = withContext(Dispatchers.IO + NonCancellable) {
                 try {
-                    if (success) decodePhoto(photo) else null
+                    if (success && onImageCaptured != null) decodePhoto(photo) else null
                 } finally {
                     try { photo.delete() } finally { TemporaryFiles.release(photo) }
                 }
@@ -69,8 +77,30 @@ fun CaptureScreen(
             if (bitmap == null) {
                 failure = CaptureFailure.NO_PHOTO
             } else {
-                onImageCaptured(bitmap)
+                checkNotNull(onImageCaptured)(bitmap)
             }
+        }
+    }
+    fun openCamera() {
+        if (!TemporaryFiles.acquire(photo)) return
+        failure = null
+        try {
+            photo.parentFile?.mkdirs()
+            if (photo.exists() && !photo.delete()) throw SecurityException()
+            launcher.launch(uri)
+        } catch (_: ActivityNotFoundException) {
+            TemporaryFiles.release(photo)
+            failure = CaptureFailure.NO_CAMERA_APP
+        } catch (_: SecurityException) {
+            TemporaryFiles.release(photo)
+            failure = CaptureFailure.ACCESS_DENIED
+        }
+    }
+    var launchPending by rememberSaveable { mutableStateOf(openImmediately) }
+    LaunchedEffect(launchPending) {
+        if (launchPending) {
+            launchPending = false
+            openCamera()
         }
     }
     Column(
@@ -110,20 +140,7 @@ fun CaptureScreen(
                 Text(if (english) "Enter manually" else "Ввести вручную")
             }
         }
-        DiaryAction(onClick = {
-            if (!TemporaryFiles.acquire(photo)) return@DiaryAction
-            failure = null
-            try {
-                photo.parentFile?.mkdirs()
-                launcher.launch(uri)
-            } catch (_: ActivityNotFoundException) {
-                TemporaryFiles.release(photo)
-                failure = CaptureFailure.NO_CAMERA_APP
-            } catch (_: SecurityException) {
-                TemporaryFiles.release(photo)
-                failure = CaptureFailure.ACCESS_DENIED
-            }
-        }) {
+        DiaryAction(onClick = ::openCamera) {
             Text(if (english) "Open camera" else "Открыть камеру")
         }
     }

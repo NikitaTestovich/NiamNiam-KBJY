@@ -10,7 +10,7 @@ import androidx.exifinterface.media.ExifInterface
 import java.io.File
 import java.io.IOException
 
-internal fun decodePhoto(file: File, crop: CropBox = CropBox.Full, turns: Int = 0): Bitmap? {
+internal fun decodePhoto(file: File, crop: CropBox = CropBox.Full, turns: Int = 0, preview: Boolean = false): Bitmap? {
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.absolutePath, options)
     val orientation = runCatching {
@@ -22,6 +22,10 @@ internal fun decodePhoto(file: File, crop: CropBox = CropBox.Full, turns: Int = 
         crop.originalPixels(options.outWidth, options.outHeight, orientation, turns) ?: return null
     }
     options.inSampleSize = photoSampleSize(area.right - area.left, area.bottom - area.top) ?: return null
+    if (preview) {
+        val longest = maxOf(area.right - area.left, area.bottom - area.top)
+        while (longest > 1280 * options.inSampleSize) options.inSampleSize *= 2
+    }
     options.inJustDecodeBounds = false
     options.inPreferredConfig = Bitmap.Config.ARGB_8888
     val original = if (crop == CropBox.Full) {
@@ -38,7 +42,6 @@ internal fun decodePhoto(file: File, crop: CropBox = CropBox.Full, turns: Int = 
         ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
         ExifInterface.ORIENTATION_TRANSPOSE -> { matrix.postRotate(90f); matrix.postScale(-1f, 1f) }
         ExifInterface.ORIENTATION_TRANSVERSE -> { matrix.postRotate(270f); matrix.postScale(-1f, 1f) }
-
     }
     matrix.postRotate(turns.mod(4) * 90f)
     if (matrix.isIdentity) return original

@@ -140,6 +140,10 @@ class ScannedCodeRestorationTest {
                 compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("50")
                 compose.onNodeWithText("Считать этикетку").performScrollTo().performClick()
                 compose.onNodeWithText("Открыть камеру").performClick()
+                compose.waitUntil(10_000) { compose.onAllNodesWithText("Распознать").fetchSemanticsNodes().isNotEmpty() }
+                scenario.recreate()
+                compose.onNodeWithText("Выделите таблицу").assertExists()
+                compose.onNodeWithText("Распознать").performClick()
                 compose.waitUntil(20_000) {
                     compose.onAllNodesWithText("Проверьте все распознанные значения по этикетке.")
                         .fetchSemanticsNodes().isNotEmpty()
@@ -152,11 +156,13 @@ class ScannedCodeRestorationTest {
                         assertEquals(label, expected, field.config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
                     }
                 }
+                compose.onNodeWithContentDescription("Фрагмент этикетки").performScrollTo().assertExists()
                 assertNutrition("3")
                 compose.onNodeWithText("Жиры, г").performScrollTo().performTextReplacement("3,5")
                 assertNutrition("3,5")
                 compose.onNodeWithText("Сохранить").performClick()
                 compose.waitUntil(10_000) { runBlocking { dao.findByBarcode(code) } != null }
+                compose.waitUntil(5_000) { !java.io.File(context.cacheDir, "camera/capture.jpg").exists() }
                 val saved = checkNotNull(runBlocking { dao.findByBarcode(code) })
                 assertEquals(name, saved.name)
                 assertEquals(120.0, saved.caloriesPer100, 0.0)

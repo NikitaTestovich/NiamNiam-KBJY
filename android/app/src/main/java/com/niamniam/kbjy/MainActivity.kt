@@ -41,8 +41,9 @@ import com.niamniam.kbjy.data.RegionalSource
 import com.niamniam.kbjy.data.WATER_MEAL
 import com.niamniam.kbjy.scanner.ManualFoodScreen
 import com.niamniam.kbjy.scanner.ManualFoodUnit
-import com.niamniam.kbjy.scanner.CaptureScreen
-import com.niamniam.kbjy.scanner.LabelRecognizer
+import com.niamniam.kbjy.scanner.LabelCaptureScreen
+import com.niamniam.kbjy.scanner.LabelReviewPhoto
+import com.niamniam.kbjy.scanner.rememberLabelPhotoSession
 import com.niamniam.kbjy.scanner.ParsedLabel
 import com.niamniam.kbjy.scanner.BarcodeScreen
 import com.niamniam.kbjy.data.DuplicateBarcodeException
@@ -164,7 +165,7 @@ class MainActivity : ComponentActivity() {
                 var todayEditingId by rememberSaveable { mutableStateOf<Long?>(null) }
                 var todayDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
                 var recognizedLabel by remember { mutableStateOf<ParsedLabel?>(null) }
-                var recognizing by remember { mutableStateOf(false) }
+                val labelSession = if (screen == "new" || screen == "label") rememberLabelPhotoSession(this@MainActivity) else null
                 var saving by remember { mutableStateOf(false) }
                 var saveError by remember { mutableStateOf(false) }
                 val saveDate = entryDate ?: date
@@ -265,29 +266,10 @@ class MainActivity : ComponentActivity() {
                 }) { insets ->
                   Surface(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)) {
                     when (screen) {
-                        "label" -> Column {
-                            BackButton(english, onClick = { screen = "new" })
-                            if (recognizing) Text(if (english) "Reading label…" else "Распознавание этикетки…")
-                            else CaptureScreen(
-                                english = english,
-                                onManualEntry = { recognizedLabel = null; screen = "new" },
-                                onImageCaptured = { bitmap ->
-                                    recognizing = true
-                                    scope.launch {
-                                        val result = try {
-                                            runCatching { withContext(Dispatchers.IO) { LabelRecognizer.recognize(applicationContext, bitmap) } }
-                                        } finally {
-                                            bitmap.recycle()
-                                        }
-                                        recognizing = false
-                                        if (screen == "label") {
-                                            recognizedLabel = result.getOrNull()
-                                            scanError = result.isFailure
-                                            screen = "new"
-                                        }
-                                    }
-                                },
-                            )
+                        "label" -> LabelCaptureScreen(checkNotNull(labelSession), english) { label, failed ->
+                            recognizedLabel = label
+                            scanError = failed
+                            screen = "new"
                         }
                         "scan" -> BarcodeScreen(
                             english = english,
@@ -520,7 +502,15 @@ class MainActivity : ComponentActivity() {
                         "new" -> manualFoodState.SaveableStateProvider("manual-food") { Column {
                             BackButton(english, onClick = { screen = closeManualFood() })
                             if (scanError) Text(if (english) "Recognition failed. Enter values manually." else "Распознать не удалось. Введите значения вручную.")
-                            ManualFoodScreen(suggestedName = suggestedName, onReadLabel = { screen = "label" }, onSave = { input ->
+                            ManualFoodScreen(suggestedName = suggestedName,
+                                onReadLabel = {
+                                    if (labelSession?.review != null) labelSession.retake()
+                                    screen = "label"
+                                },
+                                labelPreview = if (labelSession?.review != null) {
+                                    { LabelReviewPhoto(labelSession, english) { screen = "label" } }
+                                } else null,
+                                onSave = { input ->
                                 if (saving) return@ManualFoodScreen
                                 saving = true
                                 val unit = if (input.unit == ManualFoodUnit.GRAMS) "г" else "мл"
