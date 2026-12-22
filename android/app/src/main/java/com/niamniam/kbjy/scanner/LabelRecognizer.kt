@@ -26,6 +26,68 @@ object LabelRecognizer {
             }
         }
         val primary = checkNotNull(readText(root, bitmap, "eng+rus")) { "Could not initialize label OCR" }
+        val (standard, sourceText) = recognizeStandard(root, bitmap, primary)
+        val safe = standard.safeForAutofill()
+        if (standard.conflicts.isNotEmpty() || bitmap.width < bitmap.height) return safe
+        if (safe.basis == null && !LabelParser.hasBasisHeader(primary)) {
+            val grid = LabelGridImage.detect(bitmap) ?: return safe
+            return readGrid(root, grid, primary) ?: safe
+        }
+        if (safe != standard && LabelParser.singleBasis(sourceText) == LabelBasis.PER_100_GRAMS &&
+            photoSampleSize(bitmap.width * 3 / 2, bitmap.height) == 1) {
+            fun wider(percent: Int): String {
+                val wide = bitmap.scale(bitmap.width * percent / 100, bitmap.height)
+                return try {
+                    readText(root, wide, "rus").orEmpty()
+                } finally {
+                    if (wide !== bitmap) wide.recycle()
+                }
+            }
+            return safe.fillConfirmed(wider(150), wider(140))
+        }
+        if (safe.basis == LabelBasis.PER_100_MILLILITERS && safe.calories != null &&
+            safe.carbs == null && safe.protein == null && safe.fat == null &&
+            LabelParser.singleBasis(sourceText) == safe.basis) {
+            return readDrink(root, bitmap, safe)
+        }
+        return safe
+    }
+
+    private fun readGrid(root: File, grid: LabelGridImage, original: String): ParsedLabel? {
+        val api = TessBaseAPI()
+        try {
+            if (!api.init(root.absolutePath, "rus")) return null
+            fun scan(scale: Int) = grid.read(scale) { cell, block ->
+                api.setPageSegMode(if (block) TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK else TessBaseAPI.PageSegMode.PSM_SINGLE_LINE)
+                api.setImage(cell)
+                try { api.getUTF8Text().orEmpty() } finally { api.clear() }
+            }
+            val table = confirmedGrid(scan(100), scan(75)) ?: return null
+            return table.takeIf {
+                printedEnergy.findAll(original).all { match ->
+                    match.groupValues[1].replace(',', '.').toDoubleOrNull() == table.calories
+                }
+            }
+        } finally {
+            api.recycle()
+        }
+    }
+
+    private fun readDrink(root: File, bitmap: Bitmap, label: ParsedLabel): ParsedLabel {
+        val ratio = minOf(1.0, 1200.0 / bitmap.width)
+        val input = bitmap.scale((bitmap.width * ratio).roundToInt(), maxOf(1, (bitmap.height * ratio).roundToInt()))
+        try {
+            val sparse = readText(root, input, "rus", sparse = true) ?: return label
+            val contrast = evenLabelLighting(input)
+            return try {
+                label.confirmDrink(sparse, readText(root, contrast, "rus").orEmpty())
+            } finally { contrast.recycle() }
+        } finally {
+            if (input !== bitmap) input.recycle()
+        }
+    }
+
+    private fun recognizeStandard(root: File, bitmap: Bitmap, primary: String): Pair<ParsedLabel, String> {
         // Preserve ambiguous or conflicting headers for manual review.
         val longest = maxOf(bitmap.width, bitmap.height)
         if (longest > HEADER_RETRY_EDGE && !LabelParser.hasBasisHeader(primary)) {
@@ -38,14 +100,14 @@ object LabelRecognizer {
             try {
                 val retry = readText(root, reduced, "eng+rus").orEmpty()
                 if (bitmap.width >= bitmap.height && !LabelParser.hasBasisHeader(retry)) {
-                    recoverMissingHeader(primary) { width -> readColourLabel(root, bitmap, width) }?.let { return it }
+                    recoverMissingHeader(primary) { width -> readColourLabel(root, bitmap, width) }?.let { return it to primary }
                 }
-                return parseImage(root, reduced, retry)
+                return parseImage(root, reduced, retry) to retry
             } finally {
                 if (reduced !== bitmap) reduced.recycle()
             }
         }
-        return parseImage(root, bitmap, primary)
+        return parseImage(root, bitmap, primary) to primary
     }
 
     private fun parseImage(root: File, bitmap: Bitmap, text: String): ParsedLabel =
@@ -96,11 +158,12 @@ object LabelRecognizer {
         }
     }
 
-    private fun readText(root: File, bitmap: Bitmap, language: String, autoLayout: Boolean = false): String? {
+    private fun readText(root: File, bitmap: Bitmap, language: String, autoLayout: Boolean = false, sparse: Boolean = false): String? {
         val api = TessBaseAPI()
         try {
             if (!api.init(root.absolutePath, language)) return null
             if (autoLayout) api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
+            if (sparse) api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT)
             api.setImage(bitmap)
             return api.getUTF8Text().orEmpty()
         } finally {

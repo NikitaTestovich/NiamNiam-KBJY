@@ -91,6 +91,8 @@ tasks.register("verifyUnitCoverageBaseline") {
             "com.niamniam.kbjy.scanner/PhotoSampling.kt" to (0 to 0),
             "com.niamniam.kbjy.scanner/CropGeometry.kt" to (0 to 0),
             "com.niamniam.kbjy.scanner/LabelQuality.kt" to (0 to 0),
+            "com.niamniam.kbjy.scanner/LabelConsensus.kt" to (0 to 4),
+            "com.niamniam.kbjy.scanner/LabelGrid.kt" to (0 to 4),
             "com.niamniam.kbjy.scanner/LabelParser.kt" to (0 to 4),
             "com.niamniam.kbjy.scanner/LabelOcrFallback.kt" to (0 to 4),
             "com.niamniam.kbjy.reports/DailyReport.kt" to (2 to 11),

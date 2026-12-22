@@ -6,6 +6,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LabelParserTest {
+    @Test fun neverUsesTheNumericSuffixOfAnOcrDamagedAmount() {
+        val damaged = LabelParser.parse("на 100 г\nЭнергия 1240 кДж/ЗО0 ккал\nБелки З0 г\nЖиры О0 г\nУглеводы l4 г")
+        assertNull(damaged.calories)
+        assertNull(damaged.protein)
+        assertNull(damaged.fat)
+        assertNull(damaged.carbs)
+        val valid = LabelParser.parse("на 100 мл\nЭнергия 0 кДж/0 ккал\nБелки 0 г\nЖиры 0,0 г\nУглеводы 1,4 г")
+        assertEquals(ParsedLabel(LabelBasis.PER_100_MILLILITERS, 0.0, 0.0, 0.0, 1.4), valid)
+    }
+
     @Test fun readsSplitEnergyPairWithoutMergingUnrelatedCalorieRows() {
         val header = "Пищевая ценность на 100 г\n"
         val pair = "Energy/Energija |1566 kJ (кДж) /\n- о КалорйнстьКалорийность 372 kcal (ккал)"

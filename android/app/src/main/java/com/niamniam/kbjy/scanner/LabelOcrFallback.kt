@@ -27,7 +27,9 @@ internal fun parseLabelWithRetry(
     }
     if (retry.basis != primary.basis) return primary
     val overlap = primaryValues.zip(retry.nutrients()).filter { (first, second) -> first != null && second != null }
-    if (overlap.size < minimumOverlap || overlap.any { (first, second) -> first != second }) return primary
+    if (overlap.size < minimumOverlap || overlap.any { (first, second) -> first != second }) {
+        return primary.checkDecimalShift(retry)
+    }
 
     return primary.copy(
         calories = primary.calories ?: retry.calories.takeUnless { LabelField.CALORIES in primary.conflicts },
@@ -40,7 +42,7 @@ internal fun parseLabelWithRetry(
 private fun ParsedLabel.nutrients() = listOf(calories, protein, fat, carbs)
 
 private val russianNutrient = Regex("""белк|жир|углевод""", RegexOption.IGNORE_CASE)
-private val printedEnergy = Regex("""(?<![\d.,/])(\d+(?:[.,]\d+)?)\s*ккал(?!\p{L})""", RegexOption.IGNORE_CASE)
+internal val printedEnergy = Regex("""(?<![\p{L}\d.,/-])(\d+(?:[.,]\d+)?)\s*ккал(?!\p{L})""", RegexOption.IGNORE_CASE)
 
 // A missing header must never be inferred from portion weight or the nutritional values.
 internal fun recoverMissingHeader(text: String, read: (Int) -> String): ParsedLabel? {

@@ -53,6 +53,9 @@ object LabelParser {
         return basisPatterns.any { (_, pattern) -> pattern.containsMatchIn(normalized) }
     }
 
+    internal fun singleBasis(text: String): LabelBasis? =
+        findColumn(text.lowercase(Locale.ROOT))?.takeIf { it.count == 1 }?.basis
+
     fun parse(text: String): ParsedLabel = parse(text, allowRussianGramLookalike = false)
 
     internal fun parse(text: String, allowRussianGramLookalike: Boolean): ParsedLabel {
@@ -94,8 +97,8 @@ object LabelParser {
         }
 
         val gramUnit = if (allowRussianGramLookalike) "г|g|r" else "г|g"
-        val grams = Regex("""(?<![\d.,-])(\d+(?:[.,]\d+)?)\s*(?:$gramUnit)(?![а-яa-z])""")
-        val kcal = Regex("""(?<![\d.,-])(\d+(?:[.,]\d+)?)\s*(?:ккал|kcal)(?![а-яa-z])""")
+        val grams = Regex("""(?<![\p{L}\d.,-])(\d+(?:[.,]\d+)?)\s*(?:$gramUnit)(?![а-яa-z])""")
+        val kcal = Regex("""(?<![\p{L}\d.,-])(\d+(?:[.,]\d+)?)\s*(?:ккал|kcal)(?![а-яa-z])""")
         return ParsedLabel(
             basis = column.basis,
             calories = findValue(LabelField.CALORIES, energyTitle, kcal),
