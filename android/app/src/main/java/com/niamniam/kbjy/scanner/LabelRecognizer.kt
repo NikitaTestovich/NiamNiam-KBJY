@@ -28,11 +28,16 @@ object LabelRecognizer {
         val primary = checkNotNull(readText(root, bitmap, "eng+rus")) { "Could not initialize label OCR" }
         val (standard, sourceText) = recognizeStandard(root, bitmap, primary)
         val safe = standard.safeForAutofill()
-        if (standard.conflicts.isNotEmpty() || bitmap.width < bitmap.height) return safe
+        if (standard.conflicts.isNotEmpty()) return safe
         if (safe.basis == null && !LabelParser.hasBasisHeader(primary)) {
-            val grid = LabelGridImage.detect(bitmap) ?: return safe
-            return readGrid(root, grid, primary) ?: safe
+            LabelGridImage.detect(bitmap)?.let { grid ->
+                readGrid(root, grid, primary)?.let { return it }
+            }
+            return recoverLabelHeader(primary, sourceText) { pass ->
+                readHeader(root, bitmap, pass)
+            } ?: safe
         }
+        if (bitmap.width < bitmap.height) return safe
         if (safe != standard && LabelParser.singleBasis(sourceText) == LabelBasis.PER_100_GRAMS &&
             photoSampleSize(bitmap.width * 3 / 2, bitmap.height) == 1) {
             fun wider(percent: Int): String {
@@ -51,6 +56,20 @@ object LabelRecognizer {
             return readDrink(root, bitmap, safe)
         }
         return safe
+    }
+
+    private fun readHeader(root: File, bitmap: Bitmap, pass: HeaderPass): String {
+        val ratio = minOf(1.0, 1600.0 / maxOf(bitmap.width, bitmap.height))
+        val input = bitmap.scale(maxOf(1, (bitmap.width * ratio).roundToInt()), maxOf(1, (bitmap.height * ratio).roundToInt()))
+        return try {
+            when (pass) {
+                HeaderPass.RUSSIAN_SPARSE -> readText(root, input, "rus", sparse = true)
+                HeaderPass.ENGLISH_BLOCK -> readText(root, input, "eng")
+                HeaderPass.ENGLISH_AUTO -> readText(root, input, "eng", autoLayout = true)
+            }.orEmpty()
+        } finally {
+            if (input !== bitmap) input.recycle()
+        }
     }
 
     private fun readGrid(root: File, grid: LabelGridImage, original: String): ParsedLabel? {

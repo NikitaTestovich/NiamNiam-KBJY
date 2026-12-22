@@ -6,6 +6,33 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LabelParserTest {
+    @Test fun readsNutritionHeadingsWithPunctuationWrappedTextAndLongUnits() {
+        val grams = listOf("Пищевая ценность (средние значения) в 100 г продукта",
+            "Пищевая ценность:\n100 граммов", "в 100 г продукта содержится", "на 100 грамм",
+            "Nutrition information: 100 g", "per: 100 grams")
+        val drinks = listOf("Пищевая ценность* в 100 мл", "на 100 миллилитров",
+            "Nutrition facts\nper 100 millilitres", "Per: 100 mL")
+        val servings = listOf("на одну порцию", "на 1 порцию", "в одной порции", "per 1 serving")
+        for ((basis, headings) in listOf(LabelBasis.PER_100_GRAMS to grams,
+                LabelBasis.PER_100_MILLILITERS to drinks, LabelBasis.PER_SERVING to servings)) {
+            for (heading in headings) {
+                val label = LabelParser.parse("$heading\nЭнергия 80 ккал\nБелки 2,5 г")
+                assertEquals(heading, ParsedLabel(basis, 80.0, 2.5, null, null), label)
+            }
+        }
+    }
+
+    @Test fun ignoresFalsePrefixesNetWeightAndDamagedQuantities() {
+        for (falseHeader in listOf("pepper 100 g", "super serving", "на 100 г2", "Цена 100 граммов",
+                "Nutrition information: package 100 g", "Пищевая ценность\nМасса нетто 100 г",
+                "Пищевая ценность 1ОО г", "на 1006", "В 100 г упаковке", "на порционный пакет")) {
+            assertNull(falseHeader, LabelParser.parse("$falseHeader\nБелки 5 г").basis)
+        }
+        val two = LabelParser.parse("на 1 порцию | на 100 граммов\nБелки 2,5 г 5 г\nЖиры 3 г")
+        assertEquals(5.0, two.protein)
+        assertNull(two.fat)
+    }
+
     @Test fun neverUsesTheNumericSuffixOfAnOcrDamagedAmount() {
         val damaged = LabelParser.parse("на 100 г\nЭнергия 1240 кДж/ЗО0 ккал\nБелки З0 г\nЖиры О0 г\nУглеводы l4 г")
         assertNull(damaged.calories)

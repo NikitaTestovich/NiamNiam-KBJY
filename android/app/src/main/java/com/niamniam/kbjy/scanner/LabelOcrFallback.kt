@@ -1,6 +1,9 @@
 package com.niamniam.kbjy.scanner
 
-private val englishBasis = Regex("""\bper\s*(?:100\s*(?:ml|g)\b|serving\b)""", RegexOption.IGNORE_CASE)
+private val englishBasis = Regex(
+    """\b(?:per\s*:?\s*(?:100\s*(?:ml|g|grams?|milliliters|millilitres)\b|(?:1\s+)?(?:serving|slice)\b)|nutrition(?:al)?\s+information\b)""",
+    RegexOption.IGNORE_CASE,
+)
 
 internal enum class RussianPass { ORIGINAL, SMALLER, EVEN_LIGHTING }
 

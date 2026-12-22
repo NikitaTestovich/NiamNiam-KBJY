@@ -14,12 +14,23 @@ data class ParsedLabel(
 )
 
 object LabelParser {
+    // Keep an OCR letter attached to a printed column divider, but never read "pepper" as "per".
+    private const val start = """(?:(?<![\p{L}\d])|(?<=[|_—–-][a-zа-я]))"""
+    private const val end = """(?![\p{L}\d])"""
+    private const val nutrition = """(?:пищевая\s+ценность(?:\s*\(средние\s+значения\))?|nutrition(?:al)?\s+information)"""
+    private const val perHundred = start +
+        """(?:(?:на|per)\s*:?|""" + nutrition + """\s*[*:]?(?:\s+в)?)\s*100\s*"""
     private val basisPatterns = listOf(
         LabelBasis.PER_100_GRAMS to Regex(
-            """(?:(?<!\p{L})на|per)\s*100\s*(?:г(?:продукта)?|g)(?![а-яa-z])|пищевая\s+ценность\s+(?:в\s+)?100\s*г(?:\s*продукта)?(?!\p{L})|(?<![\d.,])100\s*г\s*продукта\s+содерж""",
+            perHundred + """(?:г(?:продукта|рамм(?:ов)?)?|g(?:rams?)?)""" + end +
+                """|(?<![\p{L}\d.,])100\s*г\s*продукта\s+содерж""",
         ),
-        LabelBasis.PER_100_MILLILITERS to Regex("""(?:(?<!\p{L})на|per|пищевая\s+ценность\s+(?:в\s+)?)\s*100\s*(?:мл|ml)(?!\p{L})"""),
-        LabelBasis.PER_SERVING to Regex("""(?:(?<!\p{L})на\s+(?:порци\p{L}*|ломтик(?!\p{L}))|per\s+(?:serving|slice)(?!\p{L}))"""),
+        LabelBasis.PER_100_MILLILITERS to Regex(
+            perHundred + """(?:мл|миллилитров|ml|millilit(?:ers|res))""" + end,
+        ),
+        LabelBasis.PER_SERVING to Regex(
+            start + """(?:на\s+(?:(?:1|одну)\s+)?порцию|на\s+ломтик|в\s+одной\s+порции|per\s+(?:1\s+)?(?:serving|slice))""" + end,
+        ),
     )
     private val columnGap = Regex(
         """[\p{Zs}\t|:/_—–-]*(?:\(?[\p{Zs}\t]*\d+(?:[.,]\d+)?[\p{Zs}\t]*(?:мл|ml|г|g)[\p{Zs}\t]*\)?[\p{Zs}\t|:/_—–-]*)?"""
