@@ -28,6 +28,18 @@ internal fun parseLabelWithRetry(
         val mode = if (text.contains("на 100", ignoreCase = true)) RussianPass.SMALLER else RussianPass.ORIGINAL
         LabelParser.parse(readRussian(mode), allowRussianGramLookalike = mode == RussianPass.SMALLER) to 2
     }
+    // A lost decimal separator can leave a plausible two-digit amount in a damaged row.
+    // Require the same field on a clean second pass, never guess the decimal position.
+    if (primary.basis == LabelBasis.PER_100_GRAMS && primary.conflicts.isNotEmpty() &&
+        primary.calories == null && primaryValues.count { it != null } == 1) {
+        val index = primaryValues.indexOfFirst { it != null }
+        val amount = primaryValues[index]!!
+        if (amount >= 10 && amount % 1.0 == 0.0 &&
+            (retry.basis != primary.basis || retry.conflicts.isNotEmpty() || retry.nutrients()[index] != amount)) {
+            val field = listOf(LabelField.PROTEIN, LabelField.FAT, LabelField.CARBS)[index - 1]
+            return ParsedLabel(primary.basis, null, null, null, null, primary.conflicts + field)
+        }
+    }
     if (retry.basis != primary.basis) return primary
     val overlap = primaryValues.zip(retry.nutrients()).filter { (first, second) -> first != null && second != null }
     if (overlap.size < minimumOverlap || overlap.any { (first, second) -> first != second }) {
