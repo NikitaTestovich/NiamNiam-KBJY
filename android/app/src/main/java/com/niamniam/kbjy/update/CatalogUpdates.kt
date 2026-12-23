@@ -29,9 +29,13 @@ private val publicCardKeys = setOf("id", "name", "unit", "kcal", "protein", "fat
 
 internal data class SharedCatalogFood(val id: String, val food: Food)
 internal data class CatalogSnapshot(val revision: Long, val foods: List<SharedCatalogFood>)
-internal data class AvailableCatalog(val snapshot: CatalogSnapshot, val newCount: Int, val changedCount: Int = 0)
+internal data class CatalogChange(val id: String, val before: Food?, val after: Food)
+internal class AvailableCatalog(val snapshot: CatalogSnapshot, val changes: List<CatalogChange>) {
+    val newCount = changes.count { it.before == null }
+    val changedCount = changes.size - newCount
+}
 
-internal class CatalogChangedException : IOException()
+internal class CatalogChangedException(val preview: AvailableCatalog?) : IOException()
 
 internal fun parseCatalogSnapshot(body: String): CatalogSnapshot {
     val json = JSONObject(body)
@@ -108,23 +112,22 @@ internal class CatalogUpdates(
                 saveRevision(snapshot.revision, applied = false)
                 null
             } else {
-                val added = changes.count { it.food.id == 0L }
-                AvailableCatalog(snapshot, added, changes.size - added)
+                AvailableCatalog(snapshot, changes)
             }
         }
     }
 
-    private suspend fun changes(snapshot: CatalogSnapshot): List<SharedCatalogFood> {
+    private suspend fun changes(snapshot: CatalogSnapshot): List<CatalogChange> {
         val revision = downloads.revision() ?: 0L
         if (snapshot.revision < revision) throw CatalogTrustException()
         val installed = downloads.installed().associateBy { it.sourceRecordId }
         val known = downloads.proposalIds().toSet()
         val changes = snapshot.foods.mapNotNull { card ->
-            if (card.id !in known) return@mapNotNull card
+            if (card.id !in known) return@mapNotNull CatalogChange(card.id, null, card.food)
             val old = installed[card.id] ?: return@mapNotNull null
             if (old.unit != card.food.unit) throw CatalogTrustException()
             val corrected = card.food.copy(id = old.id, defaultPortion = old.defaultPortion, defaultIsDrink = old.defaultIsDrink)
-            if (old == corrected) null else card.copy(food = corrected)
+            if (old == corrected) null else CatalogChange(card.id, old, corrected)
         }
         if (snapshot.revision == revision && changes.isNotEmpty()) throw CatalogTrustException()
         return changes
@@ -132,12 +135,15 @@ internal class CatalogUpdates(
 
     suspend fun download(update: AvailableCatalog): Int {
         val snapshot = load()
-        if (snapshot != update.snapshot) throw CatalogChangedException()
+        if (snapshot.revision < update.snapshot.revision) throw CatalogTrustException()
         return database.withTransaction {
             val changes = changes(snapshot)
+            if (snapshot != update.snapshot || (changes.isNotEmpty() && changes != update.changes)) {
+                throw CatalogChangedException(if (changes.isEmpty()) null else AvailableCatalog(snapshot, changes))
+            }
             val diary = database.diaryDao()
-            for ((id, food) in changes) {
-                if (food.id == 0L) {
+            for ((id, before, food) in changes) {
+                if (before == null) {
                     downloads.insertDownload(DownloadedCatalogFood(id, diary.insertFood(food)))
                 } else diary.updateFood(food)
             }

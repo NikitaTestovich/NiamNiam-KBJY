@@ -104,6 +104,9 @@ fun UpdatesScreen(english: Boolean, onBack: () -> Unit,
         Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(label("Обновление блюд", "Dish catalog updates"), style = MaterialTheme.typography.titleLarge)
+                Text(label("После проверки можно посмотреть изменения и решить, скачивать ли их.",
+                    "After checking, you can review the changes and decide whether to download them."))
                 CatalogUpdateSection(english, catalog::check, catalog::download, ::hasNetwork, builtInCount, installed)
             }
         }

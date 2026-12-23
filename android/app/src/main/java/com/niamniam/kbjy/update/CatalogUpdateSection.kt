@@ -2,11 +2,6 @@ package com.niamniam.kbjy.update
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import com.niamniam.kbjy.DiaryAction
-import com.niamniam.kbjy.data.CatalogInstallInfo
-import com.niamniam.kbjy.formatDiaryDate
-import java.time.Instant
-import java.time.ZoneId
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +15,12 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.niamniam.kbjy.DiaryAction
+import com.niamniam.kbjy.DiarySheet
+import com.niamniam.kbjy.data.CatalogInstallInfo
+import com.niamniam.kbjy.formatDiaryDate
+import java.time.Instant
+import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -38,9 +39,16 @@ internal fun CatalogUpdateSection(
     var status by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     fun label(ru: String, en: String) = if (english) en else ru
+    val current = label("Каталог актуален", "The catalog is up to date")
+    fun cancelPreview() {
+        available = null
+        error = null
+        status = null
+    }
     fun runUpdate(operation: suspend () -> Unit) {
         if (busy) return
         error = null
+        status = null
         if (!hasNetwork()) {
             error = label("Подключитесь к интернету и повторите попытку.", "Connect to the internet and try again.")
             return
@@ -55,9 +63,11 @@ internal fun CatalogUpdateSection(
                 available = null
                 error = label("Не удалось подтвердить подпись или версию каталога. Данные не изменены.",
                     "Could not verify the catalog signature or version. Nothing was changed.")
-            } catch (_: CatalogChangedException) {
-                available = null
-                error = label("Каталог изменился. Нажмите «Проверить» ещё раз.", "The catalog changed. Tap Check again.")
+            } catch (changed: CatalogChangedException) {
+                available = changed.preview
+                status = if (available == null) current else label(
+                    "Каталог изменился. Проверьте новый список перед скачиванием.",
+                    "The catalog changed. Review the new list before downloading.")
             } catch (_: Exception) {
                 error = label("Не удалось загрузить каталог. Проверьте интернет и повторите попытку.",
                     "Couldn't load the catalog. Check your connection and try again.")
@@ -67,8 +77,13 @@ internal fun CatalogUpdateSection(
         }
     }
 
+    val announce = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    @Composable fun Feedback() {
+        if (busy) Text(label("Выполняется обновление каталога…", "Working on the catalog update…"), announce)
+        status?.let { Text(it, announce) }
+        error?.let { Text(it, announce, color = MaterialTheme.colorScheme.error) }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label("Обновление блюд", "Dish catalog updates"), style = MaterialTheme.typography.titleLarge)
         if (builtInCount != null && installed != null) {
             val downloaded = installed.downloaded
             val total = builtInCount + downloaded
@@ -81,30 +96,40 @@ internal fun CatalogUpdateSection(
                 else label("Последнее обновление: $date", "Last updated: $date"))
         }
         DiaryAction(enabled = !busy, onClick = {
-            status = null
-            available = null
             runUpdate {
                 available = check()
-                if (available == null) status = label("Каталог актуален", "The catalog is up to date")
+                if (available == null) status = current
             }
         }) { Text(label("Проверить", "Check")) }
-        available?.let { update ->
-            if (update.changedCount > 0) Text(label("Исправлений: ${update.changedCount}", "Corrections: ${update.changedCount}"))
-            Text(label("Новых блюд: ${update.newCount}", "New dishes: ${update.newCount}"))
-            DiaryAction(enabled = !busy, onClick = {
-                runUpdate {
-                    val added = download(update)
-                    available = null
-                    status = if (added == 0) label("Каталог актуален", "The catalog is up to date")
-                        else if (update.changedCount > 0) label("Добавлено или обновлено: $added", "Added or updated: $added")
-                        else label("Добавлено блюд: $added", "Dishes added: $added")
+        if (available == null) Feedback()
+    }
+    available?.let { update ->
+        DiarySheet(
+            busy = busy,
+            onDismissRequest = ::cancelPreview,
+            title = { Text(label("Изменения в каталоге", "Catalog changes")) },
+            text = {
+                Feedback()
+                CatalogPreview(update, english)
+                Text(label("Скачаются все изменения из списка.", "All listed changes will be downloaded."),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            },
+            dismissButton = {
+                DiaryAction(enabled = !busy, secondary = true, onClick = ::cancelPreview) {
+                    Text(label("Отмена", "Cancel"))
                 }
-            }) { Text(label("Скачать", "Download")) }
-        }
-        if (busy) Text(label("Выполняется обновление каталога…", "Working on the catalog update…"),
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        status?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
-        error?.let { Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            color = MaterialTheme.colorScheme.error) }
+            },
+            confirmButton = {
+                DiaryAction(enabled = !busy, onClick = {
+                    runUpdate {
+                        val added = download(update)
+                        available = null
+                        status = if (added == 0) current
+                            else if (update.changedCount > 0) label("Добавлено или обновлено: $added", "Added or updated: $added")
+                            else label("Добавлено блюд: $added", "Dishes added: $added")
+                    }
+                }) { Text(label("Скачать", "Download")) }
+            },
+        )
     }
 }
