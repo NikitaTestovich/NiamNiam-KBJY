@@ -50,7 +50,7 @@ class LabelPassComparisonTest {
                     for (pass in passes) {
                         val start = SystemClock.elapsedRealtime()
                         if (pass == Pass.GRID) {
-                            val grid = LabelGridImage.detect(source) ?: continue
+                            val grid = LabelGridImage.detect(source) as? LabelGridImage ?: continue
                             for (percent in listOf(100, 75, 60, 50, 42, 33)) {
                                 val text = grid.read(percent) { bitmap, block ->
                                     api.setPageSegMode(if (block) TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK else TessBaseAPI.PageSegMode.PSM_SINGLE_LINE)

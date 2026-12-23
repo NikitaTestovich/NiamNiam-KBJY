@@ -9,9 +9,9 @@ internal class LabelGridImage private constructor(
     private val width: Int,
     private val gray: ByteArray,
     private val grid: LabelGrid,
-) {
+) : DetectedLabelGrid {
     companion object {
-        fun detect(source: Bitmap): LabelGridImage? {
+        fun detect(source: Bitmap): DetectedLabelGrid? {
             val w = source.width
             val h = source.height
             if (w < h || h < 96) return null
@@ -27,7 +27,7 @@ internal class LabelGridImage private constructor(
                     if (value < 80) dark++
                 }
             }
-            if (dark < gray.size * .6) return null
+            if (dark < gray.size * .6) return ruledLabel(w, h, gray)
             return lightGrid(w, h, gray)?.let { LabelGridImage(w, gray, it) }
         }
     }

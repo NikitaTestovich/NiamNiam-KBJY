@@ -11,6 +11,9 @@ import com.niamniam.kbjy.scanner.evenLabelLighting
 import com.niamniam.kbjy.scanner.LabelBasis
 import com.niamniam.kbjy.scanner.LabelRecognizer
 import com.niamniam.kbjy.scanner.ParsedLabel
+import com.niamniam.kbjy.scanner.LabelGridImage
+import com.niamniam.kbjy.scanner.RuledLabel
+import com.niamniam.kbjy.scanner.readCells
 import com.niamniam.kbjy.scanner.nutritionLines
 import com.niamniam.kbjy.scanner.readNutritionLines
 import java.io.File
@@ -20,6 +23,40 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class LabelRecognizerTest {
+    @Test fun readsThreeSeparateNamedCellsWithoutTheirNeighboursOnPalePaper() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val bitmap = Bitmap.createBitmap(1200, 720, Bitmap.Config.ARGB_8888)
+        val api = TessBaseAPI()
+        try {
+            bitmap.eraseColor(android.graphics.Color.rgb(215, 210, 192))
+            val canvas = android.graphics.Canvas(bitmap)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                strokeWidth = 6f
+                textSize = 55f
+            }
+            for (y in listOf(25f, 210f, 480f, 690f)) canvas.drawLine(18f, y, 1182f, y, paint)
+            for (x in listOf(400f, 800f)) canvas.drawLine(x, 210f, x, 480f, paint)
+            canvas.drawText("Пищевая ценность 100 г продукта", 90f, 130f, paint)
+            val names = listOf("Белки", "Жиры", "Углеводы")
+            for ((i, title) in names.withIndex()) {
+                canvas.drawText(title, 80f + 400 * i, 320f, paint)
+                canvas.drawText(listOf("7,0 г", "3,5 г", "13 г")[i], 80f + 400 * i, 410f, paint)
+            }
+            canvas.drawText("469,5 кДж / 111,5 ккал", 120f, 600f, paint)
+            LabelRecognizer.recognize(context, bitmap)
+            check(api.init(File(context.filesDir, "tesseract").absolutePath, "rus"))
+            val layout = LabelGridImage.detect(bitmap) as RuledLabel
+            val cells = layout.readCells(bitmap, api, 112)
+            assertEquals(5, cells.size)
+            for ((i, name) in names.withIndex()) {
+                assertEquals(cells.toString(), listOf(name), names.filter { it in cells[i + 1] })
+            }
+        } finally {
+            api.recycle()
+            bitmap.recycle()
+        }
+    }
+
     @Test fun isolatedRowsReadTheHeadingAndEnergyWithoutTheSurroundingText() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val root = File(context.filesDir, "tesseract")

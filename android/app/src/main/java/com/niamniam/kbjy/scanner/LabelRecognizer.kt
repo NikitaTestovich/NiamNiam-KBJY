@@ -38,7 +38,7 @@ object LabelRecognizer {
                 recoverPrintedLines(primary, readNutritionLines(root, bitmap, lines))?.let { return it }
             }
             LabelGridImage.detect(bitmap)?.let { grid ->
-                readGrid(root, grid, primary)?.let { return it }
+                readGrid(root, grid, bitmap, primary)?.let { return it }
             }
             var tableText = primary
             var previousPass: HeaderPass? = null
@@ -86,16 +86,23 @@ object LabelRecognizer {
         }
     }
 
-    private fun readGrid(root: File, grid: LabelGridImage, original: String): ParsedLabel? {
+    private fun readGrid(root: File, grid: DetectedLabelGrid, source: Bitmap, original: String): ParsedLabel? {
         val api = TessBaseAPI()
         try {
             if (!api.init(root.absolutePath, "rus")) return null
-            fun scan(scale: Int) = grid.read(scale) { cell, block ->
-                api.setPageSegMode(if (block) TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK else TessBaseAPI.PageSegMode.PSM_SINGLE_LINE)
-                api.setImage(cell)
-                try { api.getUTF8Text().orEmpty() } finally { api.clear() }
-            }
-            val table = confirmedGrid(scan(100), scan(75)) ?: return null
+            val table = when (grid) {
+                is RuledLabel -> confirmedLabelCells(
+                    grid.horizontal, grid.readCells(source, api, 84), grid.readCells(source, api, 112),
+                )
+                is LabelGridImage -> {
+                    fun scan(scale: Int) = grid.read(scale) { cell, block ->
+                        api.setPageSegMode(if (block) TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK else TessBaseAPI.PageSegMode.PSM_SINGLE_LINE)
+                        api.setImage(cell)
+                        try { api.getUTF8Text().orEmpty() } finally { api.clear() }
+                    }
+                    confirmedGrid(scan(100), scan(75))
+                }
+            } ?: return null
             return table.takeIf {
                 printedEnergy.findAll(original).all { match ->
                     match.groupValues[1].replace(',', '.').toDoubleOrNull() == table.calories
