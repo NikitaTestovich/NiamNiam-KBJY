@@ -59,6 +59,11 @@ class FoodDetailsTest {
                 compose.onNodeWithText(if (english) "Strawberry kefir" else "Кефир с клубникой").performClick()
                 compose.onNodeWithText(from, substring = true).assertIsDisplayed()
                 compose.onNodeWithText(if (english) "ml" else "мл").assertIsDisplayed()
+                val nutrition = compose.onNodeWithText(if (english) "Nutrition per 100 ml" else "Пищевая ценность на 100 мл")
+                val barcodes = compose.onNodeWithText(if (english) "Barcodes" else "Штрихкоды")
+                check(nutrition.fetchSemanticsNode().boundsInRoot.bottom <= barcodes.fetchSemanticsNode().boundsInRoot.top) {
+                    "Nutrition must be above the barcode controls"
+                }
                 compose.waitUntil(10_000) { compose.onAllNodesWithText(longCode).fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithText(longCode).assertIsDisplayed()
                 if (InstrumentationRegistry.getArguments().getString("captureCards") == "true") {

@@ -165,9 +165,6 @@ private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, 
                     }
                 }
             }
-            if (barcodeDatabase != null) item(key = "codes-${food.id}") {
-                BarcodePanel(barcodeDatabase, food, english)
-            }
             item {
                 Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surfaceContainerLow) {
@@ -188,6 +185,9 @@ private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, 
                         }
                     }
                 }
+            }
+            if (barcodeDatabase != null) item(key = "codes-${food.id}") {
+                BarcodePanel(barcodeDatabase, food, english)
             }
             item { DiaryAction(onClick = onSuggest, secondary = true) { Text(catalogProposalLabel(english)) } }
             onDelete?.let { delete -> item { DeleteSavedFoodButton(english, delete) } }
