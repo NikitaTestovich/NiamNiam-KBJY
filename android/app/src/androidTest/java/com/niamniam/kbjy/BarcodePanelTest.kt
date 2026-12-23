@@ -2,6 +2,7 @@ package com.niamniam.kbjy
 
 import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -22,7 +23,10 @@ import org.junit.Test
 class BarcodePanelTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun tap(text: String) = compose.onNodeWithText(text).performClick()
+    private fun tap(text: String) {
+        compose.waitUntil(10_000) { compose.onNodeWithText(text).isDisplayed() }
+        compose.onNodeWithText(text).performClick()
+    }
     private fun waitFor(text: String) {
         compose.waitUntil(10_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
@@ -42,19 +46,23 @@ class BarcodePanelTest {
             tap(item.name)
             waitFor("No linked codes")
             fun type(number: String) {
+                waitFor("8, 12 or 13 digits")
                 compose.onNodeWithText("8, 12 or 13 digits").performTextReplacement(number)
+                waitFor(number)
                 tap("Continue")
             }
             fun scan(action: String) {
                 compose.onNodeWithText(action).performScrollTo().performClick()
+                waitFor("Enter manually")
                 compose.onNodeWithText("Enter manually").performScrollTo().performClick()
             }
             scan("Add barcode")
             type("96385075")
-            compose.onNodeWithText("Check the number and its last digit.").assertExists()
+            waitFor("Check the number and its last digit.")
             type("96385074")
             tap("Link code")
             waitFor("96385074")
+            assertEquals(listOf("96385074"), runBlocking { dao.observeBarcodes(item.id).first() })
             scan("Replace")
             type("4006381333931")
             tap("Replace code")
@@ -62,7 +70,9 @@ class BarcodePanelTest {
             assertEquals(listOf("4006381333931"), runBlocking { dao.observeBarcodes(item.id).first() })
             tap("Unlink")
             tap("Cancel")
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Unlink code").fetchSemanticsNodes().isEmpty() }
             compose.onNodeWithText("4006381333931").assertExists()
+            assertEquals(listOf("4006381333931"), runBlocking { dao.observeBarcodes(item.id).first() })
             tap("Unlink")
             tap("Unlink code")
             waitFor("No linked codes")

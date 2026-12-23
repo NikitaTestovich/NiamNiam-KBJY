@@ -86,6 +86,8 @@ tasks.register("verifyUnitCoverageBaseline") {
             "com.niamniam.kbjy/DiaryTotals.kt" to (0 to 0),
             "com.niamniam.kbjy/CaloriesPeriod.kt" to (0 to 0),
             "com.niamniam.kbjy/CalorieTicks.kt" to (0 to 0),
+            "com.niamniam.kbjy/FoodSourceLabel.kt" to (0 to 1),
+            "com.niamniam.kbjy.scanner/CodeSelection.kt" to (0 to 3),
             "com.niamniam.kbjy.profile/CurrentWeight.kt" to (0 to 0),
             "com.niamniam.kbjy.profile/ProfileGoals.kt" to (2 to 6),
             "com.niamniam.kbjy.scanner/PhotoSampling.kt" to (0 to 0),

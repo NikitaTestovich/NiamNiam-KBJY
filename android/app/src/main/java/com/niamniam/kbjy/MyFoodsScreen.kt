@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.niamniam.kbjy.data.Food
+import com.niamniam.kbjy.data.FoodSource
 import com.niamniam.kbjy.data.DiaryDatabase
 import com.niamniam.kbjy.data.StarterCatalog
 import java.text.NumberFormat
@@ -64,7 +65,7 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BackButton(english, onClick = goBack)
         if (selected != null) {
-            val isRecipe = recipeIds?.let { selected.id in it || selected.source == com.niamniam.kbjy.data.FoodSource.LOCAL_RECIPE }
+            val isRecipe = recipeIds?.let { selected.id in it || selected.source == FoodSource.LOCAL_RECIPE }
             val editLabel = when (isRecipe) {
                 true -> if (english) "Edit recipe" else "Изменить рецепт"
                 false -> if (english) "Edit food" else "Изменить продукт"
@@ -147,7 +148,23 @@ private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, 
     val grams = if (english) "g" else "г"
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { Text(StarterCatalog.displayName(food.name, english), style = MaterialTheme.typography.headlineLarge) }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(StarterCatalog.displayName(food.name, english), style = MaterialTheme.typography.headlineLarge)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(if (english) "Source" else "Источник", style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(food.source.label(english), style = MaterialTheme.typography.bodyLarge)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(if (english) "Unit" else "Единица", style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(unit, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            }
             if (barcodeDatabase != null) item(key = "codes-${food.id}") {
                 BarcodePanel(barcodeDatabase, food, english)
             }
