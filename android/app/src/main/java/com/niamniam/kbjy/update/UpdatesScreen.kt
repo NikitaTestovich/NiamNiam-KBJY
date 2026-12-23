@@ -98,7 +98,6 @@ fun UpdatesScreen(english: Boolean, onBack: () -> Unit,
             }
         }
         val database = remember(context) { DiaryDatabase.get(context) }
-        val catalog = remember(database, context) { CatalogUpdates(database) { downloadPublicCatalog(context) } }
         val installed by remember(database) { database.downloadedCatalogDao().observeInstallInfo() }
             .collectAsState(initial = null)
         Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
@@ -107,8 +106,24 @@ fun UpdatesScreen(english: Boolean, onBack: () -> Unit,
                 Text(label("Обновление блюд", "Dish catalog updates"), style = MaterialTheme.typography.titleLarge)
                 Text(label("После проверки можно посмотреть изменения и решить, скачивать ли их.",
                     "After checking, you can review the changes and decide whether to download them."))
-                CatalogUpdateSection(english, catalog::check, catalog::download, ::hasNetwork, builtInCount, installed)
+                CatalogAlertSetting(english)
+                CatalogUpdatesContent(english, builtInCount, installed)
             }
         }
     }
+}
+
+@Composable
+internal fun CatalogUpdatesContent(
+    english: Boolean,
+    builtInCount: Int? = null,
+    installed: com.niamniam.kbjy.data.CatalogInstallInfo? = null,
+    closeNotification: (() -> Unit)? = null,
+) {
+    val context = LocalContext.current.applicationContext
+    val catalog = remember(context) { CatalogUpdates(DiaryDatabase.get(context)) { downloadPublicCatalog(context) } }
+    CatalogUpdateSection(english, catalog::check, { update ->
+        catalog.download(update).also { catalogAlerts(context).applied(update.snapshot.revision) }
+    }, { context.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null },
+        builtInCount, installed, closeNotification)
 }

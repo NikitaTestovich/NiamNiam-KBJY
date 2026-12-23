@@ -4,6 +4,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -36,11 +38,37 @@ import org.junit.Test
 class UpdatesScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun catalogAlertsAreOptInAndDoNotReplaceManualCheck() {
+        compose.setContent { UpdatesScreen(false, onBack = {}) }
+        compose.onNodeWithTag("catalog-alerts").performScrollTo().assertIsOff()
+        compose.onNodeWithText("Проверить").performScrollTo().assertIsDisplayed()
+    }
+
     private fun preview(count: Int = 1): AvailableCatalog {
         val cards = List(count) {
             SharedCatalogFood("id-$it", Food(0, "Кефир ${it + 1}", "ml", 54.0, 3.2, 1.0, 8.0))
         }
         return AvailableCatalog(CatalogSnapshot(2, cards), cards.map { CatalogChange(it.id, null, it.food) })
+    }
+
+    @Test fun openingAnAlertChecksAgainAndNeverInstallsOnTap() {
+        var checks = 0
+        var downloads = 0
+        val request = mutableStateOf(1)
+        compose.setContent {
+            if (request.value > 0) key(request.value) {
+                CatalogUpdateSection(false, { if (++checks == 1) preview() else null },
+                    { ++downloads }, { true }, closeNotification = { request.value = 0 })
+            }
+        }
+        compose.onNodeWithText("Новые").performClick()
+        compose.onNodeWithText("Кефир 1").assertExists()
+        compose.onNodeWithText("Отмена").performClick()
+        compose.runOnIdle { assertEquals(0, request.value); request.value = 2 }
+        compose.onNodeWithText("Каталог актуален").assertExists()
+        compose.onNodeWithText("Скачать").assertDoesNotExist()
+        compose.onNodeWithText("Закрыть").performClick()
+        compose.runOnIdle { assertEquals(2, checks); assertEquals(0, downloads) }
     }
 
     @Test fun cancelAndReopenLargePreviewWithoutDownloading() {

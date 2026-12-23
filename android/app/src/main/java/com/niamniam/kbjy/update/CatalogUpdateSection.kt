@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +33,7 @@ internal fun CatalogUpdateSection(
     hasNetwork: () -> Boolean,
     builtInCount: Int? = null,
     installed: CatalogInstallInfo? = null,
+    closeNotification: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     var available by remember { mutableStateOf<AvailableCatalog?>(null) }
@@ -44,6 +46,7 @@ internal fun CatalogUpdateSection(
         available = null
         error = null
         status = null
+        closeNotification?.invoke()
     }
     fun runUpdate(operation: suspend () -> Unit) {
         if (busy) return
@@ -83,7 +86,27 @@ internal fun CatalogUpdateSection(
         status?.let { Text(it, announce) }
         error?.let { Text(it, announce, color = MaterialTheme.colorScheme.error) }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    fun checkNow() = runUpdate {
+        available = check()
+        if (available == null) status = current
+    }
+
+    if (closeNotification != null) {
+        LaunchedEffect(Unit) { checkNow() }
+        if (available == null) DiarySheet(
+            title = { Text(label("Обновление блюд", "Dish catalog updates")) },
+            text = { Feedback() },
+            onDismissRequest = closeNotification,
+            dismissButton = {
+                if (error != null) DiaryAction(onClick = ::checkNow, secondary = true) {
+                    Text(label("Повторить", "Retry"))
+                }
+            },
+            confirmButton = {
+                DiaryAction(onClick = closeNotification) { Text(label("Закрыть", "Close")) }
+            },
+        )
+    } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (builtInCount != null && installed != null) {
             val downloaded = installed.downloaded
             val total = builtInCount + downloaded
@@ -95,12 +118,7 @@ internal fun CatalogUpdateSection(
             Text(if (date == null) label("Нет данных об обновлении", "No update information")
                 else label("Последнее обновление: $date", "Last updated: $date"))
         }
-        DiaryAction(enabled = !busy, onClick = {
-            runUpdate {
-                available = check()
-                if (available == null) status = current
-            }
-        }) { Text(label("Проверить", "Check")) }
+        DiaryAction(enabled = !busy, onClick = ::checkNow) { Text(label("Проверить", "Check")) }
         if (available == null) Feedback()
     }
     available?.let { update ->

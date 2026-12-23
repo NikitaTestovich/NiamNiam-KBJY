@@ -1,5 +1,6 @@
 package com.niamniam.kbjy
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -70,6 +71,9 @@ import androidx.compose.ui.text.style.TextAlign
 import com.niamniam.kbjy.diary.DiaryEntryEditor
 import com.niamniam.kbjy.reports.ReportScreen
 import com.niamniam.kbjy.update.UpdatesScreen
+import com.niamniam.kbjy.update.CatalogUpdatesContent
+import com.niamniam.kbjy.update.catalogAlerts
+import com.niamniam.kbjy.update.catalogIntent
 import com.niamniam.kbjy.privacy.PrivacyScreen
 import com.niamniam.kbjy.privacy.TemporaryFiles
 import kotlinx.coroutines.launch
@@ -81,8 +85,26 @@ import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
+    private var catalogRequest by mutableIntStateOf(0)
+
+    private fun openCatalogNotice(intent: Intent) {
+        if (intent.component == catalogIntent(this).component && catalogAlerts(this).enabled) catalogRequest++
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openCatalogNotice(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("catalogRequest", catalogRequest)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) openCatalogNotice(intent)
+        else catalogRequest = savedInstanceState.getInt("catalogRequest")
         val database = DiaryDatabase.get(this)
         val dao = database.diaryDao()
         val profileStore = ProfileStore(this)
@@ -176,6 +198,9 @@ class MainActivity : ComponentActivity() {
                 val historyEntries by key(historyDate) { historyFlow.collectAsState(initial = emptyList()) }
                 val language = profileState?.profile?.language ?: AppLanguage.RUSSIAN
                 val english = language == AppLanguage.ENGLISH
+                if (catalogRequest != 0) key(catalogRequest) {
+                    CatalogUpdatesContent(english, closeNotification = { catalogRequest = 0 })
+                }
                 val favoritesDao = remember { database.favoriteDao() }
                 val pinned by remember { favoritesDao.observeKeys() }.collectAsState(initial = emptyList())
                 fun updateFavorites(action: suspend () -> Unit) {
