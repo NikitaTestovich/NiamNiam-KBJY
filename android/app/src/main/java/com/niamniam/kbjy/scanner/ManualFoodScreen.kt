@@ -60,6 +60,7 @@ fun ManualFoodScreen(
     onDelete: (() -> Unit)? = null,
     onReadLabel: (() -> Unit)? = null,
     labelPreview: (@Composable () -> Unit)? = null,
+    scannedFoodActions: (@Composable () -> Unit)? = null,
     onRecognitionApplied: () -> Unit = {},
     suggestedName: String = "",
     onChanged: (Boolean) -> Unit = {},
@@ -174,6 +175,7 @@ fun ManualFoodScreen(
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 onDelete?.let { com.niamniam.kbjy.DeleteSavedFoodButton(english, it) }
             }
+            scannedFoodActions?.invoke()
             if (showRecognitionNotice) Text(if (english) "Check every recognized value against the label." else "Проверьте все распознанные значения по этикетке.")
             DiaryField(
                 value = name,

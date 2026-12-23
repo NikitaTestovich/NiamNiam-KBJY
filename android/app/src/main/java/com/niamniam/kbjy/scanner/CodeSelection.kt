@@ -3,6 +3,17 @@ package com.niamniam.kbjy.scanner
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.niamniam.kbjy.data.StarterCatalog
 
+internal fun typedProductCode(input: String): DetectedCode? {
+    val value = input.trim()
+    val format = when (value.length) {
+        8 -> Barcode.FORMAT_EAN_8
+        12 -> Barcode.FORMAT_UPC_A
+        13 -> Barcode.FORMAT_EAN_13
+        else -> return null
+    }
+    return DetectedCode(format, value).takeIf { it.usable() }
+}
+
 internal data class DetectedCode(val format: Int, val value: String) {
     private val gtinLength get() = when (format) {
         Barcode.FORMAT_EAN_8 -> 8

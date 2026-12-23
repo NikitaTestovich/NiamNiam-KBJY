@@ -5,6 +5,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CodeSelectionTest {
+    @Test fun typedProductNumberNeedsTheRightLengthAndCheckDigit() {
+        assertEquals(ean, typedProductCode(" 0797589001046 "))
+        assertEquals(short, typedProductCode(short.value))
+        assertEquals(upc, typedProductCode(upc.value))
+        for (text in listOf("96385075", "400638133393", "", "00000000", "123", "https://example.org")) {
+            assertEquals(null, typedProductCode(text))
+        }
+    }
+
     private val ean = DetectedCode(Barcode.FORMAT_EAN_13, "0797589001046")
     private val upc = DetectedCode(Barcode.FORMAT_UPC_A, "797589001046")
     private val short = DetectedCode(Barcode.FORMAT_EAN_8, "96385074")

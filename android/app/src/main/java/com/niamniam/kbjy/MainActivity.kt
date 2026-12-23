@@ -341,7 +341,8 @@ class MainActivity : ComponentActivity() {
                         "my-foods" -> myFoodsState.SaveableStateProvider("my-foods") {
                             val recipeIdsFlow = remember { database.recipeDao().observeRecipeFoodIds() }
                             val recipeIds by recipeIdsFlow.collectAsState(initial = null)
-                            MyFoodsScreen(foods.filterNot { it.id in sharedFoodIds }, english, favorites = favorites,
+                            MyFoodsScreen(foods.filterNot { it.id in sharedFoodIds || it.source == FoodSource.SHARED_CATALOG },
+                                english, favorites = favorites, database = database,
                                 onBack = {
                                     myFoodsState.removeState("my-foods")
                                     screen = "today"
@@ -505,6 +506,17 @@ class MainActivity : ComponentActivity() {
                             BackButton(english, onClick = { screen = closeManualFood() })
                             if (scanError) Text(if (english) "Recognition failed. Enter values manually." else "Распознать не удалось. Введите значения вручную.")
                             ManualFoodScreen(suggestedName = suggestedName,
+                                scannedFoodActions = scannedCode?.let { code ->
+                                    {
+                                        LinkScannedFood(database, code, english, manualFoodChanged) { food ->
+                                            manualFoodChanged = false
+                                            scannedAlternate = null
+                                            scanError = false
+                                            screen = closeManualFood()
+                                            selected = food
+                                        }
+                                    }
+                                },
                                 onReadLabel = {
                                     if (labelSession?.review != null) labelSession.retake()
                                     screen = "label"
@@ -1101,7 +1113,7 @@ internal fun addToMealLabel(meal: String, english: Boolean): String = if (englis
     else -> "Добавить перекус"
 }
 
-private val selectedFoodSaver = Saver<Food?, Bundle>(
+internal val selectedFoodSaver = Saver<Food?, Bundle>(
     save = { food -> food?.let {
         Bundle().apply {
             putLong("id", it.id)

@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.niamniam.kbjy.data.Food
+import com.niamniam.kbjy.data.DiaryDatabase
 import com.niamniam.kbjy.data.StarterCatalog
 import java.text.NumberFormat
 import java.util.Locale
@@ -50,7 +51,8 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
                            recipeIds: Set<Long>? = emptySet(), onEditRecipe: (Long) -> Unit = {},
                            onEditFood: (Food) -> Unit = {}, onSuggest: (Food) -> Unit,
                            onDelete: ((Food) -> Unit)? = null,
-                           favorites: FavoriteControls? = null) {
+                           favorites: FavoriteControls? = null,
+                           database: DiaryDatabase? = null) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(MyFoodsFilter.ALL) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -62,13 +64,14 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BackButton(english, onClick = goBack)
         if (selected != null) {
-            val isRecipe = recipeIds?.contains(selected.id)
+            val isRecipe = recipeIds?.let { selected.id in it || selected.source == com.niamniam.kbjy.data.FoodSource.LOCAL_RECIPE }
             val editLabel = when (isRecipe) {
                 true -> if (english) "Edit recipe" else "Изменить рецепт"
                 false -> if (english) "Edit food" else "Изменить продукт"
                 null -> null
             }
             FoodNutritionCard(selected, english, editLabel,
+                barcodeDatabase = database.takeIf { isRecipe == false },
                 onEdit = { if (isRecipe == true) onEditRecipe(selected.id) else onEditFood(selected) },
                 onSuggest = { onSuggest(selected) },
                 onDelete = onDelete?.let { delete -> { delete(selected) } },
@@ -136,6 +139,7 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
 
 @Composable
 private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, onEdit: () -> Unit,
+                              barcodeDatabase: DiaryDatabase?,
                               onSuggest: () -> Unit, onDelete: (() -> Unit)?) {
     val formatter = NumberFormat.getNumberInstance(if (english) Locale.ENGLISH else Locale.forLanguageTag("ru"))
         .apply { maximumFractionDigits = 2 }
@@ -144,6 +148,9 @@ private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { Text(StarterCatalog.displayName(food.name, english), style = MaterialTheme.typography.headlineLarge) }
+            if (barcodeDatabase != null) item(key = "codes-${food.id}") {
+                BarcodePanel(barcodeDatabase, food, english)
+            }
             item {
                 Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surfaceContainerLow) {
