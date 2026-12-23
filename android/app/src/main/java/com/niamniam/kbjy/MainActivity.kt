@@ -276,8 +276,9 @@ class MainActivity : ComponentActivity() {
                             onBack = { scannedCode = null; recognizedLabel = null; screen = "foods" },
                             onManual = { scannedCode = null; screen = "new" },
                             onCode = { code ->
-                                val food = dao.lookupCode(code.value, code.alternate)
-                                if (screen == "scan") {
+                                val food = if (code.ambiguousQrNumber) null else dao.lookupCode(code.value, code.alternate)
+                                val accepted = food != null || !code.informationalQr
+                                if (accepted && screen == "scan") {
                                     if (food == null) {
                                         scannedCode = code.value
                                         scannedAlternate = code.alternate
@@ -288,6 +289,7 @@ class MainActivity : ComponentActivity() {
                                         screen = "foods"
                                     }
                                 }
+                                accepted
                             },
                         )
                         "profile_error" -> Text("Не удалось прочитать сохранённый профиль. Данные сохранены на устройстве.", modifier = Modifier.padding(24.dp))

@@ -13,6 +13,17 @@ internal data class DetectedCode(val format: Int, val value: String) {
     val product get() = gtinLength != null
     val alternate get() = if (product) StarterCatalog.alternateBarcode(value) else null
 
+    // QR text shares a storage key with EAN/UPC. A QR that looks like a GTIN
+    // must not open a product stored under that number.
+    val ambiguousQrNumber get() = format == Barcode.FORMAT_QR_CODE &&
+        value.length in setOf(8, 12, 13, 14) && value.all { it in '0'..'9' }
+
+    // Preserve exact legacy matches. Only identifier-like QR labels can start
+    // a new manual entry. A promotion or sentence cannot become its barcode.
+    val informationalQr get() = format == Barcode.FORMAT_QR_CODE &&
+        (value.any { !it.isLetterOrDigit() && it != '-' && it != '_' } ||
+            value.none { it.isDigit() } || value.all { it.isDigit() })
+
     fun usable(): Boolean {
         val length = gtinLength ?: return value.isNotBlank()
         if (value.length != length || value.any { it !in '0'..'9' } || value.all { it == '0' }) return false

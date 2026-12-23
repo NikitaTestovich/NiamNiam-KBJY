@@ -37,12 +37,21 @@ class ScannedCodeRestorationTest {
 
     @Test
     fun scannedUpcReopensSavedEanCardWithOriginalPortion() {
+        checkSavedCode("0797589001046", "797589001046", BarcodeFormat.UPC_A)
+    }
+
+    @Test
+    fun previousQrLinkStillOpensOnlyItsSavedCard() {
+        val code = "https://example.org/legacy-${System.nanoTime()}"
+        checkSavedCode(code, code, BarcodeFormat.QR_CODE)
+    }
+
+    private fun checkSavedCode(code: String, printed: String, format: BarcodeFormat) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("profile", 0)
         val original = prefs.getString("state", null)
         val database = DiaryDatabase.get(context)
         val dao = database.diaryDao()
-        val code = "0797589001046"
         val name = "Сохранённый товар для проверки каталога"
         val id = runBlocking {
             check(dao.findByBarcode(code) == null)
@@ -52,7 +61,7 @@ class ScannedCodeRestorationTest {
             }
         }
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val monitor = barcodeCaptureMonitor(instrumentation, code.drop(1), BarcodeFormat.UPC_A)
+        val monitor = barcodeCaptureMonitor(instrumentation, printed, format)
         instrumentation.addMonitor(monitor)
         try {
             ProfileStore(context).save(Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT), null)
@@ -104,6 +113,38 @@ class ScannedCodeRestorationTest {
                 }
                 compose.onNodeWithText("Считать этикетку").performScrollTo().assertExists()
                 compose.onNodeWithText("Размер одной порции, г").assertDoesNotExist()
+            }
+        } finally {
+            instrumentation.removeMonitor(monitor)
+            prefs.edit().putString("state", original).commit()
+        }
+    }
+
+    @Test
+    fun promoQrAloneDoesNotStartANewProductOrOpenALink() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val prefs = context.getSharedPreferences("profile", 0)
+        val original = prefs.getString("state", null)
+        val monitor = barcodeCaptureMonitor(instrumentation, "https://example.org/promo", BarcodeFormat.QR_CODE)
+        instrumentation.addMonitor(monitor)
+        try {
+            ProfileStore(context).save(
+                Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT),
+                DailyGoal(2000.0, 100.0, 70.0, 200.0, null),
+            )
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+                compose.onNodeWithText("Сканировать").performClick()
+                compose.onNodeWithText("Открыть камеру").performClick()
+                val message = "QR-код прочитан. Для поиска товара снимите штрихкод."
+                compose.waitUntil(20_000) {
+                    compose.onAllNodesWithText(message).fetchSemanticsNodes().isNotEmpty() ||
+                        compose.onAllNodesWithText("Название").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithText(message).assertExists()
+                compose.onNodeWithText("Название").assertDoesNotExist()
+                compose.onNodeWithText("Ввести вручную").assertExists()
             }
         } finally {
             instrumentation.removeMonitor(monitor)

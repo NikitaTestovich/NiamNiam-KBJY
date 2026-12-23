@@ -21,6 +21,27 @@ class CodeSelectionTest {
         assertEquals(CodeSelection.Selected(upc), selectCode(listOf(upc, ean)))
     }
 
+    @Test fun repeatedPassesNeverPromoteNumericQrOrHideASecondProduct() {
+        val numericQr = qr.copy(value = short.value)
+        val gs1 = DetectedCode(Barcode.FORMAT_DATA_MATRIX, "010079758900104621ABC")
+        assertEquals(CodeSelection.Selected(ean), selectCode(listOf(numericQr, ean, gs1, upc, qr)))
+        assertEquals(CodeSelection.Choose(listOf(upc, short)),
+            selectCode(listOf(upc, numericQr, ean, gs1, short, qr, short)))
+        assertEquals(CodeSelection.Selected(numericQr), selectCode(listOf(numericQr, numericQr)))
+    }
+
+    @Test fun qrTextCannotUseAnEanKeyOrPassALinkToTheDiary() {
+        for (text in listOf(qr.value, "HTTPS://example.org/1", "текст с пробелами", "promo", ean.value)) {
+            assertEquals(true, qr.copy(value = text).informationalQr)
+        }
+        assertEquals(false, qr.copy(value = "MY-LABEL-123").informationalQr)
+        assertEquals(false, ean.informationalQr)
+        assertEquals(true, qr.copy(value = ean.value).ambiguousQrNumber)
+        assertEquals(false, ean.ambiguousQrNumber)
+        assertEquals(false, qr.copy(value = "LABEL-01").ambiguousQrNumber)
+        assertEquals(false, qr.copy(value = "123").ambiguousQrNumber)
+    }
+
     @Test fun qrAndDataMatrixRemainOpaque() {
         val matrix = DetectedCode(Barcode.FORMAT_DATA_MATRIX, "010460123456789321ABC\u001d91xyz")
         for (code in listOf(qr, qr.copy(value = upc.value), matrix, qr.copy(value = "  text  "))) {
