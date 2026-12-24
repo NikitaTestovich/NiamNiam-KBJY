@@ -17,6 +17,8 @@ import com.niamniam.kbjy.scanner.LabelBasis
 import com.niamniam.kbjy.scanner.LabelParser
 import com.niamniam.kbjy.scanner.ParsedLabel
 import com.niamniam.kbjy.scanner.confirmedLabelCells
+import com.niamniam.kbjy.scanner.confirmTableRows
+import com.niamniam.kbjy.scanner.recoverLabelHeader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -25,6 +27,58 @@ import org.junit.Test
 class ManualFoodScreenTest {
     @get:Rule val compose = createComposeRule()
     private val compactForm = Modifier.heightIn(max = 500.dp)
+
+    private fun saveRecoveredLabel(label: ParsedLabel, corrections: Map<String, String>): ManualFoodEntry {
+        var saved: ManualFoodEntry? = null
+        compose.setContent { ManualFoodScreen(onSave = { saved = it }, modifier = compactForm, recognized = label) }
+        compose.onNodeWithText("Название").performTextInput("Тестовая упаковка")
+        compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("75")
+        if (corrections.isNotEmpty()) {
+            compose.onNodeWithText("Сохранить").performClick()
+            compose.runOnIdle { assertNull(saved) }
+        }
+        for ((field, value) in corrections) {
+            compose.onNodeWithText(field).performScrollTo().performTextInput(value)
+        }
+        compose.onNodeWithText("Сохранить").performClick()
+        return compose.runOnIdle { checkNotNull(saved) }
+    }
+
+    @Test
+    fun recoveredFrenchColumnsSaveEnergyPerHundredGramsInsteadOfPerServing() {
+        val text = "Valeurs nutritionnelles | Pour | Portion\nmoyennes 100g | 75g\n128 kcal | 96 kcal"
+        val header = requireNotNull(recoverLabelHeader(text, text) { error("Header already present") })
+        val label = header.confirmTableRows(text) { text.replace("75g", "75") }
+        val saved = saveRecoveredLabel(label, mapOf("Белки, г" to "6", "Жиры, г" to "4", "Углеводы, г" to "17"))
+        assertEquals(128.0, saved.caloriesPer100, 0.0)
+        assertEquals(75.0, saved.portion, 0.0)
+    }
+
+    @Test
+    fun multilingualRowsKeepConfirmedValuesWhileUserCorrectsDecimalConflict() {
+        val text = "Nahrwerte pro 100g\nBrennwert / energy value / 1466 kd /\nvaleur énergétique: 346 kcal\n" +
+            "Fett / fat / lipidos: 1,0 g\nKohlenhydrate / carbohydrate / hidratos de 70g\nEiweiß / protein / proteinas: 12,0g"
+        val header = requireNotNull(recoverLabelHeader("Nahrwerte pro 100g", "Nahrwerte pro 100g") { error("Unexpected retry") })
+        val label = header.confirmTableRows(text) { text.replace("12,0g", "1,2g") }
+        val saved = saveRecoveredLabel(label, mapOf("Белки, г" to "12"))
+        assertEquals(346.0, saved.caloriesPer100, 0.0)
+        assertEquals(12.0, saved.proteinPer100, 0.0)
+        assertEquals(1.0, saved.fatPer100, 0.0)
+        assertEquals(70.0, saved.carbsPer100, 0.0)
+    }
+
+    @Test
+    fun damagedHeadingWithDisputedCaloriesRequiresManualEntry() {
+        val raw = "Durchschnittliche Nahrwerte\nрго 1009\nBrennwert 604 kd / 144 kcal"
+        val label = requireNotNull(recoverLabelHeader(raw, raw) {
+            "Nahrwerte r\npro 100g\nBrennwert 604 kd / 14,4 kcal"
+        })
+        assertNull(label.calories)
+        val saved = saveRecoveredLabel(label, mapOf(
+            "Калории, ккал" to "144", "Белки, г" to "7", "Жиры, г" to "4", "Углеводы, г" to "20",
+        ))
+        assertEquals(144.0, saved.caloriesPer100, 0.0)
+    }
 
     @Test
     fun secondLabelCannotReuseProteinFromFirstLabel() {
