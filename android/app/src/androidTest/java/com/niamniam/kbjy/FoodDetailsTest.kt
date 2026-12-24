@@ -46,7 +46,7 @@ class FoodDetailsTest {
                 key(theme.value, language.value) {
                     NiamNiamTheme(theme.value) {
                         // Keep the barcode below the fold on tall emulators too.
-                        Surface(if (capture) Modifier else Modifier.heightIn(max = 550.dp)) {
+                        Surface(if (capture) Modifier else Modifier.heightIn(max = 460.dp)) {
                             androidx.compose.foundation.layout.Box(Modifier.safeDrawingPadding()) {
                                 MyFoodsScreen(listOf(item), english = language.value, onBack = {}, onNewFood = {},
                                     onNewRecipe = {}, onSuggest = {}, database = db)
@@ -64,13 +64,17 @@ class FoodDetailsTest {
                 compose.onNodeWithText(from, substring = true).assertIsDisplayed()
                 compose.onNodeWithText(if (english) "ml" else "мл").assertIsDisplayed()
                 val nutrition = compose.onNodeWithText(if (english) "Nutrition per 100 ml" else "Пищевая ценность на 100 мл")
-                val barcodes = compose.onNodeWithText(if (english) "Barcodes" else "Штрихкоды")
+                val heading = if (english) "Barcodes" else "Штрихкоды"
+                val barcodes = compose.onNodeWithText(heading)
                 compose.waitUntil(10_000) {
                     compose.onAllNodesWithText(if (english) "Edit food" else "Изменить продукт")
                         .fetchSemanticsNodes().isNotEmpty()
                 }
                 nutrition.performScrollTo().assertIsDisplayed()
-                check(nutrition.fetchSemanticsNode().boundsInRoot.bottom <= barcodes.fetchSemanticsNode().boundsInRoot.top) {
+                // LazyColumn can omit the next item or clip its bounds at the viewport edge.
+                compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(heading))
+                barcodes.assertIsDisplayed()
+                check(nutrition.getUnclippedBoundsInRoot().bottom <= barcodes.getUnclippedBoundsInRoot().top) {
                     "Nutrition must be above the barcode controls"
                 }
                 compose.waitUntil(10_000) { compose.onAllNodesWithText(longCode).fetchSemanticsNodes().isNotEmpty() }
