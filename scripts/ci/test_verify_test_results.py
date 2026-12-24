@@ -49,6 +49,22 @@ class VerifyResultsTest(unittest.TestCase):
         self.assertIn("java.lang.AssertionError", message)
         self.assertNotIn("private", message)
 
+    def test_only_prints_source_line_from_the_failing_test(self):
+        directory = self.report(
+            '<testsuite><testcase classname="com.example.CardTest" name="opens">'
+            '<failure>java.lang.AssertionError: private value\n'
+            '  at androidx.compose.Assert.check(Assert.kt:10)\n'
+            '  at com.example.CardTest.opens(private.kt:42)\n'
+            '  at com.example.CardTest.opens(CardTest.kt:65)\n'
+            '</failure></testcase></testsuite>'
+        )
+        with self.assertRaises(ValueError) as failure:
+            verify(directory)
+        message = str(failure.exception)
+        self.assertIn("CardTest.kt:65", message)
+        self.assertNotIn("private", message)
+        self.assertNotIn("Assert.kt", message)
+
     def test_report_identifies_runner_only_errors(self):
         directory = self.report('<testsuites errors="1"><testsuite/></testsuites>')
         with self.assertRaisesRegex(ValueError, "Runner error in TEST-example.xml"):

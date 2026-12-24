@@ -8,6 +8,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -39,10 +41,12 @@ class FoodDetailsTest {
             }
             val theme = mutableStateOf(AppTheme.LIGHT)
             val language = mutableStateOf(false)
+            val capture = InstrumentationRegistry.getArguments().getString("captureCards") == "true"
             compose.setContent {
                 key(theme.value, language.value) {
                     NiamNiamTheme(theme.value) {
-                        Surface {
+                        // Keep the barcode below the fold on tall emulators too.
+                        Surface(if (capture) Modifier else Modifier.heightIn(max = 550.dp)) {
                             androidx.compose.foundation.layout.Box(Modifier.safeDrawingPadding()) {
                                 MyFoodsScreen(listOf(item), english = language.value, onBack = {}, onNewFood = {},
                                     onNewRecipe = {}, onSuggest = {}, database = db)
@@ -61,12 +65,17 @@ class FoodDetailsTest {
                 compose.onNodeWithText(if (english) "ml" else "мл").assertIsDisplayed()
                 val nutrition = compose.onNodeWithText(if (english) "Nutrition per 100 ml" else "Пищевая ценность на 100 мл")
                 val barcodes = compose.onNodeWithText(if (english) "Barcodes" else "Штрихкоды")
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithText(if (english) "Edit food" else "Изменить продукт")
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
+                nutrition.performScrollTo().assertIsDisplayed()
                 check(nutrition.fetchSemanticsNode().boundsInRoot.bottom <= barcodes.fetchSemanticsNode().boundsInRoot.top) {
                     "Nutrition must be above the barcode controls"
                 }
                 compose.waitUntil(10_000) { compose.onAllNodesWithText(longCode).fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithText(longCode).assertIsDisplayed()
-                if (InstrumentationRegistry.getArguments().getString("captureCards") == "true") {
+                compose.onNodeWithText(longCode).performScrollTo().assertIsDisplayed()
+                if (capture) {
                     check(context.packageName == "com.niamniam.kbjy.regression073")
                     compose.waitForIdle()
                     val image = compose.onRoot().captureToImage().asAndroidBitmap()
