@@ -16,6 +16,7 @@ import com.niamniam.kbjy.scanner.ManualFoodScreen
 import com.niamniam.kbjy.scanner.LabelBasis
 import com.niamniam.kbjy.scanner.LabelParser
 import com.niamniam.kbjy.scanner.ParsedLabel
+import com.niamniam.kbjy.scanner.confirmedLabelCells
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -91,6 +92,49 @@ class ManualFoodScreenTest {
         missing.assertExists()
         compose.runOnIdle { label.value = ParsedLabel(LabelBasis.PER_100_GRAMS, 40.0, 2.0, 0.0, 5.0) }
         compose.onNodeWithText("Value missing. Enter it from the label.").assertDoesNotExist()
+    }
+
+    @Test
+    fun horizontalCellsKeepTotalCarbsAndDecimalEnergyWhenSaving() {
+        val cells = listOf("Пищевая ценность 100 г продукта", "Белки\n7,0 г", "Жиры\n3,5 г",
+            "Углеводы\n(в т.ч. сахароза)\n13,0г (10,0 г)", "469,5 кДж / 111,5 ккал")
+        val second = cells.toMutableList().apply { set(3, "Углеводы\n13 г") }
+        val label = requireNotNull(confirmedLabelCells(true, cells, second))
+        var saved: ManualFoodEntry? = null
+        compose.setContent { ManualFoodScreen(onSave = { saved = it }, modifier = compactForm, recognized = label) }
+        compose.onNodeWithText("Название").performTextInput("Йогурт")
+        compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("150")
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.runOnIdle {
+            val entry = checkNotNull(saved)
+            assertEquals(111.5, entry.caloriesPer100, 0.0)
+            assertEquals(13.0, entry.carbsPer100, 0.0)
+            assertEquals(3.5, entry.fatPer100, 0.0)
+            assertEquals(150.0, entry.portion, 0.0)
+        }
+    }
+
+    @Test
+    fun conflictingProteinCellRequiresManualInputWithoutReplacingTotalFat() {
+        val cells = listOf("Пищевая ценность продукта", "на 100 г", "Энергетическая ценность", "2196 кДж\n527 ккал",
+            "Жиры\nиз которых насыщенные", "34 г\n2,4 г", "Углеводы\nиз которых сахара", "48 г\n<0,5 г",
+            "Белки", "5,2 г")
+        val second = cells.dropLast(1) + "52 г"
+        val label = requireNotNull(confirmedLabelCells(false, cells, second))
+        var saved: ManualFoodEntry? = null
+        compose.setContent { ManualFoodScreen(onSave = { saved = it }, modifier = compactForm, recognized = label) }
+        compose.onNodeWithText("Название").performTextInput("Печенье")
+        compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("30")
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.runOnIdle { assertNull(saved) }
+        compose.onNodeWithText("Белки, г").performScrollTo().performTextInput("5,2")
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.runOnIdle {
+            val entry = checkNotNull(saved)
+            assertEquals(5.2, entry.proteinPer100, 0.0)
+            assertEquals(34.0, entry.fatPer100, 0.0)
+            assertEquals(48.0, entry.carbsPer100, 0.0)
+        }
     }
 
     @Test
