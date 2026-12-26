@@ -35,14 +35,135 @@ import org.junit.Test
 class ScannedCodeRestorationTest {
     @get:Rule val compose = createEmptyComposeRule()
 
+    @Test fun unknownScanCanUseAnExistingFoodWithoutCreatingAnEntry() = withCards { first, second, code ->
+        val monitor = barcodeCaptureMonitor(InstrumentationRegistry.getInstrumentation(), code, BarcodeFormat.EAN_13)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.addMonitor(monitor)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+                tap("Сканировать")
+                tap("Открыть камеру")
+                awaitText("Название")
+                tap("Выбрать из моих блюд")
+                compose.onNodeWithText("Поиск продукта").performTextInput(first.name.dropLast(2))
+                tap(first.name)
+                tap("Отмена")
+                check(owner(code) == null)
+                tap("Выбрать из моих блюд")
+                compose.onNodeWithText("Поиск продукта").performTextInput(second.name.dropLast(2))
+                tap(second.name)
+                scenario.recreate()
+                awaitText("Привязать код")
+                tap("Привязать код")
+                awaitText("Размер одной порции, г")
+                assertEquals(second.id, owner(code))
+            }
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+                tap("Сканировать")
+                tap("Открыть камеру")
+                awaitText("Размер одной порции, г")
+                compose.onNode(hasText(second.name) and hasAnyAncestor(isDialog())).assertExists()
+                compose.onNodeWithText("Название").assertDoesNotExist()
+            }
+        } finally { instrumentation.removeMonitor(monitor) }
+    }
+
+    @Test fun replacingACodeRequiresTransferConfirmationAndUnlinkOnlyRemovesThatCode() = withCards { first, second, code ->
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val dao = DiaryDatabase.get(instrumentation.targetContext).diaryDao()
+        val old = "OLD-${System.nanoTime()}"
+        runBlocking {
+            dao.insertBarcode(FoodBarcode(code, first.id))
+            dao.insertBarcode(FoodBarcode(old, second.id))
+        }
+        val monitor = barcodeCaptureMonitor(instrumentation, code, BarcodeFormat.EAN_13)
+        instrumentation.addMonitor(monitor)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.onNodeWithText("Мои блюда").performScrollTo().performClick()
+                compose.onNodeWithText("Поиск").performTextInput(second.name.dropLast(2))
+                tap(second.name)
+                fun replace() {
+                    awaitText("Заменить")
+                    tap("Заменить")
+                    tap("Открыть камеру")
+                    awaitText("Заменить код")
+                    tap("Заменить код")
+                    awaitText("Перенести код")
+                    compose.onNodeWithText(first.name, substring = true).assertExists()
+                }
+                replace()
+                tap("Отмена")
+                assertEquals(first.id, owner(code))
+                assertEquals(second.id, owner(old))
+                replace()
+                tap("Перенести код")
+                compose.waitUntil(10_000) { owner(code) == second.id }
+                assertEquals(null, owner(old))
+                awaitText(code)
+                tap("Отвязать")
+                tap("Отвязать код")
+                compose.waitUntil(10_000) { owner(code) == null }
+            }
+        } finally { instrumentation.removeMonitor(monitor) }
+    }
+
+    private fun tap(text: String) = compose.onNodeWithText(text).performClick()
+
+    private fun awaitText(text: String) {
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun owner(code: String) = runBlocking {
+        DiaryDatabase.get(InstrumentationRegistry.getInstrumentation().targetContext).diaryDao().findByBarcode(code)?.id
+    }
+
+    private fun withCards(test: (Food, Food, String) -> Unit) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("profile", 0)
+        val original = prefs.getString("state", null)
+        val db = DiaryDatabase.get(context)
+        val dao = db.diaryDao()
+        val code = "5901234123457"
+        val today = LocalDate.now().toString()
+        val before = runBlocking { dao.entriesBetween(today, today) }
+        check(owner(code) == null)
+        fun card(title: String): Food {
+            val food = Food(0, "$title ${System.nanoTime()}", "г", 70.0, 4.0, 3.0, 6.0)
+            return food.copy(id = runBlocking { dao.insertFood(food) })
+        }
+        val a = card("Кефир")
+        val b = card("Молоко")
+        try {
+            ProfileStore(context).save(Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT),
+                DailyGoal(2000.0, 100.0, 70.0, 200.0, null))
+            test(a, b, code)
+            assertEquals(before, runBlocking { dao.entriesBetween(today, today) })
+        } finally {
+            prefs.edit().putString("state", original).commit()
+            runBlocking { db.deletePersonalFood(a.id); db.deletePersonalFood(b.id) }
+        }
+    }
+
     @Test
     fun scannedUpcReopensSavedEanCardWithOriginalPortion() {
+        checkSavedCode("0797589001046", "797589001046", BarcodeFormat.UPC_A)
+    }
+
+    @Test
+    fun previousQrLinkStillOpensOnlyItsSavedCard() {
+        val code = "https://example.org/legacy-${System.nanoTime()}"
+        checkSavedCode(code, code, BarcodeFormat.QR_CODE)
+    }
+
+    private fun checkSavedCode(code: String, printed: String, format: BarcodeFormat) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prefs = context.getSharedPreferences("profile", 0)
         val original = prefs.getString("state", null)
         val database = DiaryDatabase.get(context)
         val dao = database.diaryDao()
-        val code = "0797589001046"
         val name = "Сохранённый товар для проверки каталога"
         val id = runBlocking {
             check(dao.findByBarcode(code) == null)
@@ -52,7 +173,7 @@ class ScannedCodeRestorationTest {
             }
         }
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val monitor = barcodeCaptureMonitor(instrumentation, code.drop(1), BarcodeFormat.UPC_A)
+        val monitor = barcodeCaptureMonitor(instrumentation, printed, format)
         instrumentation.addMonitor(monitor)
         try {
             ProfileStore(context).save(Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT), null)
@@ -112,6 +233,38 @@ class ScannedCodeRestorationTest {
     }
 
     @Test
+    fun promoQrAloneDoesNotStartANewProductOrOpenALink() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val prefs = context.getSharedPreferences("profile", 0)
+        val original = prefs.getString("state", null)
+        val monitor = barcodeCaptureMonitor(instrumentation, "https://example.org/promo", BarcodeFormat.QR_CODE)
+        instrumentation.addMonitor(monitor)
+        try {
+            ProfileStore(context).save(
+                Profile(Sex.MALE, 30, 175.0, 75.0, 1.2, AppLanguage.RUSSIAN, AppTheme.LIGHT),
+                DailyGoal(2000.0, 100.0, 70.0, 200.0, null),
+            )
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+                compose.onNodeWithText("Сканировать").performClick()
+                compose.onNodeWithText("Открыть камеру").performClick()
+                val message = "QR-код прочитан. Для поиска товара снимите штрихкод."
+                compose.waitUntil(20_000) {
+                    compose.onAllNodesWithText(message).fetchSemanticsNodes().isNotEmpty() ||
+                        compose.onAllNodesWithText("Название").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithText(message).assertExists()
+                compose.onNodeWithText("Название").assertDoesNotExist()
+                compose.onNodeWithText("Ввести вручную").assertExists()
+            }
+        } finally {
+            instrumentation.removeMonitor(monitor)
+            prefs.edit().putString("state", original).commit()
+        }
+    }
+
+    @Test
     fun unknownQrReopensTheProductSavedFromACorrectedLabel() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
@@ -140,6 +293,10 @@ class ScannedCodeRestorationTest {
                 compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("50")
                 compose.onNodeWithText("Считать этикетку").performScrollTo().performClick()
                 compose.onNodeWithText("Открыть камеру").performClick()
+                compose.waitUntil(10_000) { compose.onAllNodesWithText("Распознать").fetchSemanticsNodes().isNotEmpty() }
+                scenario.recreate()
+                compose.onNodeWithText("Выделите таблицу").assertExists()
+                compose.onNodeWithText("Распознать").performClick()
                 compose.waitUntil(20_000) {
                     compose.onAllNodesWithText("Проверьте все распознанные значения по этикетке.")
                         .fetchSemanticsNodes().isNotEmpty()
@@ -152,11 +309,13 @@ class ScannedCodeRestorationTest {
                         assertEquals(label, expected, field.config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
                     }
                 }
+                compose.onNodeWithContentDescription("Фрагмент этикетки").performScrollTo().assertExists()
                 assertNutrition("3")
                 compose.onNodeWithText("Жиры, г").performScrollTo().performTextReplacement("3,5")
                 assertNutrition("3,5")
                 compose.onNodeWithText("Сохранить").performClick()
                 compose.waitUntil(10_000) { runBlocking { dao.findByBarcode(code) } != null }
+                compose.waitUntil(5_000) { !java.io.File(context.cacheDir, "camera/capture.jpg").exists() }
                 val saved = checkNotNull(runBlocking { dao.findByBarcode(code) })
                 assertEquals(name, saved.name)
                 assertEquals(120.0, saved.caloriesPer100, 0.0)

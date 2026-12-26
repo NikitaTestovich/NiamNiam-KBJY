@@ -6,6 +6,26 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 class LabelOcrFallbackTest {
+    @Test fun requiresConfirmationForAnIsolatedIntegerNextToConflictingAmounts() {
+        val header = "Пищевая ценность в 100 г продукта\n"
+        val row = "белки 55 г жиры 10 г, улеводы 65 г"
+        fun read(retry: String, raw: String = row) =
+            parseLabelWithRetry(header + raw, ::unexpectedRead) { retry }
+        val conflict = ParsedLabel(LabelBasis.PER_100_GRAMS, null, null, null, null,
+            setOf(LabelField.PROTEIN, LabelField.FAT))
+        for (retry in listOf("", "На порцию\nБелки 55 г", header + row,
+                header + "Белки 5,5 г", header + "Жиры 55 г")) {
+            assertEquals(conflict, read(retry))
+        }
+        assertEquals(55.0, read(header + "Белки 55 г").protein)
+        assertEquals(5.5, read("", row.replace("55", "5,5")).protein)
+        assertEquals(5.0, read("", row.replace("55", "5")).protein)
+        assertEquals(55.0, read("", "белки 55 г").protein)
+        assertEquals(55.0, read("", "Энергия 400 ккал\n$row").protein)
+        assertNull(read("", "жиры 25 г белки 5 г 6 г").fat)
+        assertNull(read("", "углеводы 65 г белки 5 г 6 г").carbs)
+    }
+
     @Test fun requiresTwoMatchingCompleteTablesAndTheOriginalEnergyToRecoverALostHeader() {
         val raw = "жиры 7 г, углеводы 60 г\nценность - 380 ккал"
         val table = "Пищевая ценность в 100 г\nбелки 13 г, жиры 7 г, углеводы 60 г\nэнергетическая\nценность - 380 ккал"

@@ -64,7 +64,7 @@ class VisualReview072Test {
                     suggestedName = StarterCatalog.displayName(juice.name, english),
                     recognized = ParsedLabel(LabelBasis.PER_100_GRAMS, 120.0, 5.0, null, 149.0))
             }
-            Page.CODES -> Box(Modifier.padding(16.dp)) { BarcodeScreen(english, {}, {}, {}) }
+            Page.CODES -> Box(Modifier.padding(16.dp)) { BarcodeScreen(english, {}, {}, { true }) }
             Page.PRIVACY -> PrivacyScreen(english, {}, cache)
             Page.UPDATES -> UpdatesScreen(english, {}, check = { error("Offline review") }, builtInCount = 5655)
         }

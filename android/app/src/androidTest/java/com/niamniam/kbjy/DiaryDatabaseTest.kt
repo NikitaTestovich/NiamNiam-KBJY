@@ -11,6 +11,8 @@ import com.niamniam.kbjy.data.DownloadedCatalogFood
 import com.niamniam.kbjy.data.Food
 import com.niamniam.kbjy.data.FoodBarcode
 import com.niamniam.kbjy.data.FoodSource
+import com.niamniam.kbjy.data.BarcodeChange
+import com.niamniam.kbjy.data.changeBarcode
 import com.niamniam.kbjy.profile.RecipeIngredientRecord
 import com.niamniam.kbjy.profile.RecipeRecord
 import java.util.UUID
@@ -26,6 +28,83 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class DiaryDatabaseTest {
+    @Test fun changingOneCodeIsAtomicAndSurvivesReopeningTheDatabase() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "links-${UUID.randomUUID()}.db"
+        fun open() = Room.databaseBuilder(context, DiaryDatabase::class.java, name).build()
+        var db = open()
+        try {
+            val dao = db.diaryDao()
+            val food = Food(0, "Кефир", "мл", 43.0, 3.0, 1.0, 4.0)
+            val first = dao.insertFood(food)
+            val second = dao.insertFood(food.copy(name = "Молоко"))
+            val third = dao.insertFood(food.copy(name = "Йогурт"))
+            val entry = DiaryEntry(0, "2026-12-23", "lunch", "Кефир", 100.0, "мл", 43.0, 3.0, 1.0, 4.0)
+            val saved = entry.copy(id = dao.insert(entry))
+            val ean = "0797589001046"
+            val upc = ean.drop(1)
+            val old = "96385074"
+            val other = "4006381333931"
+            assertEquals(BarcodeChange.Saved, db.changeBarcode(first, null, ean))
+            assertEquals(BarcodeChange.Saved, db.changeBarcode(second, null, old))
+            assertEquals(BarcodeChange.Saved, db.changeBarcode(second, null, other))
+            assertEquals(BarcodeChange.AlreadyLinked, db.changeBarcode(second, old, other))
+            assertEquals(BarcodeChange.AlreadyLinked, db.changeBarcode(first, null, upc))
+            assertEquals(BarcodeChange.Conflict(food.copy(id = first)), db.changeBarcode(second, old, upc))
+            assertEquals(listOf(other, old), dao.observeBarcodes(second).first())
+            assertEquals(first, dao.lookupCode(upc, ean)?.id)
+            assertEquals(BarcodeChange.Saved, db.changeBarcode(third, null, upc, first))
+            assertEquals(BarcodeChange.Stale, db.changeBarcode(second, old, upc, first))
+            assertEquals(second, dao.findByBarcode(old)?.id)
+            assertEquals(BarcodeChange.Saved, db.changeBarcode(second, old, upc, third))
+            assertEquals(BarcodeChange.Stale, db.changeBarcode(second, old, null))
+            db.close()
+            db = open()
+            val reopened = db.diaryDao()
+            assertEquals(listOf(other, upc), reopened.observeBarcodes(second).first())
+            assertEquals(second, reopened.lookupCode(ean, upc)?.id)
+            assertNull(reopened.findByBarcode(ean))
+            assertNull(reopened.findByBarcode(old))
+            assertEquals(BarcodeChange.Saved, db.changeBarcode(second, upc, null))
+            assertEquals(listOf(other), reopened.observeBarcodes(second).first())
+            assertNull(reopened.lookupCode(upc, ean))
+            assertTrue(db.deletePersonalFood(second))
+            assertNull(reopened.findByBarcode(other))
+            assertEquals(BarcodeChange.Stale, db.changeBarcode(second, null, old))
+            assertEquals(listOf(saved), reopened.observeDay(entry.date).first())
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test fun linksAreRestrictedToPersonalProductsAndUnambiguousOwners() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, DiaryDatabase::class.java).build()
+        try {
+            val dao = db.diaryDao()
+            val base = Food(0, "Кефир", "мл", 43.0, 3.0, 1.0, 4.0)
+            val shared = dao.insertFood(base.copy(source = FoodSource.SHARED_CATALOG))
+            val installed = dao.insertFood(base)
+            db.downloadedCatalogDao().insertDownload(DownloadedCatalogFood("proposal", installed))
+            val recipe = dao.insertFood(base)
+            db.recipeDao().insertRecipe(RecipeRecord(recipe, 100.0))
+            val personal = dao.insertFood(base)
+            val code = "0797589001046"
+            for (id in listOf(shared, installed, recipe, -1L)) {
+                assertEquals(BarcodeChange.Stale, db.changeBarcode(id, null, code))
+            }
+            assertEquals(listOf(personal), dao.observePersonalProducts().first().map { it.id })
+            assertEquals(BarcodeChange.Stale, db.changeBarcode(personal, null, " "))
+            assertEquals(BarcodeChange.Stale, db.changeBarcode(personal, null, code, shared))
+            dao.insertBarcode(FoodBarcode(code, shared))
+            assertEquals(BarcodeChange.Stale, db.changeBarcode(personal, null, code, shared))
+            dao.insertBarcode(FoodBarcode(code.drop(1), personal))
+            assertEquals(BarcodeChange.Stale, db.changeBarcode(personal, null, code))
+            assertEquals(shared, dao.findByBarcode(code)?.id)
+        } finally { db.close() }
+    }
+
     @Test fun duplicateBarcodeDoesNotOverwriteFood() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, DiaryDatabase::class.java).build()

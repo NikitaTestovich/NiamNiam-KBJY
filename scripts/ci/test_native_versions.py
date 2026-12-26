@@ -10,6 +10,10 @@ from native_versions import main
 
 
 class NativeVersionTest(unittest.TestCase):
+    def test_rejects_an_older_png_even_with_matching_abis(self):
+        with self.assertRaises(SystemExit):
+            self.run_report(["1.6.58", "1.6.58"])
+
     def run_report(self, versions):
         with TemporaryDirectory() as directory:
             apk = Path(directory) / "fixture.apk"

@@ -81,6 +81,8 @@ class PackagingSaveTest {
         compose.onNodeWithText("Создать").performClick()
         compose.onNodeWithText("Считать этикетку").performScrollTo().performClick()
         compose.onNodeWithText("Открыть камеру").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Распознать").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Распознать").performClick()
         compose.waitUntil(60_000) {
             compose.onAllNodesWithText("Проверьте все распознанные значения по этикетке.").fetchSemanticsNodes().isNotEmpty()
         }

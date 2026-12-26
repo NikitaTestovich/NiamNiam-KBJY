@@ -1,7 +1,7 @@
 Third-party data and software notices
 
-ZXing Core 3.5.4. Copyright ZXing authors. Apache License 2.0.
-https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.4/
+ZXing Core 3.6.0. Copyright ZXing authors. Apache License 2.0.
+https://repo.maven.apache.org/maven2/com/google/zxing/core/3.6.0/
 
 U.S. Department of Agriculture, Agricultural Research Service.
 FNDDS 2021–2023. Foods and beverages, Ingredient Nutrient Values.
@@ -17,13 +17,14 @@ Russian translations and calculated recipes by NiamNiam.
 
 Tesseract4Android 4.9.0. Copyright (C) 2019 Adaptech s.r.o., Robert Pösel.
 https://github.com/adaptech-cz/Tesseract4Android/tree/4.9.0
+Native libraries rebuilt by NiamNiam with libpng 1.6.59.
 Tesseract OCR 5.5.1. https://github.com/tesseract-ocr/tesseract/tree/5.5.1
 Tessdata_fast 4.1.0, English and Russian models.
 https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0
 These components are licensed under Apache License 2.0 (Apache-2.0.txt).
 
 Leptonica 1.85.0: see Leptonica-1.85.0.txt.
-libpng 1.6.48: see libpng-1.6.48.txt.
+libpng 1.6.59: see libpng-1.6.59.txt.
 libjpeg 9f: see libjpeg-9f-README.txt.
 This software is based in part on the work of the Independent JPEG Group.
 

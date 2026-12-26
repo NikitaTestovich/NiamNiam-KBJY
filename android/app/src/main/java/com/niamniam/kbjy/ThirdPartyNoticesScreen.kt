@@ -35,7 +35,7 @@ private enum class NoticeDocument(val file: String, val title: String) {
     APACHE("Apache-2.0.txt", "Apache License 2.0"),
     LEPTONICA("Leptonica-1.85.0.txt", "Leptonica 1.85.0"),
     JPEG("libjpeg-9f-README.txt", "libjpeg 9f"),
-    PNG("libpng-1.6.48.txt", "libpng 1.6.48"),
+    PNG("libpng-1.6.59.txt", "libpng 1.6.59"),
     GOOGLE_SDK("Google-SDK-notices.txt", "Google SDK open-source notices");
 
     fun label(english: Boolean) = when {

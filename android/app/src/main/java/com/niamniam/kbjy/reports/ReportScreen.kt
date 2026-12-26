@@ -28,6 +28,7 @@ import com.niamniam.kbjy.DiaryChoice
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,10 +64,10 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
     var period by rememberSaveable { mutableStateOf(ReportPeriod.WEEK) }
     var anchorText by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     val anchor = LocalDate.parse(anchorText)
-    var selectedMask by rememberSaveable { mutableStateOf(7) }
+    var selectedMask by rememberSaveable { mutableIntStateOf(7) }
     fun selection(mask: Int) = ReportSheet.entries.filter { mask and (1 shl it.ordinal) != 0 }.toSet()
     val sheets = selection(selectedMask)
-    var pendingMask by rememberSaveable { mutableStateOf(0) }
+    var pendingMask by rememberSaveable { mutableIntStateOf(0) }
     var pendingPeriod by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingAnchor by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -77,7 +78,7 @@ fun ReportScreen(dao: DiaryDao, language: AppLanguage, onBack: () -> Unit) {
     var latestDate by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf(false) }
-    var loadAttempt by remember { mutableStateOf(0) }
+    var loadAttempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(period, anchor, dao, loadAttempt) {
         loading = true
         loadError = false

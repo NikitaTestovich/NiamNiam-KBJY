@@ -113,6 +113,21 @@ interface DiaryDao {
     @Insert
     suspend fun insertBarcode(barcode: FoodBarcode)
 
+    @Query("SELECT code FROM food_barcodes WHERE foodId = :foodId ORDER BY code")
+    fun observeBarcodes(foodId: Long): Flow<List<String>>
+
+    @Query("SELECT * FROM foods WHERE " + PERSONAL_PRODUCT + " ORDER BY name COLLATE NOCASE")
+    fun observePersonalProducts(): Flow<List<Food>>
+
+    @Query("SELECT * FROM foods WHERE id = :id AND " + PERSONAL_PRODUCT)
+    suspend fun personalProduct(id: Long): Food?
+
+    @Query("SELECT * FROM food_barcodes WHERE code = :code OR code = :alternate")
+    suspend fun barcodeLinks(code: String, alternate: String?): List<FoodBarcode>
+
+    @Query("DELETE FROM food_barcodes WHERE code = :code AND foodId = :foodId")
+    suspend fun removeBarcode(foodId: Long, code: String): Int
+
     @Update
     suspend fun updateFood(food: Food)
 

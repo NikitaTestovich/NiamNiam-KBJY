@@ -1,6 +1,9 @@
 package com.niamniam.kbjy.scanner
 
-private val englishBasis = Regex("""\bper\s*(?:100\s*(?:ml|g)\b|serving\b)""", RegexOption.IGNORE_CASE)
+private val englishBasis = Regex(
+    """\b(?:per\s*:?\s*(?:100\s*(?:ml|g|grams?|milliliters|millilitres)\b|(?:1\s+)?(?:serving|slice)\b)|nutrition(?:al)?\s+information\b)""",
+    RegexOption.IGNORE_CASE,
+)
 
 internal enum class RussianPass { ORIGINAL, SMALLER, EVEN_LIGHTING }
 
@@ -25,9 +28,23 @@ internal fun parseLabelWithRetry(
         val mode = if (text.contains("на 100", ignoreCase = true)) RussianPass.SMALLER else RussianPass.ORIGINAL
         LabelParser.parse(readRussian(mode), allowRussianGramLookalike = mode == RussianPass.SMALLER) to 2
     }
+    // A lost decimal separator can leave a plausible two-digit amount in a damaged row.
+    // Require the same field on a clean second pass, never guess the decimal position.
+    if (primary.basis == LabelBasis.PER_100_GRAMS && primary.conflicts.isNotEmpty() &&
+        primary.calories == null && primaryValues.count { it != null } == 1) {
+        val index = primaryValues.indexOfFirst { it != null }
+        val amount = primaryValues[index]!!
+        if (amount >= 10 && amount % 1.0 == 0.0 &&
+            (retry.basis != primary.basis || retry.conflicts.isNotEmpty() || retry.nutrients()[index] != amount)) {
+            val field = listOf(LabelField.PROTEIN, LabelField.FAT, LabelField.CARBS)[index - 1]
+            return ParsedLabel(primary.basis, null, null, null, null, primary.conflicts + field)
+        }
+    }
     if (retry.basis != primary.basis) return primary
     val overlap = primaryValues.zip(retry.nutrients()).filter { (first, second) -> first != null && second != null }
-    if (overlap.size < minimumOverlap || overlap.any { (first, second) -> first != second }) return primary
+    if (overlap.size < minimumOverlap || overlap.any { (first, second) -> first != second }) {
+        return primary.checkDecimalShift(retry)
+    }
 
     return primary.copy(
         calories = primary.calories ?: retry.calories.takeUnless { LabelField.CALORIES in primary.conflicts },
@@ -40,7 +57,7 @@ internal fun parseLabelWithRetry(
 private fun ParsedLabel.nutrients() = listOf(calories, protein, fat, carbs)
 
 private val russianNutrient = Regex("""белк|жир|углевод""", RegexOption.IGNORE_CASE)
-private val printedEnergy = Regex("""(?<![\d.,/])(\d+(?:[.,]\d+)?)\s*ккал(?!\p{L})""", RegexOption.IGNORE_CASE)
+internal val printedEnergy = Regex("""(?<![\p{L}\d.,/-])(\d+(?:[.,]\d+)?)\s*ккал(?!\p{L})""", RegexOption.IGNORE_CASE)
 
 // A missing header must never be inferred from portion weight or the nutritional values.
 internal fun recoverMissingHeader(text: String, read: (Int) -> String): ParsedLabel? {

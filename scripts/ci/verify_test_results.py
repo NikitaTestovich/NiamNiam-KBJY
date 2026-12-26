@@ -16,7 +16,15 @@ def test_failure(case: ET.Element, result: ET.Element) -> str:
     # Gradle sometimes includes the exception class only at the start of the failure text.
     exception = result.get("type") or (result.text or "").strip().partition(":")[0]
     exception = identifier(exception, result.tag) if exception.endswith(("Exception", "Error")) else result.tag
-    return f"{name} ({exception})"
+    # Report only the matching test frame. Assertion messages may contain user data.
+    source = class_name.rsplit(".", 1)[-1].split("$", 1)[0]
+    frame = re.search(
+        rf"(?m)^[ \t]*at {re.escape(class_name)}\.{re.escape(method)}"
+        rf"\(({re.escape(source)}\.(?:kt|java):[1-9][0-9]{{0,6}})\)[ \t]*$",
+        result.text or "",
+    ) if identifier(method, "") else None
+    location = f" at {frame.group(1)}" if frame else ""
+    return f"{name} ({exception}){location}"
 
 
 def verify(directory: Path) -> tuple[int, int]:

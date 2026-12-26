@@ -14,12 +14,29 @@ data class ParsedLabel(
 )
 
 object LabelParser {
+    // Keep an OCR letter attached to a printed column divider, but never read "pepper" as "per".
+    private const val start = """(?:(?<![\p{L}\d])|(?<=[|_—–-][a-zа-я]))"""
+    private const val end = """(?![\p{L}\d])"""
+    private const val nutrition = """(?:пищевая\s+ценность(?:\s*\(средние\s+значения\))?|nutrition(?:al)?\s+information)"""
+    private const val perHundred = start +
+        """(?:(?:на|per)\s*:?|""" + nutrition + """\s*[*:]?(?:\s+в)?)\s*100\s*"""
+    // A damaged Russian heading can precede a separate English serving panel.
+    // Require both the product and a nutrient so a package weight cannot start a table.
+    private const val productBasis = start + """ценности\s+в\s+100\s*"""
+    private const val productRow = """\s*продукта\s*:\s*(?=(?:энергетическая|белки|жиры|углеводы)$end)"""
     private val basisPatterns = listOf(
         LabelBasis.PER_100_GRAMS to Regex(
-            """(?:(?<!\p{L})на|per)\s*100\s*(?:г(?:продукта)?|g)(?![а-яa-z])|пищевая\s+ценность\s+(?:в\s+)?100\s*г(?:\s*продукта)?(?!\p{L})|(?<![\d.,])100\s*г\s*продукта\s+содерж""",
+            perHundred + """(?:г(?:продукта|рамм(?:ов)?)?|g(?:rams?)?)""" + end +
+                """|(?<![\p{L}\d.,])100\s*г\s*продукта\s+содерж""" +
+                "|" + productBasis + "г" + productRow,
         ),
-        LabelBasis.PER_100_MILLILITERS to Regex("""(?:(?<!\p{L})на|per|пищевая\s+ценность\s+(?:в\s+)?)\s*100\s*(?:мл|ml)(?!\p{L})"""),
-        LabelBasis.PER_SERVING to Regex("""(?:(?<!\p{L})на\s+(?:порци\p{L}*|ломтик(?!\p{L}))|per\s+(?:serving|slice)(?!\p{L}))"""),
+        LabelBasis.PER_100_MILLILITERS to Regex(
+            perHundred + """(?:мл|миллилитров|ml|millilit(?:ers|res))""" + end +
+                "|" + productBasis + "мл" + productRow,
+        ),
+        LabelBasis.PER_SERVING to Regex(
+            start + """(?:на\s+(?:(?:1|одну)\s+)?порцию|на\s+ломтик|в\s+одной\s+порции|per\s+(?:1\s+)?(?:serving|slice))""" + end,
+        ),
     )
     private val columnGap = Regex(
         """[\p{Zs}\t|:/_—–-]*(?:\(?[\p{Zs}\t]*\d+(?:[.,]\d+)?[\p{Zs}\t]*(?:мл|ml|г|g)[\p{Zs}\t]*\)?[\p{Zs}\t|:/_—–-]*)?"""
@@ -44,7 +61,7 @@ object LabelParser {
             """(?=[ \t|—–-]*(?:\p{L}[ \t]+)?\p{L}*(?:калорийность|calories)[ \t]+\d+(?:[.,]\d+)?[ \t]*(?:ккал|kcal)(?!\p{L}))"""
     )
     private val continuedEnergy = Regex(
-        """(энергетическая[ \t]+ценность(?:[ \t]*\(калорийность\))?)[ \t]*\r?\n(?=[ \t|а]*\d+(?:[.,]\d+)?\s*(?:кдж|ккал))"""
+        """(энергетическая[ \t]+ценность(?:[ \t]*\(калорийность\))?)[ \t]*[-—–:]?[ \t]*\r?\n(?=[ \t|а_]*\d+(?:[.,]\d+)?\s*(?:кдж|ккал))"""
     )
     private val fatSubtype = Regex("""\b(?:(?:mono|poly)?unsaturated|saturated|trans)\s*fat\b""")
 
@@ -52,6 +69,9 @@ object LabelParser {
         val normalized = text.lowercase(Locale.ROOT)
         return basisPatterns.any { (_, pattern) -> pattern.containsMatchIn(normalized) }
     }
+
+    internal fun singleBasis(text: String): LabelBasis? =
+        findColumn(text.lowercase(Locale.ROOT))?.takeIf { it.count == 1 }?.basis
 
     fun parse(text: String): ParsedLabel = parse(text, allowRussianGramLookalike = false)
 
@@ -65,7 +85,8 @@ object LabelParser {
         val rows = if (column.basis == LabelBasis.PER_SERVING && "nutrition facts" in normalized) {
             normalized.replace(usCalories, "calories $1 kcal")
         } else normalized
-        val lines = rows.replace(wrappedEnergyTitle, "энергетическая ценность")
+        val aligned = if (column.count == 1) expandRowUnits(alignMacroRows(rows), column.basis) else rows
+        val lines = aligned.replace(wrappedEnergyTitle, "энергетическая ценность")
             .replace(splitEnergyPair, "$1 ")
             .replace(continuedEnergy, "$1 ")
             .replace(fatSubtype, "\n")
@@ -94,8 +115,8 @@ object LabelParser {
         }
 
         val gramUnit = if (allowRussianGramLookalike) "г|g|r" else "г|g"
-        val grams = Regex("""(?<![\d.,-])(\d+(?:[.,]\d+)?)\s*(?:$gramUnit)(?![а-яa-z])""")
-        val kcal = Regex("""(?<![\d.,-])(\d+(?:[.,]\d+)?)\s*(?:ккал|kcal)(?![а-яa-z])""")
+        val grams = Regex("""(?<![\p{L}\d.,-])(\d+(?:[.,]\d+)?)\s*(?:$gramUnit)(?![а-яa-z])""")
+        val kcal = Regex("""(?<![\p{L}\d.,-])(\d+(?:[.,]\d+)?)\s*(?:ккал|kcal)(?![а-яa-z])""")
         return ParsedLabel(
             basis = column.basis,
             calories = findValue(LabelField.CALORIES, energyTitle, kcal),

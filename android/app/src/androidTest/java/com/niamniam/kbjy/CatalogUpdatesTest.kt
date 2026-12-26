@@ -358,6 +358,77 @@ class CatalogUpdatesTest {
         check(error !is CatalogTrustException)
     }
 
+    @Test fun concurrentInstallRefreshesThePreviewWithoutApplyingUnexpectedChanges() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), DiaryDatabase::class.java).build()
+        try {
+            val corrected = card.replace("70,", "72,")
+            val service = CatalogUpdates(db) { snapshot(corrected, 2) }
+            val initial = requireNotNull(service.check())
+            val earlier = CatalogUpdates(db) { snapshot() }
+            earlier.download(requireNotNull(earlier.check()))
+            val changed = runCatching { service.download(initial) }.exceptionOrNull() as CatalogChangedException
+            val preview = requireNotNull(changed.preview)
+            assertEquals(0, preview.newCount)
+            assertEquals(1, preview.changedCount)
+            assertEquals(70.0, db.downloadedCatalogDao().installed().single().caloriesPer100, 0.0)
+            assertEquals(1, service.download(preview))
+            assertEquals(72.0, db.downloadedCatalogDao().installed().single().caloriesPer100, 0.0)
+        } finally { db.close() }
+    }
+
+    @Test fun signedPreviewMatchesCorrectionsAndRequiresFreshConsent() = runBlocking {
+        val pair = java.security.KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val key = java.util.Base64.getEncoder().encodeToString(pair.public.encoded)
+        fun signed(body: String): Pair<ByteArray, String> {
+            val data = body.encodeToByteArray()
+            val signature = java.security.Signature.getInstance("SHA256withRSA").run {
+                initSign(pair.private)
+                update(data)
+                java.util.Base64.getEncoder().encodeToString(sign())
+            }
+            return data to signature
+        }
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), DiaryDatabase::class.java).build()
+        try {
+            val dao = db.downloadedCatalogDao()
+            val first = signed(snapshot())
+            var response = first
+            fun client() = CatalogUpdates(db) { verifyCatalog(response.first, response.second, key) }
+            val service = client()
+            val initial = requireNotNull(service.check())
+            assertEquals(emptyList<Food>(), dao.installed())
+            assertEquals(1, service.download(initial))
+            val original = dao.installed().single()
+            val corrected = card.replace("Суп", "Суп с лапшой").replace("70,", "72.5,")
+            val other = card.replace("3f6e", "4f6e").replace("Суп", "Борщ")
+            val second = signed(snapshot("$corrected,$other", 2))
+            response = second
+            val preview = requireNotNull(service.check())
+            assertEquals(1, preview.newCount)
+            assertEquals(1, preview.changedCount)
+            val correction = preview.changes.single { it.before != null }
+            assertEquals(original.sourceRecordId, correction.id)
+            assertEquals(original, correction.before)
+            assertEquals(original.copy(name = "Суп с лапшой", caloriesPer100 = 72.5), correction.after)
+            assertEquals("Борщ", preview.changes.single { it.before == null }.after.name)
+            response = second.first to first.second
+            check(runCatching { service.check() }.exceptionOrNull() is CatalogTrustException)
+            check(runCatching { service.download(preview) }.exceptionOrNull() is CatalogTrustException)
+            response = signed(snapshot(corrected, 3))
+            val changed = runCatching { service.download(preview) }.exceptionOrNull() as CatalogChangedException
+            val replacement = requireNotNull(changed.preview)
+            assertEquals(listOf(correction), replacement.changes)
+            assertEquals(listOf(original), dao.installed())
+            assertEquals(1L, dao.revision())
+            assertEquals(1, service.download(replacement))
+            assertEquals(null, client().check())
+            assertEquals(0, client().download(replacement))
+            response = second
+            check(runCatching { service.check() }.exceptionOrNull() is CatalogTrustException)
+            assertEquals(listOf(correction.after), dao.installed())
+        } finally { db.close() }
+    }
+
     @Test fun detachedSignatureCoversExactBytes() {
         val pair = java.security.KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
         val key = java.util.Base64.getEncoder().encodeToString(pair.public.encoded)

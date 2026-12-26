@@ -16,6 +16,9 @@ import com.niamniam.kbjy.scanner.ManualFoodScreen
 import com.niamniam.kbjy.scanner.LabelBasis
 import com.niamniam.kbjy.scanner.LabelParser
 import com.niamniam.kbjy.scanner.ParsedLabel
+import com.niamniam.kbjy.scanner.confirmedLabelCells
+import com.niamniam.kbjy.scanner.confirmTableRows
+import com.niamniam.kbjy.scanner.recoverLabelHeader
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -24,6 +27,58 @@ import org.junit.Test
 class ManualFoodScreenTest {
     @get:Rule val compose = createComposeRule()
     private val compactForm = Modifier.heightIn(max = 500.dp)
+
+    private fun saveRecoveredLabel(label: ParsedLabel, corrections: Map<String, String>): ManualFoodEntry {
+        var saved: ManualFoodEntry? = null
+        compose.setContent { ManualFoodScreen(onSave = { saved = it }, modifier = compactForm, recognized = label) }
+        compose.onNodeWithText("Название").performTextInput("Тестовая упаковка")
+        compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("75")
+        if (corrections.isNotEmpty()) {
+            compose.onNodeWithText("Сохранить").performClick()
+            compose.runOnIdle { assertNull(saved) }
+        }
+        for ((field, value) in corrections) {
+            compose.onNodeWithText(field).performScrollTo().performTextInput(value)
+        }
+        compose.onNodeWithText("Сохранить").performClick()
+        return compose.runOnIdle { checkNotNull(saved) }
+    }
+
+    @Test
+    fun recoveredFrenchColumnsSaveEnergyPerHundredGramsInsteadOfPerServing() {
+        val text = "Valeurs nutritionnelles | Pour | Portion\nmoyennes 100g | 75g\n128 kcal | 96 kcal"
+        val header = requireNotNull(recoverLabelHeader(text, text) { error("Header already present") })
+        val label = header.confirmTableRows(text) { text.replace("75g", "75") }
+        val saved = saveRecoveredLabel(label, mapOf("Белки, г" to "6", "Жиры, г" to "4", "Углеводы, г" to "17"))
+        assertEquals(128.0, saved.caloriesPer100, 0.0)
+        assertEquals(75.0, saved.portion, 0.0)
+    }
+
+    @Test
+    fun multilingualRowsKeepConfirmedValuesWhileUserCorrectsDecimalConflict() {
+        val text = "Nahrwerte pro 100g\nBrennwert / energy value / 1466 kd /\nvaleur énergétique: 346 kcal\n" +
+            "Fett / fat / lipidos: 1,0 g\nKohlenhydrate / carbohydrate / hidratos de 70g\nEiweiß / protein / proteinas: 12,0g"
+        val header = requireNotNull(recoverLabelHeader("Nahrwerte pro 100g", "Nahrwerte pro 100g") { error("Unexpected retry") })
+        val label = header.confirmTableRows(text) { text.replace("12,0g", "1,2g") }
+        val saved = saveRecoveredLabel(label, mapOf("Белки, г" to "12"))
+        assertEquals(346.0, saved.caloriesPer100, 0.0)
+        assertEquals(12.0, saved.proteinPer100, 0.0)
+        assertEquals(1.0, saved.fatPer100, 0.0)
+        assertEquals(70.0, saved.carbsPer100, 0.0)
+    }
+
+    @Test
+    fun damagedHeadingWithDisputedCaloriesRequiresManualEntry() {
+        val raw = "Durchschnittliche Nahrwerte\nрго 1009\nBrennwert 604 kd / 144 kcal"
+        val label = requireNotNull(recoverLabelHeader(raw, raw) {
+            "Nahrwerte r\npro 100g\nBrennwert 604 kd / 14,4 kcal"
+        })
+        assertNull(label.calories)
+        val saved = saveRecoveredLabel(label, mapOf(
+            "Калории, ккал" to "144", "Белки, г" to "7", "Жиры, г" to "4", "Углеводы, г" to "20",
+        ))
+        assertEquals(144.0, saved.caloriesPer100, 0.0)
+    }
 
     @Test
     fun secondLabelCannotReuseProteinFromFirstLabel() {
@@ -91,6 +146,49 @@ class ManualFoodScreenTest {
         missing.assertExists()
         compose.runOnIdle { label.value = ParsedLabel(LabelBasis.PER_100_GRAMS, 40.0, 2.0, 0.0, 5.0) }
         compose.onNodeWithText("Value missing. Enter it from the label.").assertDoesNotExist()
+    }
+
+    @Test
+    fun horizontalCellsKeepTotalCarbsAndDecimalEnergyWhenSaving() {
+        val cells = listOf("Пищевая ценность 100 г продукта", "Белки\n7,0 г", "Жиры\n3,5 г",
+            "Углеводы\n(в т.ч. сахароза)\n13,0г (10,0 г)", "469,5 кДж / 111,5 ккал")
+        val second = cells.toMutableList().apply { set(3, "Углеводы\n13 г") }
+        val label = requireNotNull(confirmedLabelCells(true, cells, second))
+        var saved: ManualFoodEntry? = null
+        compose.setContent { ManualFoodScreen(onSave = { saved = it }, modifier = compactForm, recognized = label) }
+        compose.onNodeWithText("Название").performTextInput("Йогурт")
+        compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("150")
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.runOnIdle {
+            val entry = checkNotNull(saved)
+            assertEquals(111.5, entry.caloriesPer100, 0.0)
+            assertEquals(13.0, entry.carbsPer100, 0.0)
+            assertEquals(3.5, entry.fatPer100, 0.0)
+            assertEquals(150.0, entry.portion, 0.0)
+        }
+    }
+
+    @Test
+    fun conflictingProteinCellRequiresManualInputWithoutReplacingTotalFat() {
+        val cells = listOf("Пищевая ценность продукта", "на 100 г", "Энергетическая ценность", "2196 кДж\n527 ккал",
+            "Жиры\nиз которых насыщенные", "34 г\n2,4 г", "Углеводы\nиз которых сахара", "48 г\n<0,5 г",
+            "Белки", "5,2 г")
+        val second = cells.dropLast(1) + "52 г"
+        val label = requireNotNull(confirmedLabelCells(false, cells, second))
+        var saved: ManualFoodEntry? = null
+        compose.setContent { ManualFoodScreen(onSave = { saved = it }, modifier = compactForm, recognized = label) }
+        compose.onNodeWithText("Название").performTextInput("Печенье")
+        compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("30")
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.runOnIdle { assertNull(saved) }
+        compose.onNodeWithText("Белки, г").performScrollTo().performTextInput("5,2")
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.runOnIdle {
+            val entry = checkNotNull(saved)
+            assertEquals(5.2, entry.proteinPer100, 0.0)
+            assertEquals(34.0, entry.fatPer100, 0.0)
+            assertEquals(48.0, entry.carbsPer100, 0.0)
+        }
     }
 
     @Test

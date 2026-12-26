@@ -13,6 +13,32 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class BarcodeTest {
+    @Test fun smallQrIsReadEvenWhenTheProductWasAlreadyRecognized() {
+        val ean = DetectedCode(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_EAN_13, "4006381333931")
+        val qr = DetectedCode(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE, "https://example.org/promo")
+        val frame = Bitmap.createBitmap(1050, 1150, Bitmap.Config.ARGB_8888)
+        try {
+            frame.eraseColor(android.graphics.Color.WHITE)
+            for ((format, value, width, height, y) in listOf(
+                CodePatch(BarcodeFormat.EAN_13, ean.value, 315, 80, 650),
+                CodePatch(BarcodeFormat.QR_CODE, qr.value, 100, 100, 740),
+            )) {
+                val bits = MultiFormatWriter().encode(value, format, width, height)
+                val pixels = IntArray(width * height) { i ->
+                    if (bits[i % width, i / width]) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                }
+                frame.setPixels(pixels, 0, width, 35, y, width, height)
+            }
+            val both = completeCodes(frame, listOf(ean))
+            assertEquals(listOf(ean, qr), both)
+            assertEquals(CodeSelection.Selected(ean), selectCode(both))
+            assertEquals(both, completeCodes(frame, both))
+            assertEquals(CodeSelection.Selected(ean), selectCode(completeCodes(frame, listOf(qr))))
+        } finally { frame.recycle() }
+    }
+
+    private data class CodePatch(val format: BarcodeFormat, val value: String, val width: Int, val height: Int, val y: Int)
+
     @Test
     fun bundledScannerReadsQrAndEan() {
         val scanner = BarcodeScanning.getClient()
@@ -59,6 +85,33 @@ class BarcodeTest {
         } finally {
             scanner.close()
         }
+    }
+
+    @Test fun localContrastRecoversShadedEanNextToBrightAndDarkAreas() {
+        val value = "4006381333931"
+        val matrix = MultiFormatWriter().encode(value, BarcodeFormat.EAN_13, 230, 80)
+        val bitmap = Bitmap.createBitmap(1100, 620, Bitmap.Config.ARGB_8888)
+        try {
+            val pixels = IntArray(bitmap.width * bitmap.height) { i ->
+                val x = i % bitmap.width
+                val y = i / bitmap.width
+                val shade = when {
+                    x < 280 -> 0
+                    x >= 800 -> 255
+                    x in 380 until 610 && y in 440 until 520 && matrix[x - 380, y - 440] -> 45
+                    else -> 94
+                }
+                android.graphics.Color.rgb(shade, shade, shade)
+            }
+            bitmap.setPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            val result = selectCode(completeCodes(bitmap, emptyList()))
+            assertEquals(value, (result as? CodeSelection.Selected)?.code?.value)
+            val rotated = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height,
+                android.graphics.Matrix().apply { setRotate(90f) }, false)
+            try {
+                assertEquals(result, selectCode(completeCodes(rotated, emptyList())))
+            } finally { rotated.recycle() }
+        } finally { bitmap.recycle() }
     }
 
     @Test fun brokenThinBarsNeedConsistentReadsAcrossSeparateStrips() {

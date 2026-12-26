@@ -1,5 +1,6 @@
 package com.niamniam.kbjy
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,8 +42,9 @@ import com.niamniam.kbjy.data.RegionalSource
 import com.niamniam.kbjy.data.WATER_MEAL
 import com.niamniam.kbjy.scanner.ManualFoodScreen
 import com.niamniam.kbjy.scanner.ManualFoodUnit
-import com.niamniam.kbjy.scanner.CaptureScreen
-import com.niamniam.kbjy.scanner.LabelRecognizer
+import com.niamniam.kbjy.scanner.LabelCaptureScreen
+import com.niamniam.kbjy.scanner.LabelReviewPhoto
+import com.niamniam.kbjy.scanner.rememberLabelPhotoSession
 import com.niamniam.kbjy.scanner.ParsedLabel
 import com.niamniam.kbjy.scanner.BarcodeScreen
 import com.niamniam.kbjy.data.DuplicateBarcodeException
@@ -69,6 +71,9 @@ import androidx.compose.ui.text.style.TextAlign
 import com.niamniam.kbjy.diary.DiaryEntryEditor
 import com.niamniam.kbjy.reports.ReportScreen
 import com.niamniam.kbjy.update.UpdatesScreen
+import com.niamniam.kbjy.update.CatalogUpdatesContent
+import com.niamniam.kbjy.update.catalogAlerts
+import com.niamniam.kbjy.update.catalogIntent
 import com.niamniam.kbjy.privacy.PrivacyScreen
 import com.niamniam.kbjy.privacy.TemporaryFiles
 import kotlinx.coroutines.launch
@@ -80,8 +85,26 @@ import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
+    private var catalogRequest by mutableIntStateOf(0)
+
+    private fun openCatalogNotice(intent: Intent) {
+        if (intent.component == catalogIntent(this).component && catalogAlerts(this).enabled) catalogRequest++
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openCatalogNotice(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("catalogRequest", catalogRequest)
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) openCatalogNotice(intent)
+        else catalogRequest = savedInstanceState.getInt("catalogRequest")
         val database = DiaryDatabase.get(this)
         val dao = database.diaryDao()
         val profileStore = ProfileStore(this)
@@ -164,7 +187,7 @@ class MainActivity : ComponentActivity() {
                 var todayEditingId by rememberSaveable { mutableStateOf<Long?>(null) }
                 var todayDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
                 var recognizedLabel by remember { mutableStateOf<ParsedLabel?>(null) }
-                var recognizing by remember { mutableStateOf(false) }
+                val labelSession = if (screen == "new" || screen == "label") rememberLabelPhotoSession(this@MainActivity) else null
                 var saving by remember { mutableStateOf(false) }
                 var saveError by remember { mutableStateOf(false) }
                 val saveDate = entryDate ?: date
@@ -175,6 +198,9 @@ class MainActivity : ComponentActivity() {
                 val historyEntries by key(historyDate) { historyFlow.collectAsState(initial = emptyList()) }
                 val language = profileState?.profile?.language ?: AppLanguage.RUSSIAN
                 val english = language == AppLanguage.ENGLISH
+                if (catalogRequest != 0) key(catalogRequest) {
+                    CatalogUpdatesContent(english, closeNotification = { catalogRequest = 0 })
+                }
                 val favoritesDao = remember { database.favoriteDao() }
                 val pinned by remember { favoritesDao.observeKeys() }.collectAsState(initial = emptyList())
                 fun updateFavorites(action: suspend () -> Unit) {
@@ -265,37 +291,19 @@ class MainActivity : ComponentActivity() {
                 }) { insets ->
                   Surface(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets)) {
                     when (screen) {
-                        "label" -> Column {
-                            BackButton(english, onClick = { screen = "new" })
-                            if (recognizing) Text(if (english) "Reading label…" else "Распознавание этикетки…")
-                            else CaptureScreen(
-                                english = english,
-                                onManualEntry = { recognizedLabel = null; screen = "new" },
-                                onImageCaptured = { bitmap ->
-                                    recognizing = true
-                                    scope.launch {
-                                        val result = try {
-                                            runCatching { withContext(Dispatchers.IO) { LabelRecognizer.recognize(applicationContext, bitmap) } }
-                                        } finally {
-                                            bitmap.recycle()
-                                        }
-                                        recognizing = false
-                                        if (screen == "label") {
-                                            recognizedLabel = result.getOrNull()
-                                            scanError = result.isFailure
-                                            screen = "new"
-                                        }
-                                    }
-                                },
-                            )
+                        "label" -> LabelCaptureScreen(checkNotNull(labelSession), english) { label, failed ->
+                            recognizedLabel = label
+                            scanError = failed
+                            screen = "new"
                         }
                         "scan" -> BarcodeScreen(
                             english = english,
                             onBack = { scannedCode = null; recognizedLabel = null; screen = "foods" },
                             onManual = { scannedCode = null; screen = "new" },
                             onCode = { code ->
-                                val food = dao.lookupCode(code.value, code.alternate)
-                                if (screen == "scan") {
+                                val food = if (code.ambiguousQrNumber) null else dao.lookupCode(code.value, code.alternate)
+                                val accepted = food != null || !code.informationalQr
+                                if (accepted && screen == "scan") {
                                     if (food == null) {
                                         scannedCode = code.value
                                         scannedAlternate = code.alternate
@@ -306,6 +314,7 @@ class MainActivity : ComponentActivity() {
                                         screen = "foods"
                                     }
                                 }
+                                accepted
                             },
                         )
                         "profile_error" -> Text("Не удалось прочитать сохранённый профиль. Данные сохранены на устройстве.", modifier = Modifier.padding(24.dp))
@@ -357,7 +366,8 @@ class MainActivity : ComponentActivity() {
                         "my-foods" -> myFoodsState.SaveableStateProvider("my-foods") {
                             val recipeIdsFlow = remember { database.recipeDao().observeRecipeFoodIds() }
                             val recipeIds by recipeIdsFlow.collectAsState(initial = null)
-                            MyFoodsScreen(foods.filterNot { it.id in sharedFoodIds }, english, favorites = favorites,
+                            MyFoodsScreen(foods.filterNot { it.id in sharedFoodIds || it.source == FoodSource.SHARED_CATALOG },
+                                english, favorites = favorites, database = database,
                                 onBack = {
                                     myFoodsState.removeState("my-foods")
                                     screen = "today"
@@ -520,7 +530,26 @@ class MainActivity : ComponentActivity() {
                         "new" -> manualFoodState.SaveableStateProvider("manual-food") { Column {
                             BackButton(english, onClick = { screen = closeManualFood() })
                             if (scanError) Text(if (english) "Recognition failed. Enter values manually." else "Распознать не удалось. Введите значения вручную.")
-                            ManualFoodScreen(suggestedName = suggestedName, onReadLabel = { screen = "label" }, onSave = { input ->
+                            ManualFoodScreen(suggestedName = suggestedName,
+                                scannedFoodActions = scannedCode?.let { code ->
+                                    {
+                                        LinkScannedFood(database, code, english, manualFoodChanged) { food ->
+                                            manualFoodChanged = false
+                                            scannedAlternate = null
+                                            scanError = false
+                                            screen = closeManualFood()
+                                            selected = food
+                                        }
+                                    }
+                                },
+                                onReadLabel = {
+                                    if (labelSession?.review != null) labelSession.retake()
+                                    screen = "label"
+                                },
+                                labelPreview = if (labelSession?.review != null) {
+                                    { LabelReviewPhoto(labelSession, english) { screen = "label" } }
+                                } else null,
+                                onSave = { input ->
                                 if (saving) return@ManualFoodScreen
                                 saving = true
                                 val unit = if (input.unit == ManualFoodUnit.GRAMS) "г" else "мл"
@@ -1109,7 +1138,7 @@ internal fun addToMealLabel(meal: String, english: Boolean): String = if (englis
     else -> "Добавить перекус"
 }
 
-private val selectedFoodSaver = Saver<Food?, Bundle>(
+internal val selectedFoodSaver = Saver<Food?, Bundle>(
     save = { food -> food?.let {
         Bundle().apply {
             putLong("id", it.id)
