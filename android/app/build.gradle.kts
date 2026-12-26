@@ -74,6 +74,18 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
+// Resolve AGP's own runner classpath without executing instrumentation or pinning a second JUnit version.
+tasks.register("prepareAndroidRunner") {
+    group = "verification"
+    val runner = tasks.named("connectedDebugAndroidTest")
+    doLast {
+        val files = runner.get().inputs.files.files
+        val launcher = files.firstOrNull { it.name.startsWith("junit-platform-launcher-") && it.isFile }
+        checkNotNull(launcher) { "JUnit Platform launcher missing from Android test inputs" }
+        logger.lifecycle("Resolved Android runner with ${launcher.name}")
+    }
+}
+
 // Measured unit-test baseline for hand-written, Android-independent source files.
 // These are counts of uncovered lines/branches, not a claimed whole-app target.
 tasks.register("verifyUnitCoverageBaseline") {

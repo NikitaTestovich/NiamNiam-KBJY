@@ -119,6 +119,8 @@ jobs:
             android/gradle/wrapper/gradle-wrapper.properties
       - name: Install compile SDK
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1"'
+      - name: Resolve Android test runner dependencies
+        run: python3 scripts/ci/prepare_android_runner.py
       - name: Prepare Android 35 system image
         run: python3 scripts/ci/install_emulator_image.py "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
       - name: Enable emulator hardware acceleration
