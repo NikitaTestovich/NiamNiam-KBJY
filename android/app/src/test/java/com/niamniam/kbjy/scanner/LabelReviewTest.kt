@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LabelReviewTest {
+    @Test fun codeHintRequiresAnEntirelyEmptyLabel() {
+        val empty = ParsedLabel(null, null, null, null, null)
+        assertTrue(empty.hasNoNutrition())
+        listOf(empty.copy(basis = LabelBasis.PER_SERVING), empty.copy(calories = 0.0),
+            empty.copy(protein = 0.0), empty.copy(fat = 0.0), empty.copy(carbs = 0.0),
+            empty.copy(conflicts = setOf(LabelField.BASIS))).forEach { assertFalse(it.hasNoNutrition()) }
+    }
+
     @Test fun flagsMissingAndAmbiguousValues() {
         val label = LabelParser.parse("на 100 г\nЭнергия 120 ккал\nБелки 5 г\nЖиры Зг\nУглеводы 20 г")
         assertEquals(setOf(LabelIssue(LabelField.FAT, IssueReason.MISSING)), reviewLabel(label))
@@ -25,5 +33,19 @@ class LabelReviewTest {
         assertTrue(reviewLabel(label.copy(basis = LabelBasis.PER_SERVING)).isEmpty())
         assertTrue(reviewLabel(label.copy(basis = LabelBasis.PER_100_MILLILITERS)).isEmpty())
         assertTrue(reviewLabel(label.copy(protein = 100.0)).isEmpty())
+    }
+    @Test fun energyAdviceNeverChangesOcrAcceptanceOrGuessesMissingValues() {
+        val label = ParsedLabel(LabelBasis.PER_100_GRAMS, 500.0, 5.0, 2.0, 10.0)
+        assertTrue(label.energyMismatch())
+        assertTrue(reviewLabel(label).isEmpty())
+        assertEquals(500.0, label.calories!!, 0.0)
+        assertFalse(label.copy(calories = 78.0).energyMismatch())
+        assertFalse(label.copy(calories = 90.0).energyMismatch())
+        assertFalse(label.copy(basis = null).energyMismatch())
+        assertFalse(label.copy(fat = null).energyMismatch())
+        assertFalse(label.copy(protein = 101.0).energyMismatch())
+        assertFalse(label.copy(conflicts = setOf(LabelField.CARBS)).energyMismatch())
+        assertTrue(label.copy(basis = LabelBasis.PER_SERVING, calories = 0.0).energyMismatch())
+        assertFalse(label.copy(calories = 0.0, protein = 0.0, fat = 0.0, carbs = 0.0).energyMismatch())
     }
 }

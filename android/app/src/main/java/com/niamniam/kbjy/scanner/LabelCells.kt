@@ -7,17 +7,30 @@ private val grams = Regex("""$amount[ \t]*г""")
 private val energyPair = Regex(
     """(?<![\p{L}\d.,])$amount\s*кдж[\s./(]*(?:калорийность\)?[\s:(]*)?$amount\s*ккал(?![\p{L}\d])"""
 )
+private val caloriesFirst = Regex(
+    """(?:(?:энергия|энергетическая\s+ценность|калорийность)\s*[:–-]?\s*)?""" +
+        """$amount\s*ккал(?:\s+|\s*/\s*|\s*\(\s*)$amount\s*кдж\s*\)?"""
+)
 private val macroTitle = Regex("""(?<!\p{L})(белки|жиры|углеводы)(?!\p{L})""")
 private val otherBasis = Regex("""порци|ломтик|serving|slice|100\s*(мл|ml|g)(?!\p{L})""")
 private val subtype = Regex("""сахар|насыщенн""")
 private val note = Regex("""\s*[-—–]*\s*\([^()\d]*(?:сахар|насыщенн)[^()\d]*\)\s*""")
 private val limit = Regex("""<\s*$amount\s*г""")
+private val secondaryHeading = Regex("""насыщенн|сахар|из\s+(?:них|которых)|в\s+том\s+числе""")
+private val incompatibleDetail = mapOf(
+    "жиры" to Regex("сахар"),
+    "углеводы" to Regex("насыщенн"),
+    "белки" to subtype,
+)
 
 private fun String.number() = replace(',', '.').toDouble()
 
 private fun energyValue(text: String): Double? {
     if (text.indexOf("ккал") != text.lastIndexOf("ккал")) return null
-    val (kj, kcal) = energyPair.find(text)?.destructured ?: return null
+    if (text.indexOf("кдж") != text.lastIndexOf("кдж")) return null
+    val (kj, kcal) = energyPair.find(text)?.let { it.groupValues[1] to it.groupValues[2] }
+        ?: caloriesFirst.matchEntire(text)?.let { it.groupValues[2] to it.groupValues[1] }
+        ?: return null
     return kcal.number().takeIf { kj.number() / it in 3.9..4.4 }
 }
 
@@ -27,6 +40,7 @@ private fun horizontalValue(cell: String, index: Int): CellValue? {
     val name = macroTitle.find(cell) ?: return null
     if (cell.take(name.range.first).any { it.isLetterOrDigit() }) return null
     val body = cell.substring(name.range.last + 1)
+    if (incompatibleDetail.getValue(name.value).containsMatchIn(body)) return null
     // A total followed by a parenthesized detail is only safe with an explicit subheading.
     val detail = note.matchAt(body, 0)
     val raw = if (detail == null) body else body.substring(detail.range.last + 1).substringBefore('(')
@@ -36,6 +50,8 @@ private fun horizontalValue(cell: String, index: Int): CellValue? {
 
 private fun verticalValue(name: String, cell: String, index: Int): CellValue? {
     val key = macroTitle.findAll(name).singleOrNull() ?: return null
+    if (secondaryHeading.containsMatchIn(name.take(key.range.first)) ||
+        incompatibleDetail.getValue(key.value).containsMatchIn(name) || name.any(Char::isDigit)) return null
     val rows = cell.lines()
     val total = grams.matchEntire(rows.first().trim())?.groupValues?.get(1)?.number() ?: return null
     // When a secondary amount loses its neighbour, it must not become the total.

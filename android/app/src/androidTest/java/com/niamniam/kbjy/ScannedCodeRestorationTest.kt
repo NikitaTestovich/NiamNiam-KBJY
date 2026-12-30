@@ -131,7 +131,8 @@ class ScannedCodeRestorationTest {
         val before = runBlocking { dao.entriesBetween(today, today) }
         check(owner(code) == null)
         fun card(title: String): Food {
-            val food = Food(0, "$title ${System.nanoTime()}", "г", 70.0, 4.0, 3.0, 6.0)
+            // Partial queries may shorten a word, but numbers must match in full.
+            val food = Food(0, "$title ${System.nanoTime()} тестовый", "г", 70.0, 4.0, 3.0, 6.0)
             return food.copy(id = runBlocking { dao.insertFood(food) })
         }
         val a = card("Кефир")

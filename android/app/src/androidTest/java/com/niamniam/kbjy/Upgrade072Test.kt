@@ -44,7 +44,7 @@ class Upgrade072Test {
         val profiles = ProfileStore(context)
         val date = LocalDate.parse(day)
         runBlocking {
-            check(database.openHelper.readableDatabase.version == 9)
+            check(database.openHelper.readableDatabase.version == 10)
             if (mode == "prepare") {
                 database.withTransaction {
                     if (diary.observeFoods().first().isEmpty() && diary.latestEntryDate() == null) {

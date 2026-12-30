@@ -2,8 +2,14 @@ package com.niamniam.kbjy.scanner
 
 // Keep the raw parser useful for diagnostics. Never prefill a known invalid amount in the editor.
 internal fun ParsedLabel.safeForAutofill(): ParsedLabel {
-    val invalid = reviewLabel(this).filter { it.reason == IssueReason.RANGE }.map { it.field }
-    return if (invalid.isEmpty()) this else without(invalid.toSet())
+    val invalid = reviewLabel(this).filter { it.reason == IssueReason.RANGE }.mapTo(mutableSetOf()) { it.field }
+    // Use the catalog ceiling only for OCR per 100 g. A missing decimal
+    // separator can survive both passes, including a retry on a single row.
+    if (basis == LabelBasis.PER_100_GRAMS &&
+        ((calories != null && calories > 1000) || alternatives[LabelField.CALORIES].orEmpty().any { it > 1000 })) {
+        invalid += LabelField.CALORIES
+    }
+    return if (invalid.isEmpty()) this else without(invalid).copy(alternatives = alternatives - invalid)
 }
 
 private fun ParsedLabel.without(fields: Set<LabelField>) = copy(
@@ -15,16 +21,25 @@ private fun ParsedLabel.without(fields: Set<LabelField>) = copy(
 )
 
 internal fun ParsedLabel.checkDecimalShift(other: ParsedLabel): ParsedLabel {
+    if (basis == null || basis != other.basis) return this
     val suspect = mutableSetOf<LabelField>()
+    val readings = mutableMapOf<LabelField, List<Double>>()
     fun compare(field: LabelField, a: Double?, b: Double?) {
         if (a == null || b == null || a == b) return
-        if (a == 0.0 || b == 0.0 || a * 10 == b || b * 10 == a) suspect += field
+        if (a == 0.0 || b == 0.0 || a * 10 == b || b * 10 == a) {
+            suspect += field
+            // Only offer the two observed values when both fit the same printed basis.
+            if (LabelField.BASIS !in conflicts && LabelField.BASIS !in other.conflicts &&
+                reviewLabel(this).none { it.field == field } && reviewLabel(other).none { it.field == field }) {
+                readings[field] = listOf(a, b)
+            }
+        }
     }
     compare(LabelField.CALORIES, calories, other.calories)
     compare(LabelField.PROTEIN, protein, other.protein)
     compare(LabelField.FAT, fat, other.fat)
     compare(LabelField.CARBS, carbs, other.carbs)
-    return without(suspect)
+    return without(suspect).copy(alternatives = readings)
 }
 
 internal fun ParsedLabel.fillConfirmed(first: String, second: String): ParsedLabel {

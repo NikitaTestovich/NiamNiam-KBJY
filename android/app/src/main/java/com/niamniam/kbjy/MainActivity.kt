@@ -37,6 +37,7 @@ import com.niamniam.kbjy.data.FoodSource
 import com.niamniam.kbjy.data.favoriteKey
 import com.niamniam.kbjy.data.isSavedCopyOf
 import com.niamniam.kbjy.data.StarterCatalog
+import com.niamniam.kbjy.data.SearchHistory
 import com.niamniam.kbjy.data.RegionalFood
 import com.niamniam.kbjy.data.RegionalSource
 import com.niamniam.kbjy.data.WATER_MEAL
@@ -140,13 +141,17 @@ class MainActivity : ComponentActivity() {
                 val downloadedIds by remember { database.downloadedCatalogDao().observeDownloadedFoodIds() }
                     .collectAsState(initial = emptyList())
                 val sharedFoodIds = remember(downloadedIds) { downloadedIds.toSet() }
-                var starterFoods by remember { mutableStateOf<List<Food>>(emptyList()) }
+                var originalFoods by remember { mutableStateOf<List<Food>>(emptyList()) }
                 var regionalFoods by remember { mutableStateOf<Map<RegionalSource, List<RegionalFood>>>(emptyMap()) }
+                val starterFoods = remember(originalFoods, regionalFoods) {
+                    StarterCatalog.currentFoods(originalFoods, regionalFoods.values)
+                }
                 LaunchedEffect(Unit) {
-                    starterFoods = withContext(Dispatchers.IO) { StarterCatalog.load(applicationContext) }
+                    val loaded = withContext(Dispatchers.IO) { StarterCatalog.load(applicationContext) }
                     regionalFoods = withContext(Dispatchers.IO) {
                         RegionalSource.entries.associateWith { StarterCatalog.loadRegional(applicationContext, it) }
                     }
+                    originalFoods = loaded
                 }
                 val scope = rememberCoroutineScope()
                 val manualFoodState = rememberSaveableStateHolder()
@@ -258,7 +263,7 @@ class MainActivity : ComponentActivity() {
                             theme = profileState?.profile?.theme ?: AppTheme.LIGHT
                             (goalOrigin ?: "settings").also { goalOrigin = null }
                         }
-                        "licenses", "themes", "privacy" -> "settings"
+                        "licenses", "themes", "privacy", "catalog" -> "settings"
                         "weight" -> weightReturnScreen
                         else -> {
                             val destination = if (entryDate != null) "history" else "today"
@@ -413,6 +418,8 @@ class MainActivity : ComponentActivity() {
                                 screen = "weight"
                             }
                             SettingsLink(if (english) "Reports" else "Отчёт", if (english) "Summary and XLSX export" else "Сводка и экспорт XLSX") { screen = "report" }
+                            SettingsLink(if (english) "Products" else "Продукты",
+                                if (english) "Search foods and prepared dishes" else "Поиск продуктов и готовых блюд") { screen = "catalog" }
                             Text(if (english) "App" else "Приложение", style = MaterialTheme.typography.titleMedium)
                             SettingsLink(if (english) "Theme" else "Тема", if (english) "Diary appearance" else "Оформление дневника") { screen = "themes" }
                             SettingsLink(if (english) "Updates" else "Обновления", if (english) "App and food catalog" else "Приложение и каталог продуктов") { screen = "updates" }
@@ -592,13 +599,16 @@ class MainActivity : ComponentActivity() {
                                 onRecognitionApplied = { recognizedLabel = null },
                                 onChanged = { manualFoodChanged = it })
                         } }
-                        "foods" -> Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        "foods", "catalog" -> Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val browseOnly = screen == "catalog"
+                            var previewFood by rememberSaveable(stateSaver = selectedFoodSaver) { mutableStateOf<Food?>(null) }
+                            val catalogList = androidx.compose.foundation.lazy.rememberLazyListState()
                             val query = foodQuery
                             var showSaved by rememberSaveable { mutableStateOf(false) }
                             var showFavorites by rememberSaveable { mutableStateOf(false) }
-                            val favoriteFoods = remember(pinned, foods, starterFoods, regionalFoods) {
+                            val favoriteFoods = remember(pinned, foods, originalFoods, regionalFoods) {
                                 if (pinned.isEmpty()) emptyList() else {
-                                    val cards = foods.asSequence() + starterFoods.asSequence() +
+                                    val cards = foods.asSequence() + originalFoods.asSequence() +
                                         regionalFoods.values.asSequence().flatten().map { it.food }
                                     val index = cards.filter { it.favoriteKey() in favorites.keys }.associateBy { it.favoriteKey() }
                                     pinned.mapNotNull { index[it] }
@@ -606,7 +616,7 @@ class MainActivity : ComponentActivity() {
                             }
                             fun openPortion(food: Food) {
                                 scannedCode = null
-                                selected = food
+                                if (browseOnly) previewFood = food else selected = food
                             }
                             fun startManual(name: String) {
                                 suggestedName = name
@@ -616,16 +626,26 @@ class MainActivity : ComponentActivity() {
                                 screen = "new"
                             }
                             var browseDishes by rememberSaveable { mutableStateOf(false) }
+                            previewFood?.let { food ->
+                                BackHandler { previewFood = null }
+                                BackButton(english, onClick = { previewFood = null })
+                                FoodNutritionCard(food, english)
+                                return@Column
+                            }
                             BackButton(english, onClick = {
-                                screen = if (choosingMeal) "choose-meal" else if (entryDate == null) "today" else "history"
+                                screen = if (browseOnly) "settings" else if (choosingMeal) "choose-meal" else if (entryDate == null) "today" else "history"
                                 if (!choosingMeal) entryDate = null
                                 scannedCode = null
                                 recognizedLabel = null
                             })
-                            Text(if (english) "Add to diary" else "Добавить в дневник", style = MaterialTheme.typography.headlineSmall)
-                            Text(mealName(meal, english) + (entryDate?.let { " · ${formatDiaryDate(LocalDate.parse(it), english)}" } ?: ""), style = MaterialTheme.typography.titleMedium)
+                            if (browseOnly) {
+                                Text(if (english) "Food catalog" else "Каталог продуктов", style = MaterialTheme.typography.headlineSmall)
+                            } else {
+                                Text(if (english) "Add to diary" else "Добавить в дневник", style = MaterialTheme.typography.headlineSmall)
+                                Text(mealName(meal, english) + (entryDate?.let { " · ${formatDiaryDate(LocalDate.parse(it), english)}" } ?: ""), style = MaterialTheme.typography.titleMedium)
+                            }
                             DiaryField(query, { foodQuery = it; lastAdded = null }, if (english) "Search" else "Поиск")
-                            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).testTag("food-tools"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (!browseOnly) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).testTag("food-tools"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = { startManual("") }, modifier = Modifier.weight(1f).fillMaxHeight(), shape = MaterialTheme.shapes.medium,
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)) { Text(if (english) "Create" else "Создать", textAlign = TextAlign.Center) }
                                 OutlinedButton(onClick = { scanError = false; scannedCode = null; screen = "scan" }, modifier = Modifier.weight(1f).fillMaxHeight(), shape = MaterialTheme.shapes.medium,
@@ -638,42 +658,53 @@ class MainActivity : ComponentActivity() {
                                 ) { Text(if (english) "Recipe" else "Рецепт", textAlign = TextAlign.Center) }
                             }
                             val search = remember(query) { StarterCatalog.Search(query) }
-                            val savedMatches = remember(foods, query, browseDishes, sharedFoodIds) {
+                            val barcodeIds = search.codeFragment?.let { digits ->
+                                key(digits) {
+                                    val ids by remember(dao, digits) { dao.observeBarcodeMatches(digits) }
+                                        .collectAsState(initial = emptyList())
+                                    remember(ids) { ids.toSet() }
+                                }
+                            }.orEmpty()
+                            val savedMatches = remember(foods, query, browseDishes, sharedFoodIds, barcodeIds) {
                                 foods.filter { (query.isNotBlank() || browseDishes == (it.id in sharedFoodIds)) &&
-                                    search.matches(it.name) }
+                                    (it.id in barcodeIds || search.matches(it.name)) }
                             }
-                            val available = remember(starterFoods, query, browseDishes) {
+                            val usage = if (query.isBlank()) emptyList() else
+                                remember(dao) { dao.observeSearchUsage() }.collectAsState(initial = emptyList()).value
+                            val history = remember(usage) { SearchHistory(usage) }
+                            val ordering = remember(search, history, barcodeIds) { search.order(history, barcodeIds) }
+                            val available = remember(starterFoods, ordering, browseDishes) {
                                 when {
-                                    query.isNotBlank() -> starterFoods.filter { search.matches(it.name) }.sortedBy { search.rank(it.name) }.take(100)
+                                    query.isNotBlank() -> starterFoods.filter { search.matches(it.name) }.sortedWith(ordering).take(100)
                                     browseDishes -> starterFoods.filter(StarterCatalog::isPreparedDish)
                                     else -> starterFoods.filterNot(StarterCatalog::isPreparedDish).take(36)
                                 }
                             }
-                            val regionalMatches = remember(regionalFoods, query, browseDishes) {
+                            val regionalMatches = remember(regionalFoods, ordering, browseDishes) {
                                 regionalFoods.mapValues { (_, entries) ->
-                                    search.regionalResults(entries, browseDishes)
+                                    search.regionalResults(entries, browseDishes, ordering)
                                 }
                             }
                             val unsaved = remember(savedMatches, available) {
                                 StarterCatalog.uniqueResults(savedMatches + available).filter { it.id == 0L }
                             }
-                            val ranked = remember(search, savedMatches, available, regionalMatches) {
+                            val ranked = remember(ordering, savedMatches, available, regionalMatches) {
                                 if (query.isBlank()) emptyList() else {
                                     val results = savedMatches + available + regionalMatches.values.flatten().map { it.food }
-                                    StarterCatalog.uniqueResults(results).sortedBy { search.rank(it.name) }
+                                    StarterCatalog.uniqueResults(results).sortedWith(ordering)
                                 }
                             }
                             lastAdded?.let {
                                 Text(if (english) "Added: $it" else "Добавлено: $it", color = MaterialTheme.colorScheme.primary,
                                     maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
-                            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            LazyColumn(Modifier.weight(1f), state = catalogList, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 if (query.isBlank()) {
                                     favoriteFoodsSection(favoriteFoods, english, showFavorites,
                                         { showFavorites = !showFavorites }, ::openPortion,
                                         { key, delta -> updateFavorites { favoritesDao.move(key, delta) } }, favorites.toggle)
                                 }
-                                if (query.isBlank()) item {
+                                if (!browseOnly && query.isBlank()) item {
                                     MealShortcuts(dao, saveDate, meal, mealName(meal, english), english) {
                                         screen = if (entryDate == null) "today" else "history"
                                         entryDate = null
@@ -690,7 +721,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 if (query.isNotBlank() && savedMatches.isEmpty() &&
                                     available.isEmpty() && regionalMatches.values.all { it.isEmpty() }) item {
-                                        TextButton(onClick = { startManual(query.trim()) }) {
+                                        if (!browseOnly) TextButton(onClick = { startManual(query.trim()) }) {
                                             Text(if (english) "Create food" else "Создать продукт")
                                         }
                                         Text(if (english) "No matches" else "Ничего не найдено",

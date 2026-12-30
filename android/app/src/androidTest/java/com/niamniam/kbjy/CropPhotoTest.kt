@@ -8,6 +8,8 @@ import android.graphics.Paint
 import android.media.ExifInterface
 import androidx.test.core.app.ApplicationProvider
 import com.niamniam.kbjy.scanner.CropBox
+import com.niamniam.kbjy.scanner.GalleryCopy
+import com.niamniam.kbjy.scanner.copyGalleryPhoto
 import com.niamniam.kbjy.scanner.decodePhoto
 import java.io.File
 import org.junit.Assert.*
@@ -53,6 +55,26 @@ class CropPhotoTest {
             }
             preview.recycle()
         }
+    }
+
+    @Test fun largeGalleryCropAfterRotationMatchesTheOriginal() = withJpeg(4608, 1536) { source ->
+        val bytes = source.readBytes()
+        val copy = File.createTempFile("gallery-crop", ".jpg", source.parentFile)
+        try {
+            assertEquals(GalleryCopy.COPIED, copyGalleryPhoto(copy) { source.inputStream() })
+            val preview = checkNotNull(decodePhoto(copy, turns = 1, preview = true))
+            assertEquals(1152, preview.height)
+            preview.recycle()
+            val corner = CropBox(0.0, 0.0, 0.5, 0.5)
+            val crop = checkNotNull(decodePhoto(copy, corner, turns = 1))
+            assertEquals(768, crop.width)
+            assertEquals(2304, crop.height)
+            assertTrue(Color.blue(crop.getPixel(384, 1152)) > 240)
+            crop.recycle()
+        } finally {
+            copy.delete()
+        }
+        assertArrayEquals(bytes, source.readBytes())
     }
 
     @Test fun smallRegionOfLargeJpegKeepsOriginalDetailWithinBudget() = withJpeg(4608, 1536) { file ->

@@ -17,8 +17,20 @@ class StarterCatalogTest {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val foods = StarterCatalog.load(context)
         val regional = RegionalSource.entries.map { StarterCatalog.loadRegional(context, it) }
-        assertEquals(5655, StarterCatalog.builtInCount(foods, regional))
-        assertEquals(5655, StarterCatalog.builtInCount(foods + foods.first(), regional + regional))
+        assertEquals(6652, StarterCatalog.builtInCount(foods, regional))
+        assertEquals(6652, StarterCatalog.builtInCount(foods + foods.first(), regional + regional))
+    }
+
+    @Test fun onlyReplacedRiceIsHiddenWhileTheRecipeIsAvailable() {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val foods = StarterCatalog.load(context)
+        val rice = foods.single { it.source == FoodSource.USDA_FNDDS && it.sourceRecordId == "2709007" }
+        val personal = rice.copy(source = FoodSource.LOCAL_MANUAL)
+        val recipes = StarterCatalog.loadRegional(context, RegionalSource.NIAMNIAM_RECIPES)
+        val current = StarterCatalog.currentFoods(foods + personal, listOf(recipes))
+        assertEquals(foods.filterNot { it == rice } + personal, current)
+        assertEquals(foods, StarterCatalog.currentFoods(foods, listOf(recipes.filterNot { it.id == "assembled-rice-vegetable" })))
+        assertEquals(true, foods.contains(rice))
     }
 
     @Test
@@ -144,11 +156,11 @@ class StarterCatalogTest {
     @Test
     fun knowsProvenanceOfBundledItemsAndCalculatedRecipeIngredients() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val removed = setOf("off_names.json", "off_regional_sample.json", "usda_branded_sample.json",
+        val removed = setOf("producer_labels.json", "off_names.json", "off_regional_sample.json", "usda_branded_sample.json",
             "usda_sr28_sample.json", "swedish_food_agency.json", "bls4_sample.json", "cofid_2021_sample.json")
         assertTrue(context.assets.list("")!!.none { it in removed })
-        val allowed = setOf(FoodSource.USDA_FNDDS, FoodSource.FNDDS_INGREDIENT, FoodSource.PRODUCER_LABEL)
-        assertTrue(StarterCatalog.load(context).all { it.source in allowed })
+        val allowed = setOf(FoodSource.USDA_FNDDS, FoodSource.FNDDS_INGREDIENT)
+        assertTrue(StarterCatalog.load(context).all { it.source in allowed || it.source == FoodSource.USDA_SR28 })
         assertTrue(StarterCatalog.loadRegional(context, RegionalSource.NIAMNIAM_RECIPES).all {
             it.ingredientSources.isNotEmpty() && allowed.containsAll(it.ingredientSources)
         })
@@ -265,12 +277,15 @@ class StarterCatalogTest {
     }
 
     @Test
-    fun producerLabelsReferToSpecificProductsAndHaveValuesPer100g() {
-        val labels = StarterCatalog.load(ApplicationProvider.getApplicationContext())
-            .filter { it.source == FoodSource.PRODUCER_LABEL }.associateBy { it.sourceRecordId }
-        assertEquals(121.0, labels.getValue("curd5").caloriesPer100, 0.0)
-        assertEquals(20.0, labels.getValue("cream20").fatPer100, 0.0)
-        assertEquals(350.0, labels.getValue("buckwheat").caloriesPer100, 0.0)
+    fun dairyRecipesUseTheGenericFoodsWithoutClaimingThePreviousFatPercentages() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val dairy = StarterCatalog.load(context).filter { it.source == FoodSource.USDA_FNDDS }
+            .associateBy { it.sourceRecordId }
+        assertFalse(StarterCatalog.matches(dairy.getValue("2705749").name, "Творог 5%"))
+        assertFalse(StarterCatalog.matches(dairy.getValue("2705614").name, "Сметана 20%"))
+        val recipes = StarterCatalog.loadRegional(context, RegionalSource.NIAMNIAM_RECIPES).associateBy { it.id }
+        assertEquals(260.81, recipes.getValue("baked-syrniki").food.caloriesPer100, 0.0)
+        assertEquals(33.42, recipes.getValue("fresh-shchi").food.caloriesPer100, 0.0)
     }
 
     @Test
@@ -279,6 +294,13 @@ class StarterCatalogTest {
         val cooked = StarterCatalog.load(context).single { StarterCatalog.matches(it.name, "гречка варёная") }
         val dry = StarterCatalog.load(context).single { StarterCatalog.matches(it.name, "гречка сухая") }
         assertFalse(StarterCatalog.matches(dry.name, "гречка варёная"))
+        assertTrue(StarterCatalog.matches(dry.name, "dry buckwheat"))
+        assertEquals(FoodSource.USDA_SR28, dry.source)
+        assertEquals("20009", dry.sourceRecordId)
+        assertEquals(346.0, dry.caloriesPer100, 0.0)
+        assertEquals(11.73, dry.proteinPer100, 0.0)
+        assertEquals(2.71, dry.fatPer100, 0.0)
+        assertEquals(74.95, dry.carbohydratePer100, 0.0)
         assertEquals("g", cooked.unit)
         assertEquals(92.0, cooked.caloriesPer100, 0.0)
         assertEquals(3.38, cooked.proteinPer100, 0.0)

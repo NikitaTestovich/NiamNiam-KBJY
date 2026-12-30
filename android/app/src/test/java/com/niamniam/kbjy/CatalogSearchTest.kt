@@ -1,11 +1,68 @@
 package com.niamniam.kbjy
 
 import com.niamniam.kbjy.data.StarterCatalog
+import com.niamniam.kbjy.data.SearchHistory
+import com.niamniam.kbjy.data.SearchUsage
+import com.niamniam.kbjy.data.Food
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CatalogSearchTest {
+    @Test fun allDishWordsBeatExtraIngredientsEvenWhenConnectorsAreOmitted() {
+        val lentils = StarterCatalog.Search("lentils couscous carrots")
+        val dish = "Чечевица с кускусом и морковью / Lentils with couscous and carrots"
+        assertTrue(lentils.rank(dish) < lentils.rank("Couscous with lentils, carrots and onions"))
+        assertTrue(lentils.rank("Lentils couscous carrots") < lentils.rank(dish))
+        val spinach = StarterCatalog.Search("шпинат киноа грибами")
+        assertTrue(spinach.rank("Шпинат с киноа и грибами") <
+            spinach.rank("Киноа со шпинатом, грибами и сметаной"))
+        val rice = StarterCatalog.Search("рис курицей горошком")
+        assertTrue(rice.rank("Рис с курицей, горошком") < rice.rank("Рис с курицей и горошком без соли"))
+        assertTrue(rice.rank("Рис с курицей и горошком") < rice.rank("Рис с курицей / Rice с горошком"))
+    }
+
+    @Test fun usageBreaksTiesWithoutOverridingBetterTextOrLinkedCodes() {
+        val exact = Food(1, "Milk", "ml", 40.0, 3.0, 1.0, 5.0)
+        val rare = exact.copy(id = 2, name = "Milk A")
+        val popular = exact.copy(id = 3, name = "Milk B")
+        val history = SearchHistory(listOf(SearchUsage("Milk B", "ml", 40.0, 3.0, 1.0, 5.0, 7)))
+        val search = StarterCatalog.Search("milk")
+        val foods = listOf(rare, popular, exact)
+        org.junit.Assert.assertEquals(listOf(exact, popular, rare), foods.sortedWith(search.order(history)))
+        org.junit.Assert.assertEquals(rare, foods.sortedWith(search.order(history, setOf(2L))).first())
+        org.junit.Assert.assertEquals(0, history.count(popular.copy(unit = "g")))
+        org.junit.Assert.assertEquals(0, history.count(popular.copy(proteinPer100 = 4.0)))
+        org.junit.Assert.assertEquals(7, history.count(popular.copy(fatPer100 = 1.0000001)))
+        org.junit.Assert.assertEquals(0, SearchHistory(emptyList()).count(popular))
+    }
+
+    @Test fun decimalFatAndBrandWorkAcrossLocales() {
+        val name = "Молоко 2,5 % · Ферма / Milk 2.5% · Farm"
+        for (query in listOf("ферма 2.5", "2,5% milk", "farm 2,5 %", "молоко 2.5%")) {
+            assertTrue(query, StarterCatalog.matches(name, query))
+        }
+        for (wrong in listOf("12,5%", "2.55%", "2%", "5%")) {
+            assertFalse(StarterCatalog.matches("Молоко $wrong", "молоко 2.5"))
+        }
+        assertFalse(StarterCatalog.matches("Молоко 2,5%", "5%"))
+        assertTrue(StarterCatalog.Search(" 3850 ").codeFragment == "3850")
+        for (query in listOf("123", "milk 1234", "2.5%", "123456789012345")) {
+            assertTrue(StarterCatalog.Search(query).codeFragment == null)
+        }
+    }
+
+    @Test fun oneTypoRanksAfterLiteralMatchesAndNeverChangesDigits() {
+        val name = "Молоко 2,5% · Ферма"
+        for (query in listOf("молко", "молокко", "малоко", "молкоо", "ферма молко 2.5")) {
+            assertTrue(query, StarterCatalog.matches(name, query))
+        }
+        assertTrue(StarterCatalog.matches("Chicken breast", "chikcen"))
+        assertFalse(StarterCatalog.matches(name, "малоко фрема"))
+        assertFalse(StarterCatalog.matches(name, "молоко 2.6"))
+        assertFalse(StarterCatalog.matches("рис", "лис"))
+        assertTrue(StarterCatalog.rank("Каша · Молко", "молко") < StarterCatalog.rank(name, "молко"))
+    }
     @Test fun reorderedWholeTitleBeatsLongerPrefixButKeepsExactTitleFirst() {
         val search = StarterCatalog.Search("  масло   подсолнечное ")
         val oil = "Подсолнечное масло / Sunflower oil"

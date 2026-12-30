@@ -23,6 +23,16 @@ class TemporaryFilesTest {
         assertTrue(setLastModified(now - age))
     }
 
+    @Test fun abandonedSecondPhotoIsCleanedOnlyAfterRelease() {
+        val candidate = fixture("camera/candidate.jpg")
+        TemporaryFiles.whileWriting(candidate) {
+            assertEquals(0L, files().clear().bytesFreed)
+            assertTrue(candidate.exists())
+        }
+        assertEquals(5L, files().clear().bytesFreed)
+        assertFalse(candidate.exists())
+    }
+
     @Test fun cleanupSkipsActiveAndUnrelatedFiles() {
         val active = listOf(photo, apk, report).map { fixture(it) }
         val unused = fixture("updates/update-99.apk")

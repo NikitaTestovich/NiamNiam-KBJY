@@ -43,7 +43,7 @@ def catalog_names(localized=True):
         alias = russian.get(identifier, prepared.get(identifier)) or translations.get(str(identifier))
         default_name = f'{alias} / {item["nameEn"]}' if alias else item["nameEn"]
         starter_names.append(basic_names.pop(("USDA_FNDDS", str(identifier)), default_name))
-    for asset, kind in [("fndds_ingredients", "FNDDS_INGREDIENT"), ("producer_labels", "PRODUCER_LABEL")]:
+    for asset, kind in [("fndds_ingredients", "FNDDS_INGREDIENT"), ("usda_dry_groats", "USDA_SR28")]:
         for item in json.loads((ASSETS / (asset + ".json")).read_text(encoding="utf-8"))["foods"]:
             name = basic_names.pop((kind, str(item["id"])), f'{item["nameRu"]} / {item["nameEn"]}')
             if kind == "FNDDS_INGREDIENT" and item["id"] == 2047:
@@ -54,7 +54,7 @@ def catalog_names(localized=True):
     reference_recipes = json.loads((ASSETS / "reference_recipes.json").read_text(encoding="utf-8"))["foods"]
     recipe_names = [f'{item["nameRu"]} / {item["nameEn"]}' for item in reference_recipes]
     return {
-        "FNDDS и производители": starter_names,
+        "USDA FNDDS и SR28": starter_names,
         "NiamNiam": recipe_names,
     }
 

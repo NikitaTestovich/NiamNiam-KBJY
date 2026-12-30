@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.googlecode.tesseract.android.TessBaseAPI
 import com.niamniam.kbjy.scanner.decodePhoto
 import com.niamniam.kbjy.scanner.evenLabelLighting
+import com.niamniam.kbjy.scanner.levelColumns
 import com.niamniam.kbjy.scanner.LabelBasis
 import com.niamniam.kbjy.scanner.LabelRecognizer
 import com.niamniam.kbjy.scanner.ParsedLabel
@@ -16,6 +17,11 @@ import com.niamniam.kbjy.scanner.RuledLabel
 import com.niamniam.kbjy.scanner.readCells
 import com.niamniam.kbjy.scanner.nutritionLines
 import com.niamniam.kbjy.scanner.readNutritionLines
+import com.niamniam.kbjy.scanner.readDrinkRow
+import com.niamniam.kbjy.scanner.readTableLines
+import com.niamniam.kbjy.scanner.readNutritionPanel
+import com.niamniam.kbjy.scanner.readPalePanel
+import com.niamniam.kbjy.scanner.confirmNutritionPanel
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -23,6 +29,141 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class LabelRecognizerTest {
+    @Test fun lightPrintNeedsClearSpaceBeforeTheAmountColumn() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val image = Bitmap.createBitmap(640, 320, Bitmap.Config.ARGB_8888)
+        try {
+            image.eraseColor(android.graphics.Color.WHITE)
+            val canvas = android.graphics.Canvas(image)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = 24f
+                color = android.graphics.Color.rgb(145, 174, 192)
+            }
+            canvas.drawRect(20f, 90f, 620f, 240f, paint)
+            paint.color = android.graphics.Color.WHITE
+            canvas.drawText("Жиры", 42f, 173f, paint)
+            canvas.drawText("1,5 г", 545f, 173f, paint)
+            canvas.drawText("Углеводы", 42f, 223f, paint)
+            canvas.drawText("4,7 г", 545f, 223f, paint)
+            paint.color = android.graphics.Color.BLACK
+            canvas.drawText("Пищевая ценность 100 г продукта", 40f, 65f, paint)
+            canvas.drawText("186,4 кДж (44,3 ккал)", 384f, 286f, paint)
+            LabelRecognizer.recognize(context, image)
+            val root = File(context.filesDir, "tesseract")
+            assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, 44.3, null, 1.5, 4.7), readPalePanel(root, image))
+            paint.color = android.graphics.Color.WHITE
+            canvas.drawText("2,5 г", 350f, 173f, paint)
+            assertEquals(null, readPalePanel(root, image))
+        } finally {
+            image.recycle()
+        }
+    }
+
+    @Test fun horizontalPanelKeepsProteinFromItsOwnColumn() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val source = Bitmap.createBitmap(1200, 620, Bitmap.Config.ARGB_8888)
+        val api = TessBaseAPI()
+        try {
+            source.eraseColor(android.graphics.Color.WHITE)
+            val canvas = android.graphics.Canvas(source)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 48f }
+            canvas.drawText("Пищевая ценность 100 г продукта", 80f, 85f, paint)
+            listOf("Белки", "Жиры", "Углеводы").forEachIndexed { index, name ->
+                val x = 70f + 375 * index
+                canvas.drawText(name, x, 200f, paint)
+                canvas.drawText(listOf("12,5 г", "5,5 г", "2,0 г")[index], x, 290f, paint)
+            }
+            canvas.drawText("Энергетическая ценность (калорийность)", 70f, 405f, paint)
+            canvas.drawText("452 кДж/108 ккал", 260f, 505f, paint)
+            LabelRecognizer.recognize(context, source)
+            check(api.init(File(context.filesDir, "tesseract").absolutePath, "rus"))
+            api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT)
+            val diagnostic = mutableListOf<String>()
+            val result = confirmNutritionPanel(108) { scale ->
+                val image = Bitmap.createScaledBitmap(source, source.width * scale / 165, source.height, true)
+                try {
+                    api.setImage(image)
+                    diagnostic += api.getUTF8Text().orEmpty()
+                    readNutritionPanel(readTableLines(api)) { "" }
+                } finally {
+                    api.clear()
+                    if (image !== source) image.recycle()
+                }
+            }
+            assertEquals(diagnostic.toString(), ParsedLabel(LabelBasis.PER_100_GRAMS, 108.0, 12.5, 5.5, 2.0), result)
+        } finally {
+            api.recycle()
+            source.recycle()
+        }
+    }
+
+    @Test fun smallRussianFatDigitIsReadFromTheImage() {
+        val expected = ParsedLabel(LabelBasis.PER_100_GRAMS, 120.0, 5.0, 3.0, 20.0)
+        for (width in listOf(480, 720, 960)) verifyLabel("nutrition-ru.png", expected, width)
+    }
+
+    @Test fun smallPrintNeedsTheRightBasisAndBothColumnsInTheRightOrder() {
+        verifyLabel("nutrition-en.png", ParsedLabel(LabelBasis.PER_100_GRAMS, 120.0, 5.0, 3.0, 20.0), 480)
+        verifyLabel("nutrition-drink-ru.png", ParsedLabel(LabelBasis.PER_100_MILLILITERS, 45.0, 0.5, 0.1, 10.2), 480)
+        val table = ParsedLabel(LabelBasis.PER_100_GRAMS, 200.0, 10.0, 8.0, 22.0)
+        for (width in listOf(480, 960)) verifyLabel("nutrition-two-columns.png", table, width)
+    }
+
+    @Test fun readsSharedUnitsFromAPrintedTwoColumnLabel() {
+        checkServingLabel("Energy (kcal)    200    100")
+    }
+
+    @Test fun readsTwoPrintedEnergyPairs() {
+        checkServingLabel("Energy (kJ/kcal) 840/200 420/100")
+    }
+
+    private fun checkServingLabel(energy: String) {
+        val source = Bitmap.createBitmap(1320, 620, Bitmap.Config.ARGB_8888)
+        try {
+            source.eraseColor(android.graphics.Color.WHITE)
+            val canvas = android.graphics.Canvas(source)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 64f }
+            listOf("Per 100 g    Per serving (50 g)", energy,
+                "Protein (g)    10    5", "Fat (g)    8    4", "Carbohydrates (g)    22    11")
+                .forEachIndexed { index, text -> canvas.drawText(text, 60f, 100f + index * 110f, paint) }
+            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            val result = LabelRecognizer.recognize(context, source)
+            val expected = ParsedLabel(LabelBasis.PER_100_GRAMS, 200.0, 10.0, 8.0, 22.0)
+            val diagnostic = if (result == expected) "" else listOf("eng+rus", "eng").joinToString("\n") {
+                readDiagnosticText(context, source, it).orEmpty()
+            }
+            assertEquals(diagnostic, expected, result)
+        } finally {
+            source.recycle()
+        }
+    }
+
+    @Test fun repeatReadsOnlyTheCombinedRowInsideTheNutritionPanel() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val source = Bitmap.createBitmap(1500, 360, Bitmap.Config.ARGB_8888)
+        val api = TessBaseAPI()
+        try {
+            source.eraseColor(android.graphics.Color.WHITE)
+            val canvas = android.graphics.Canvas(source)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 52f }
+            listOf("Пищевая ценность 100 мл молока", "Белки - 3,1 г Жиры - 3,2 г Углеводы - 4,7 г",
+                "Энергетическая ценность 250 кДж / 60 ккал").forEachIndexed { index, text ->
+                canvas.drawText(text, 25f, 75f + index * 100f, paint)
+            }
+            LabelRecognizer.recognize(context, source)
+            val root = File(context.filesDir, "tesseract")
+            check(api.init(root.absolutePath, "eng+rus"))
+            api.setImage(source)
+            api.getUTF8Text()
+            val row = checkNotNull(nutritionLines(api).macros)
+            val read = readDrinkRow(root, source, row).replace(',', '.')
+            org.junit.Assert.assertTrue(read, "3.1" in read && "3.2" in read && "100" !in read && "ккал" !in read)
+        } finally {
+            api.recycle()
+            source.recycle()
+        }
+    }
+
     @Test fun readsThreeSeparateNamedCellsWithoutTheirNeighboursOnPalePaper() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val bitmap = Bitmap.createBitmap(1200, 720, Bitmap.Config.ARGB_8888)
@@ -74,7 +215,9 @@ class LabelRecognizerTest {
             check(api.init(root.absolutePath, "rus"))
             api.setImage(source)
             api.getUTF8Text()
-            val lines = nutritionLines(api)
+            val detected = nutritionLines(api)
+            assertEquals(null, detected.macros)
+            val lines = detected.anchors
             assertEquals(2, lines.size)
             val raw = readNutritionLines(root, source, lines)
             org.junit.Assert.assertTrue(raw, "100" in raw && "120" in raw && "Белки" !in raw)
@@ -99,6 +242,27 @@ class LabelRecognizerTest {
         } finally {
             mixed.recycle()
             isolated.recycle()
+            source.recycle()
+        }
+    }
+
+    @Test fun shadedEdgeAndBrightCentreKeepTheirOwnContrast() {
+        val source = Bitmap.createBitmap(19, 2, Bitmap.Config.ARGB_8888)
+        fun grey(tone: Int) = android.graphics.Color.rgb(tone, tone, tone)
+        for (x in 0 until source.width) {
+            val background = if (x < 16) 240 else 60
+            source.setPixel(x, 0, grey(background))
+            source.setPixel(x, 1, grey(background - 30))
+        }
+        val result = levelColumns(source)
+        try {
+            for (x in listOf(0, 18)) {
+                assertEquals(grey(255), result.getPixel(x, 0))
+                assertEquals(grey(0), result.getPixel(x, 1))
+            }
+            assertEquals(grey(60), source.getPixel(18, 0))
+        } finally {
+            result.recycle()
             source.recycle()
         }
     }
@@ -174,11 +338,15 @@ class LabelRecognizerTest {
         }
     }
 
-    private fun verifyLabel(filename: String, expected: ParsedLabel) {
+    private fun verifyLabel(filename: String, expected: ParsedLabel, width: Int? = null) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        val image = instrumentation.context.assets.open("ocr/$filename").use { stream ->
+        val source = instrumentation.context.assets.open("ocr/$filename").use { stream ->
             checkNotNull(BitmapFactory.decodeStream(stream)) { "Could not decode $filename" }
+        }
+        val image = if (width == null) source else {
+            Bitmap.createScaledBitmap(source, width, Math.round(width.toFloat() * source.height / source.width), true)
+                .also { if (it !== source) source.recycle() }
         }
         try {
             val result = LabelRecognizer.recognize(context, image)

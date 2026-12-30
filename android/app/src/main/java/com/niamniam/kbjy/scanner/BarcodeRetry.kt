@@ -3,6 +3,7 @@ package com.niamniam.kbjy.scanner
 import android.graphics.Bitmap
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.BarcodeScanner
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.google.zxing.BarcodeFormat
@@ -19,7 +20,9 @@ import com.google.zxing.common.HybridBinarizer
 import java.util.concurrent.ExecutionException
 
 /** Runs on a worker thread. A narrow or sideways EAN can escape the first pass. */
-internal fun completeCodes(photo: Bitmap, primary: List<DetectedCode>): List<DetectedCode> {
+internal fun completeCodes(
+    photo: Bitmap, primary: List<DetectedCode>, primaryScanner: BarcodeScanner? = null,
+): List<DetectedCode> {
     val hasProduct = primary.any { it.product && it.usable() }
     val hasQr = primary.any { it.format == Barcode.FORMAT_QR_CODE && it.usable() }
     if (hasProduct && hasQr) return primary
@@ -58,10 +61,11 @@ internal fun completeCodes(photo: Bitmap, primary: List<DetectedCode>): List<Det
             ?: readStripedEan(rotated, h, w)
             ?: readShadedEan(image)
             ?: readShadedEan(sideways)
+            ?: if (minOf(w, h) >= 40) slantedEan(image.blackMatrix) else null
     }
     return buildList {
         addAll(primary)
-        if (ean != null) add(DetectedCode(Barcode.FORMAT_EAN_13, ean))
+        if (ean != null) add(DetectedCode(if (ean.length == 8) Barcode.FORMAT_EAN_8 else Barcode.FORMAT_EAN_13, ean))
         if (!hasQr && (hasProduct || primary.none { it.usable() })) {
             // Once a product is known, only try the inexpensive whole-frame QR pass.
             val qr = read(BinaryBitmap(GlobalHistogramBinarizer(source)), BarcodeFormat.QR_CODE)
@@ -71,16 +75,19 @@ internal fun completeCodes(photo: Bitmap, primary: List<DetectedCode>): List<Det
         if (none { it.usable() }) {
             read(image, BarcodeFormat.DATA_MATRIX)?.let { add(DetectedCode(Barcode.FORMAT_DATA_MATRIX, it)) }
         }
-        if (none { it.usable() }) addAll(scanSquareEnds(photo))
+        if (none { it.usable() }) addAll(scanSquareEnds(photo, primaryScanner))
+        if (none { it.usable() }) {
+            readObliqueQr(luminance, w, h)?.let { add(DetectedCode(Barcode.FORMAT_QR_CODE, it)) }
+        }
     }
 }
 
 // On elongated pictures a small QR can disappear when the detector scales the full frame.
 // Check both ends, keeping conflicting products for the choice dialog.
-private fun scanSquareEnds(photo: Bitmap): List<DetectedCode> {
+private fun scanSquareEnds(photo: Bitmap, primaryScanner: BarcodeScanner?): List<DetectedCode> {
     val side = minOf(photo.width, photo.height)
     if (side < 100 || maxOf(photo.width, photo.height) * 2 < 3 * side) return emptyList()
-    val scanner = BarcodeScanning.getClient()
+    val scanner = primaryScanner ?: BarcodeScanning.getClient()
     try {
         return buildList {
             for (end in 0..1) {
@@ -100,7 +107,7 @@ private fun scanSquareEnds(photo: Bitmap): List<DetectedCode> {
             }
         }
     } finally {
-        scanner.close()
+        if (primaryScanner == null) scanner.close()
     }
 }
 
@@ -148,10 +155,22 @@ private fun readQrRegions(source: PlanarYUVLuminanceSource): String? {
 
 // A single scan line through glare or a damaged bar can yield a different valid checksum.
 // Average three adjacent rows and require the same digits on two disjoint strips.
-private fun readStripedEan(bytes: ByteArray, width: Int, height: Int): String? {
+internal fun readStripedEan(bytes: ByteArray, width: Int, height: Int): String? {
     if (width < 95 || height < 6) return null
     val reader = EAN13Reader()
+    fun decode(row: BitArray): String? {
+        for (direction in 0..1) {
+            if (direction == 1) row.reverse()
+            try {
+                return reader.decodeRow(0, row, null).text
+            } catch (_: ReaderException) {
+                // Try the other direction before changing the bars.
+            }
+        }
+        return null
+    }
     val seen = mutableSetOf<String>()
+    val widened = mutableSetOf<String>()
     val stride = maxOf(3, height / 512)
     val pixels = ByteArray(width)
     for (scale in if (width >= 4 * 95) listOf(1, 4) else listOf(1)) {
@@ -175,16 +194,17 @@ private fun readStripedEan(bytes: ByteArray, width: Int, height: Int): String? {
             } catch (_: NotFoundException) {
                 continue
             }
-            for (direction in 0..1) {
-                if (direction == 1) bits.reverse()
-                val code = try {
-                    reader.decodeRow(0, bits, null).text
-                } catch (_: ReaderException) {
-                    continue
-                }
+            val code = decode(bits)
+            if (code != null) {
                 if (!seen.add(code)) return code
-                break
+                continue
             }
+            // Thin ink can lose one pixel per black run. Keep these votes separate
+            // and never widen a downsampled row or count a strip twice.
+            if (scale != 1 || width < 2 * 95) continue
+            for (x in width - 1 downTo 1) if (bits[x - 1]) bits.set(x)
+            val retry = decode(bits) ?: continue
+            if (!widened.add(retry)) return retry
         }
     }
     return null

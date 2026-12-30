@@ -1,19 +1,26 @@
 const { readFileSync, writeFileSync } = require('node:fs');
-const { proposalColumns, validateCard } = require('./Intake.js');
+const { proposalColumns, validateCard, validateBarcodes } = require('./Intake.js');
 
 function exportApproved({ values }) {
   if (!Array.isArray(values) || !Array.isArray(values[0]) ||
-      values[0].length !== proposalColumns.length ||
-      proposalColumns.some((column, index) => values[0][index] !== column)) {
+      ![12, 13].includes(values[0].length) ||
+      values[0].some((column, index) => proposalColumns[index] !== column)) {
     throw new Error('Unexpected proposal headers');
   }
   const ids = new Set();
+  const seen = new Set();
   const cards = [];
   for (const [index, row] of values.slice(1).entries()) {
     if (row[2] !== 'approved') continue;
     const [id, , , name, unit, kcal, protein, fat, carbs, source, ingredients, cookedGrams] = row;
     try {
       const card = { id, name, unit, kcal, protein, fat, carbs, source };
+      if (row.length > values[0].length) throw new Error('Unexpected columns');
+      if (row.length === 13 && row[12] !== '') {
+        if (typeof row[12] !== 'string') throw new Error('Invalid barcode cell');
+        card.barcodes = JSON.parse(row[12]);
+        validateBarcodes(card.barcodes, seen);
+      }
       if (source === 'recipe') {
         card.ingredients = JSON.parse(ingredients);
         card.cookedGrams = cookedGrams;
@@ -26,7 +33,7 @@ function exportApproved({ values }) {
       throw new Error(`Invalid approved proposal at row ${index + 2}`, { cause: error });
     }
   }
-  return { schemaVersion: 1, cards };
+  return { schemaVersion: cards.some(card => card.barcodes) ? 2 : 1, cards };
 }
 
 if (require.main === module) {

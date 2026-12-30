@@ -188,6 +188,8 @@ class DiaryDatabaseTest {
     @Test
     fun migratesV8KeepingRevisionWithoutInventingADate() = verifyMigrationFrom(8)
 
+    @Test fun migratesV9WithoutChangingPersonalCodes() = verifyMigrationFrom(9)
+
     private fun verifyMigrationFrom(version: Int): Unit = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "migration-${version}-${UUID.randomUUID()}.db"
@@ -202,6 +204,7 @@ class DiaryDatabaseTest {
                     DiaryDatabase.migration1To2, DiaryDatabase.migration2To3,
                     DiaryDatabase.migration3To4, DiaryDatabase.migration4To5, DiaryDatabase.migration5To6,
                     DiaryDatabase.migration6To7, DiaryDatabase.migration7To8, DiaryDatabase.migration8To9,
+                    DiaryDatabase.migration9To10,
                 ).build()
             try {
                 val diary = db.diaryDao()
@@ -210,10 +213,15 @@ class DiaryDatabaseTest {
                     DiaryEntry(1, "2026-11-20", "lunch", "Рис", 150.0, "г", 180.0, 4.0, 1.0, 40.0, 0.0),
                     DiaryEntry(2, "2026-11-20", "snack", "Сок", 250.0, "мл", 100.0, 0.0, 0.0, 25.0, 250.0),
                 ), entries)
-                assertEquals(9, db.openHelper.readableDatabase.version)
+                assertEquals(10, db.openHelper.readableDatabase.version)
+                if (version == 9) {
+                    assertEquals(1, db.downloadedCatalogDao().schema())
+                    assertEquals(17L, db.downloadedCatalogDao().revision())
+                    assertEquals(12345L, db.downloadedCatalogDao().lastAppliedAtMillis())
+                }
                 assertTrue(db.favoriteDao().observeKeys().first().isEmpty())
                 if (version == 8) assertEquals(17L, db.downloadedCatalogDao().revision())
-                assertNull(db.downloadedCatalogDao().lastAppliedAtMillis())
+                if (version < 9) assertNull(db.downloadedCatalogDao().lastAppliedAtMillis())
                 assertEquals(if (version >= 6) listOf(3L) else emptyList<Long>(),
                     db.downloadedCatalogDao().observeDownloadedFoodIds().first())
                 val rice = Food(1, "Рис", "г", 120.0, 2.5, 0.5, 27.0, 150.0.takeIf { version >= 4 })
@@ -292,6 +300,11 @@ class DiaryDatabaseTest {
         if (version >= 8) {
             db.execSQL("CREATE TABLE catalog_state (id INTEGER NOT NULL PRIMARY KEY, revision INTEGER NOT NULL)")
             db.execSQL("INSERT INTO catalog_state VALUES (1, 17)")
+        }
+        if (version >= 9) {
+            db.execSQL("ALTER TABLE catalog_state ADD COLUMN lastAppliedAtMillis INTEGER")
+            db.execSQL("UPDATE catalog_state SET lastAppliedAtMillis = 12345")
+            db.execSQL("CREATE TABLE favorites (kind TEXT NOT NULL, recordId TEXT NOT NULL, position INTEGER NOT NULL, PRIMARY KEY(kind, recordId))")
         }
         db.version = version
     }

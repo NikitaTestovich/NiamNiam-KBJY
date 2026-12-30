@@ -51,6 +51,15 @@ internal fun BarcodeScreen(
         )
         if (busy) Text(if (english) "Reading code…" else "Считываем код…")
         else CaptureScreen(english = english, forBarcode = true, onManualEntry = onManual,
+            onLiveCode = { result ->
+                failed = false
+                informationalQr = false
+                when (result) {
+                    CodeSelection.Empty -> failed = true
+                    is CodeSelection.Selected -> accept(result.code)
+                    is CodeSelection.Choose -> options = result.options
+                }
+            },
             onImageCaptured = { bitmap ->
                 failed = false
                 informationalQr = false
@@ -58,13 +67,15 @@ internal fun BarcodeScreen(
                 val scanner = BarcodeScanning.getClient()
                 scanner.process(InputImage.fromBitmap(bitmap, 0))
                     .addOnCompleteListener { task ->
-                        scanner.close()
                         scope.launch(Dispatchers.Main.immediate, start = CoroutineStart.UNDISPATCHED) {
                             val result = try {
                                 val codes = if (task.isSuccessful) task.result else emptyList()
                                 val primary = codes.mapNotNull { code -> code.rawValue?.let { DetectedCode(code.format, it) } }
-                                withContext(Dispatchers.Default) { selectCode(completeCodes(bitmap, primary)) }
+                                withContext(Dispatchers.Default) {
+                                    selectCode(completeCodes(bitmap, primary, scanner.takeIf { task.isSuccessful }))
+                                }
                             } finally {
+                                scanner.close()
                                 bitmap.recycle()
                             }
                             if (!isActive) return@launch

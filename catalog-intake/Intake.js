@@ -1,6 +1,24 @@
 const submissionFields = new Set(['id', 'invite', 'name', 'unit', 'kcal', 'protein', 'fat', 'carbs', 'source', 'ingredients', 'cookedGrams']);
 const proposalColumns = ['id', 'received_at', 'status', 'name', 'unit', 'kcal', 'protein', 'fat', 'carbs', 'source', 'ingredients_json', 'cooked_grams'];
 
+submissionFields.add('barcodes');
+proposalColumns.push('barcodes_json');
+
+function validateBarcodes(codes, seen = new Set()) {
+  if (!Array.isArray(codes) || codes.length > 8) throw new Error('invalid_barcodes');
+  for (const code of codes) {
+    if (typeof code !== 'string' || ![8, 12, 13, 14].includes(code.length) ||
+        /[^0-9]/.test(code) || /^0+$/.test(code)) throw new Error('invalid_barcode');
+    let sum = 0;
+    for (let i = 0; i < code.length; i++) {
+      sum += Number(code[code.length - i - 1]) * (i % 2 ? 3 : 1);
+    }
+    const key = code.padStart(14, '0');
+    if (sum % 10 || seen.has(key)) throw new Error('invalid_or_duplicate_barcode');
+    seen.add(key);
+  }
+}
+
 function validateSubmission(body) {
   if (typeof body !== 'string' || body.length > 16000) throw new Error('invalid_body');
   const value = JSON.parse(body);
@@ -19,6 +37,7 @@ function validateCard(value) {
     throw new Error('invalid_card');
   }
   if (value.source === 'recipe') {
+    if ('barcodes' in value) throw new Error('unexpected_barcodes');
     if (value.unit !== 'g' || !number(value.cookedGrams, 100000) || value.cookedGrams === 0 ||
         !Array.isArray(value.ingredients) || value.ingredients.length < 1 || value.ingredients.length > 40 ||
         value.ingredients.some(item => !item || Object.keys(item).some(key => !['name', 'amount', 'unit'].includes(key)) ||
@@ -28,10 +47,11 @@ function validateCard(value) {
   } else if ('ingredients' in value || 'cookedGrams' in value) {
     throw new Error('unexpected_recipe');
   }
+  if ('barcodes' in value) validateBarcodes(value.barcodes);
   return value;
 }
 
-if (typeof module !== 'undefined') module.exports = { proposalColumns, validateCard };
+if (typeof module !== 'undefined') module.exports = { proposalColumns, validateCard, validateBarcodes };
 
 function receiveSubmission(body, deps) {
   let card;
@@ -39,6 +59,7 @@ function receiveSubmission(body, deps) {
   catch (_) { return { ok: false, error: 'invalid_submission' }; }
   const row = [card.id, deps.now(), 'pending', card.name.trim(), card.unit, card.kcal, card.protein,
     card.fat, card.carbs, card.source, card.ingredients ? JSON.stringify(card.ingredients) : '', card.cookedGrams ?? ''];
+  if (card.barcodes?.length) row.push(JSON.stringify(card.barcodes));
   return { ok: true, id: card.id, duplicate: !deps.appendOnce(card.id, row) };
 }
 
@@ -70,7 +91,11 @@ function doPost(event) {
           if (ids.some(cell => cell[0] === id)) return false;
           if (ids.length >= 5001) throw new Error('paused');
           reserveSubmission(properties, Date.now());
-          Sheets.Spreadsheets.Values.append({ values: [row] }, spreadsheetId, 'Proposals!A:L', {
+          if (row.length === 13) {
+            const header = Sheets.Spreadsheets.Values.get(spreadsheetId, 'Proposals!A1:M1').values?.[0];
+            if (!header || proposalColumns.some((key, index) => header[index] !== key)) throw new Error('missing_header');
+          }
+          Sheets.Spreadsheets.Values.append({ values: [row] }, spreadsheetId, row.length === 13 ? 'Proposals!A:M' : 'Proposals!A:L', {
             valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
           });
           return true;

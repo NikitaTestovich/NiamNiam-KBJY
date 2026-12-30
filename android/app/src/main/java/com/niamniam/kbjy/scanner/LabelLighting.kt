@@ -4,6 +4,33 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.core.graphics.createBitmap
 
+// Normalize narrow vertical strips independently so the bright centre of a tub
+// doesn't drown out the print on its shaded edge.
+internal fun levelColumns(source: Bitmap): Bitmap {
+    val w = source.width
+    val h = source.height
+    val pixels = IntArray(w * h)
+    source.getPixels(pixels, 0, w, 0, 0, w, h)
+    val band = maxOf(8, h / 8)
+    for (x in 0 until w step band) {
+        val end = minOf(w, x + band)
+        var low = 255
+        var high = 0
+        for (y in 0 until h) for (i in y * w + x until y * w + end) {
+            val p = pixels[i]
+            val tone = ((p shr 16 and 255) + 2 * (p shr 8 and 255) + (p and 255)) / 4
+            pixels[i] = tone
+            low = minOf(low, tone)
+            high = maxOf(high, tone)
+        }
+        for (y in 0 until h) for (i in y * w + x until y * w + end) {
+            val t = (pixels[i] - low) * 255 / maxOf(12, high - low)
+            pixels[i] = Color.rgb(t, t, t)
+        }
+    }
+    return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
+}
+
 // Remove slow changes in brightness while preserving small dark strokes on a shaded label.
 // Rolling column sums keep the cost linear in the pixel count regardless of the window size.
 internal fun evenLabelLighting(

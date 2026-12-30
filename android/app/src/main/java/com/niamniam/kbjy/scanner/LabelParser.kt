@@ -11,6 +11,7 @@ data class ParsedLabel(
     val fat: Double?,
     val carbs: Double?,
     val conflicts: Set<LabelField> = emptySet(),
+    val alternatives: Map<LabelField, List<Double>> = emptyMap(),
 )
 
 object LabelParser {
@@ -28,6 +29,7 @@ object LabelParser {
         LabelBasis.PER_100_GRAMS to Regex(
             perHundred + """(?:г(?:продукта|рамм(?:ов)?)?|g(?:rams?)?)""" + end +
                 """|(?<![\p{L}\d.,])100\s*г\s*продукта\s+содерж""" +
+                "|(" + start + nutrition + """)\s*:?\s*100\s*гхлопьев\s*:\s*(?=белки|жиры|углеводы)""" +
                 "|" + productBasis + "г" + productRow,
         ),
         LabelBasis.PER_100_MILLILITERS to Regex(
@@ -38,9 +40,7 @@ object LabelParser {
             start + """(?:на\s+(?:(?:1|одну)\s+)?порцию|на\s+ломтик|в\s+одной\s+порции|per\s+(?:1\s+)?(?:serving|slice))""" + end,
         ),
     )
-    private val columnGap = Regex(
-        """[\p{Zs}\t|:/_—–-]*(?:\(?[\p{Zs}\t]*\d+(?:[.,]\d+)?[\p{Zs}\t]*(?:мл|ml|г|g)[\p{Zs}\t]*\)?[\p{Zs}\t|:/_—–-]*)?"""
-    )
+    private val columnDivider = Regex("""[\p{Zs}\t|:/_—–-]+$""")
     // A printed divider can add one stray OCR character attached to the next heading.
     private val dividerNoise = Regex("""([|_—–-])[a-zа-я]$""")
 
@@ -63,7 +63,17 @@ object LabelParser {
     private val continuedEnergy = Regex(
         """(энергетическая[ \t]+ценность(?:[ \t]*\(калорийность\))?)[ \t]*[-—–:]?[ \t]*\r?\n(?=[ \t|а_]*\d+(?:[.,]\d+)?\s*(?:кдж|ккал))"""
     )
-    private val fatSubtype = Regex("""\b(?:(?:mono|poly)?unsaturated|saturated|trans)\s*fat\b""")
+    private val sugarHeading = Regex("""сахар|sugar""")
+    // OCR can join a printed unit to the next heading, putting both values on one row.
+    private val joinedGramUnit = Regex(
+        """(\d[ \t]*(?:м?г|m?g))(?=белк|жир|углевод|protein|fat\b|carbohydrate|carbs\b)"""
+    )
+    // Keep subtype amounts out of the total even when OCR lost the total's heading.
+    private val fatSubtype = Regex(
+        """\b(?:(?:mono|poly)?unsaturated|saturated|trans)\s*fat\b""" +
+            """|(?<!\p{L})(?:(?:моно|поли)?не)?насыщенн[а-яё]*(?:\s+жир[а-яё]*)?""" +
+            """|(?<!\p{L})транс[\s-]*жир[а-яё]*|(?<!\p{L})жирн[а-яё]*\s+кислот[а-яё]*"""
+    )
 
     internal fun hasBasisHeader(text: String): Boolean {
         val normalized = text.lowercase(Locale.ROOT)
@@ -75,21 +85,42 @@ object LabelParser {
 
     fun parse(text: String): ParsedLabel = parse(text, allowRussianGramLookalike = false)
 
+    internal fun confirmedServingRows(text: String, english: String): ParsedLabel? {
+        val column = findColumn(english.lowercase(Locale.ROOT)) ?: return null
+        val factor = column.factor ?: return null
+        val original = text.lowercase(Locale.ROOT)
+        if (!matchingServingHeader(original, column.index, factor)) return null
+        return parseRows(original, column, false)
+    }
+
     internal fun parse(text: String, allowRussianGramLookalike: Boolean): ParsedLabel {
         val normalized = text.lowercase(Locale.ROOT)
         val column = findColumn(normalized) ?: return ParsedLabel(null, null, null, null, null,
             if (hasBasisHeader(normalized)) setOf(LabelField.BASIS) else emptySet())
+        return parseRows(normalized, column, allowRussianGramLookalike)
+    }
+
+    // The caller has already checked the printed header in two readings of this panel.
+    internal fun parseConfirmedRows(rows: String, basis: LabelBasis): ParsedLabel =
+        parseRows(rows.lowercase(Locale.ROOT), Column(basis, 0, 1), false)
+
+    private fun parseRows(normalized: String, column: Column, allowRussianGramLookalike: Boolean): ParsedLabel {
         val conflicts = mutableSetOf<LabelField>()
 
         // A single printed line may contain several nutrients. Restrict each number to its own field.
         val rows = if (column.basis == LabelBasis.PER_SERVING && "nutrition facts" in normalized) {
             normalized.replace(usCalories, "calories $1 kcal")
         } else normalized
-        val aligned = if (column.count == 1) expandRowUnits(alignMacroRows(rows), column.basis) else rows
+        val aligned = when {
+            column.count == 1 -> expandRowUnits(alignMacroRows(rows), column.basis)
+            column.factor != null -> expandServingUnits(rows)
+            else -> rows
+        }
         val lines = aligned.replace(wrappedEnergyTitle, "энергетическая ценность")
             .replace(splitEnergyPair, "$1 ")
             .replace(continuedEnergy, "$1 ")
             .replace(fatSubtype, "\n")
+            .replace(joinedGramUnit, "$1\n")
             .split(Regex("""\r?\n|(?<![а-яёa-z])(?=белк|жир|углевод|пищевые\s+волокна|protein|fat\b|carbohydrate|carbs\b)"""))
         fun findValue(field: LabelField, names: Regex, unit: Regex): Double? {
             val matching = lines.mapNotNull { line ->
@@ -97,8 +128,13 @@ object LabelParser {
             }
             if (matching.size > 1) conflicts += field
             if (matching.size != 1) return null
-            val row = matching.single()
+            val raw = matching.single()
+            // OCR can join a total and its sugar breakdown on the same line.
+            val row = if (field == LabelField.CARBS) raw.take(sugarHeading.find(raw)?.range?.first ?: raw.length) else raw
             val matches = unit.findAll(row).toList()
+            // A missing per-100 heading can leave only "per serving" above two columns.
+            // A lone value on another row may belong to either column.
+            if (column.basis == LabelBasis.PER_SERVING && matches.size > 1) conflicts += LabelField.BASIS
             val missingAmount = field != LabelField.CALORIES && bilingualGram.findAll(row).any { marker ->
                 matches.none { it.range.last == marker.range.first }
             }
@@ -111,13 +147,18 @@ object LabelParser {
                 if (values.isNotEmpty()) conflicts += field
                 return null
             }
+            if (!servingAgrees(values, column.index, column.factor, field) ||
+                (column.count == 2 && field == LabelField.CALORIES && !energyColumnsAgree(row, values))) {
+                conflicts += field
+                return null
+            }
             return values[column.index]?.takeIf(Double::isFinite)
         }
 
         val gramUnit = if (allowRussianGramLookalike) "г|g|r" else "г|g"
         val grams = Regex("""(?<![\p{L}\d.,-])(\d+(?:[.,]\d+)?)\s*(?:$gramUnit)(?![а-яa-z])""")
         val kcal = Regex("""(?<![\p{L}\d.,-])(\d+(?:[.,]\d+)?)\s*(?:ккал|kcal)(?![а-яa-z])""")
-        return ParsedLabel(
+        val parsed = ParsedLabel(
             basis = column.basis,
             calories = findValue(LabelField.CALORIES, energyTitle, kcal),
             protein = findValue(LabelField.PROTEIN, Regex("""белк|protein"""), grams),
@@ -125,9 +166,11 @@ object LabelParser {
             carbs = findValue(LabelField.CARBS, Regex("""углевод|carbohydrate|carbs"""), grams),
             conflicts = conflicts.toSet(),
         )
+        return if (LabelField.BASIS in conflicts) ParsedLabel(null, null, null, null, null, parsed.conflicts)
+        else parsed
     }
 
-    private data class Column(val basis: LabelBasis, val index: Int, val count: Int)
+    private data class Column(val basis: LabelBasis, val index: Int, val count: Int, val factor: Double? = null)
 
     private fun findColumn(text: String): Column? {
         val headers = basisPatterns.flatMap { (basis, pattern) ->
@@ -139,8 +182,14 @@ object LabelParser {
         val headerText = text.substring(headers.first().second.first, headers.last().second.last + 1)
         if (headerText.lines().size != 1) return null
         val gap = text.substring(headers.first().second.last + 1, headers.last().second.first)
-        if (!columnGap.matches(gap.replace(dividerNoise, "$1"))) return null
+            .replace(dividerNoise, "$1").replace(columnDivider, "")
         val per100 = bases.single { it != LabelBasis.PER_SERVING }
-        return Column(per100, index = bases.indexOf(per100), count = 2)
+        val size = if (bases.first() == LabelBasis.PER_SERVING) gap else {
+            if (gap.isNotEmpty()) return null
+            text.substring(headers.last().second.last + 1).lineSequence().first().replace(columnDivider, "")
+        }
+        // An unreadable or incompatible size must not disable validation of explicit-unit rows.
+        val factor = if (size.isEmpty()) null else servingFactor(size, per100) ?: return null
+        return Column(per100, index = bases.indexOf(per100), count = 2, factor = factor)
     }
 }

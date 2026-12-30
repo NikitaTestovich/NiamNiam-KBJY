@@ -16,10 +16,39 @@ test('only publishes public fields for approved recipes', () => {
 });
 
 test('requires imported format, a positive integer revision and unique validated IDs', () => {
-  assert.throws(() => buildPublicCatalog({ schemaVersion: 2, cards: [] }, 1));
+  assert.throws(() => buildPublicCatalog({ schemaVersion: 3, cards: [] }, 1));
   assert.throws(() => buildPublicCatalog({ schemaVersion: 1, cards: [] }, 1.5));
   assert.throws(() => buildPublicCatalog({ schemaVersion: 1, cards: [recipe, recipe] }, 2));
   assert.throws(() => buildPublicCatalog({ schemaVersion: 1, cards: [{ ...recipe, kcal: '70' }] }, 2));
+});
+
+test('paired CLI export keeps the same revision and never overwrites an existing file', t => {
+  const { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } = require('node:fs');
+  const { tmpdir } = require('node:os');
+  const { join } = require('node:path');
+  const { spawnSync } = require('node:child_process');
+  const dir = mkdtempSync(join(tmpdir(), 'niamniam-export-'));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const paths = ['input.json', 'v1.json', 'v2.json'].map(name => join(dir, name));
+  const [input, legacy, current] = paths;
+  const { ingredients, cookedGrams, ...card } = recipe;
+  writeFileSync(input, JSON.stringify({ schemaVersion: 2,
+    cards: [{ ...card, source: 'manual', barcodes: ['0797589001046'] }] }));
+  const run = (...outputs) => spawnSync(process.execPath, [
+    require.resolve('./publish-catalog.cjs'), input, '7', ...outputs,
+  ]).status;
+  assert.notEqual(run(legacy), 0);
+  assert.notEqual(run(legacy, legacy), 0);
+  assert.equal(existsSync(legacy), false);
+  assert.equal(run(legacy, current), 0);
+  const v1 = JSON.parse(readFileSync(legacy));
+  const v2 = JSON.parse(readFileSync(current));
+  assert.equal(v1.schemaVersion, 1);
+  assert.equal(v2.schemaVersion, 2);
+  assert.equal(v1.revision, v2.revision);
+  assert.equal('barcodes' in v1.cards[0], false);
+  assert.deepEqual(v2.cards[0], { ...v1.cards[0], barcodes: ['0797589001046'] });
+  assert.notEqual(run(legacy, current), 0);
 });
 
 test('shipped catalog is signed with the public key in the Android app', () => {

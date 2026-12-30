@@ -25,10 +25,10 @@ Google указывает, что одновременный вход в нес�
 
 1. Откройте [Google Таблицы](https://sheets.google.com/) в том же аккаунте и создайте пустую таблицу. Назовите её **NiamNiam — заявки в каталог**.
 2. Внизу дважды нажмите на имя листа **Лист1 / Sheet1**. Введите ровно `Proposals` и нажмите **Enter**.
-3. Нажмите на ячейку **A1** и вставьте следующую строку. Между заголовками стоят табуляции. Проверьте, что `id` находится в A1, `status` в C1, а `cooked_grams` в L1.
+3. Нажмите на ячейку **A1** и вставьте следующую строку. Между заголовками стоят табуляции. Проверьте, что `id` находится в A1, `status` в C1, `cooked_grams` в L1 и `barcodes_json` в M1.
 
 ```text
-id	received_at	status	name	unit	kcal	protein	fat	carbs	source	ingredients_json	cooked_grams
+id	received_at	status	name	unit	kcal	protein	fat	carbs	source	ingredients_json	cooked_grams	barcodes_json
 ```
 
 Если заголовки попали в одну ячейку, выделите её и выберите **Данные → Разделить текст на столбцы**, либо вставьте заголовки по ячейкам.
@@ -107,10 +107,10 @@ function checkNiamNiamSetup() {
   if (!sheetId) throw new Error('Отсутствует CATALOG_SPREADSHEET_ID');
 
   if (typeof Sheets === 'undefined') throw new Error('В разделе Службы отсутствует Google Sheets API');
-  const result = Sheets.Spreadsheets.Values.get(sheetId, 'Proposals!A1:L1');
+  const result = Sheets.Spreadsheets.Values.get(sheetId, 'Proposals!A1:M1');
   const actual = result.values?.[0] || [];
   if (JSON.stringify(actual) !== JSON.stringify(proposalColumns)) {
-    throw new Error('Заголовки Proposals!A1:L1 отличаются от строки из шага 2');
+    throw new Error('Заголовки Proposals!A1:M1 отличаются от строки из шага 2');
   }
   console.log('OK: свойства, служба Sheets и заголовки листа доступны.');
 }
@@ -148,12 +148,12 @@ function checkNiamNiamSetup() {
 ```javascript
 function copyNiamNiamApprovedPreview() {
   const sheetId = PropertiesService.getScriptProperties().getProperty('CATALOG_SPREADSHEET_ID');
-  const result = Sheets.Spreadsheets.Values.get(sheetId, 'Proposals!A:L', {
+  const result = Sheets.Spreadsheets.Values.get(sheetId, 'Proposals!A:M', {
     valueRenderOption: 'UNFORMATTED_VALUE',
   });
   const [header, ...rows] = result.values || [];
   if (JSON.stringify(header) !== JSON.stringify(proposalColumns)) {
-    throw new Error('Проверьте заголовки Proposals!A1:L1');
+    throw new Error('Проверьте заголовки Proposals!A1:M1');
   }
   console.log(JSON.stringify({ values: [header, ...rows.filter(row => row[2] === 'approved')] }));
 }
@@ -183,3 +183,19 @@ $catalogExport = Get-Content -LiteralPath $catalogOutput -Raw -Encoding utf8 | C
 Свойство CATALOG_PAUSED со значением true временно выключает приём. Для включения удалите свойство. CATALOG_WINDOW ведётся автоматически под блокировкой. Общие лимиты для всех пользователей составляют 10 резервирований за скользящую минуту и 200 за календарные сутки UTC. Если запись в таблицу завершилась ошибкой, слот остаётся занятым. Повтор уже записанного UUID не расходует новый слот. Лимиты ограничивают добавление строк, входящие запросы и чтения Google Sheets продолжают расходовать квоту сервиса.
 
 Приложение передаёт manual, label или recipe. Для старых версий клиента происхождение по-прежнему проверяйте вручную. При публикации следуйте [инструкции подписи](../docs/updates.md).
+
+## Два формата каталога в 0.75
+
+В существующей таблице для нового приёмника нужна дополнительная колонка M с заголовком barcodes_json. Старый экспорт с 12 колонками читается без кодов. При выгрузке с кодами используйте все 13 колонок. Для продукта допустима пустая ячейка или JSON-массив строк, например `["0797589001046"]`. У рецепта ячейка должна быть пустой. Перед approved проверьте соответствие каждого кода упаковке. Контрольная цифра не подтверждает принадлежность кода товару.
+
+Команда ниже создаёт локальную пару новых файлов. Вместо 42 укажите очередную ревизию. Используйте свободные пути и одну полную выборку approved.
+
+```powershell
+node catalog-intake/publish-catalog.cjs $catalogOutput 42 .android/public-catalog.json .android/public-catalog-v2.json
+```
+
+Первая версия исключает коды. Во второй версии каждое поле barcodes содержит массив от нуля до восьми строк GTIN длиной 8, 12, 13 или 14 цифр. Код с ведущими нулями сравнивается по представлению из 14 цифр. Повтор блокирует экспорт. Одна подпись не подходит к обоим файлам. Для подготовленных файлов в каталоге catalog сценарий sign-catalog.ps1 без параметров выбирает v1, а с -V2 выбирает v2. Подписывать нужно каждую версию отдельно.
+
+### Проверка заявки в Android 0.75
+
+Номера не передаются без явного выбора. Если выбор пуст, поле barcodes отсутствует и сохраняется прежний формат заявки. Для повторной отправки неизменённой заявки используется тот же UUID. Изменение выбора создаёт новый UUID. Приёмник должен быть обновлён до включения заявок с кодами, иначе старый обработчик отклонит неизвестное поле. Старый обработчик не следует считать подтверждением приёма кодов.

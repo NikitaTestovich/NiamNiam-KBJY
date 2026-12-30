@@ -28,6 +28,7 @@ class ThirdPartyNoticesTest {
         withProfile(AppLanguage.RUSSIAN) { activity ->
             compose.onNodeWithText("Настройки").performClick()
             compose.onNodeWithText("Источники и лицензии").performScrollTo().performClick()
+            compose.onNodeWithText("Выход готовых блюд и источники рецептур").assertDoesNotExist()
             compose.onNodeWithText("Об источниках и компонентах").performClick()
             waitForNoticeText("FNDDS 2021")
             activity.recreate()
@@ -46,6 +47,24 @@ class ThirdPartyNoticesTest {
             compose.onNodeWithText("Sources and licenses").performScrollTo().performClick()
             compose.onNodeWithText("Leptonica 1.85.0").performClick()
             waitForNoticeText("Copyright (C) 2001-2020 Leptonica")
+        }
+    }
+
+    @Test
+    fun opensOriginalDependencyNotices() {
+        withProfile(AppLanguage.ENGLISH) { activity ->
+            compose.onNodeWithText("Settings").performClick()
+            compose.onNodeWithText("Sources and licenses").performScrollTo().performClick()
+            for ((title, content) in listOf(
+                "libyuv · BSD-3-Clause" to "Copyright 2011 The LibYuv Project Authors",
+                "Checker Framework 3.43.0 · MIT" to "Checker Framework qualifiers",
+                "Jakarta Inject 2.0.1 · NOTICE" to "Notices for Eclipse Jakarta Dependency Injection",
+            )) {
+                compose.onNode(hasScrollAction()).performScrollToNode(hasText(title))
+                compose.onNodeWithText(title).performClick()
+                waitForNoticeText(content)
+                activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            }
         }
     }
 
@@ -92,6 +111,8 @@ class LegacyCatalogNoticeTest {
         assertTrue(files.intersect(setOf("legacy-catalog.txt", "ODbL-1.0.txt", "DbCL-1.0.txt")).isEmpty())
         compose.onNodeWithText("Open Database License 1.0").assertDoesNotExist()
         compose.onNodeWithText("Database Contents License 1.0").assertDoesNotExist()
+        assertTrue("recipe-yields.txt" !in files)
+        compose.onNodeWithText("Cooked weights and recipe sources").assertDoesNotExist()
         compose.onNodeWithText("Earlier catalog sources").assertDoesNotExist()
         compose.onNodeWithText("Apache License 2.0").assertExists()
     }

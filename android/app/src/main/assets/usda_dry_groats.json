@@ -1,0 +1,16 @@
+{
+  "source": "USDA Standard Reference 28, ABBREV.txt",
+  "archiveSha256": "39df5c0516a7d343ffb043bb5542ab8c29f2c9998c93608e7fd3feca82ce1cef",
+  "basis": "100 g",
+  "foods": [
+    {
+      "id": 20009,
+      "nameRu": "Гречка сухая обжаренная",
+      "nameEn": "Dry roasted buckwheat groats",
+      "calories": 346,
+      "protein": 11.73,
+      "fat": 2.71,
+      "carbohydrate": 74.95
+    }
+  ]
+}

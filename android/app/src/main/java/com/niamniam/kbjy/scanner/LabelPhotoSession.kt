@@ -11,14 +11,16 @@ import androidx.compose.runtime.setValue
 import com.niamniam.kbjy.privacy.TemporaryFiles
 import java.io.File
 
-internal data class LabelFrame(val box: CropBox = CropBox.Full, val turns: Int = 0) {
+internal data class LabelFrame(val box: CropBox = CropBox.Full, val turns: Int = 0, val tilt: Double = 0.0, val quad: TableQuad? = null) {
     fun rotated() = LabelFrame(box.clockwise(), (turns + 1) % 4)
 
-    fun values() = listOf(box.left, box.top, box.right, box.bottom, turns.toDouble())
+    fun values() = listOf(box.left, box.top, box.right, box.bottom, turns.toDouble(), tilt) +
+        quad?.points.orEmpty().flatMap { listOf(it.x, it.y) }
 
     companion object {
         fun restore(values: List<Double>) = LabelFrame(
-            CropBox(values[0], values[1], values[2], values[3]), values[4].toInt(),
+            CropBox(values[0], values[1], values[2], values[3]), values[4].toInt(), values.getOrElse(5) { 0.0 },
+            if (values.size == 14) TableQuad(values.drop(6).chunked(2).map { TablePoint(it[0], it[1]) }) else null,
         )
 
         val saver = listSaver<LabelFrame, Double>(save = { it.values() }, restore = { restore(it) })

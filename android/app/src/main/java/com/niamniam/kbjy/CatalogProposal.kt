@@ -4,6 +4,14 @@ import com.niamniam.kbjy.data.FoodSource
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -43,13 +51,16 @@ private fun proposalSource(food: Food, cooked: Double?) = when {
 private fun proposalNumber(value: Double): Double =
     BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).toDouble()
 
-internal fun catalogProposal(id: String, food: Food, cookedGrams: Double?, ingredients: List<RecipeIngredientRecord>): JSONObject {
+internal fun catalogProposal(id: String, food: Food, cookedGrams: Double?, ingredients: List<RecipeIngredientRecord>,
+                             barcodes: List<String> = emptyList()): JSONObject {
     require(food.unit in setOf("g", "г", "ml", "мл"))
     val source = requireNotNull(proposalSource(food, cookedGrams))
+    validateProposalCodes(barcodes, cookedGrams != null)
     return JSONObject().put("id", id).put("name", food.name.trim())
         .put("unit", proposalUnit(food.unit)).put("kcal", proposalNumber(food.caloriesPer100))
         .put("protein", proposalNumber(food.proteinPer100)).put("fat", proposalNumber(food.fatPer100))
         .put("carbs", proposalNumber(food.carbohydratePer100)).put("source", source).apply {
+            if (barcodes.isNotEmpty()) put("barcodes", JSONArray(barcodes))
             if (cookedGrams != null) {
                 require(ingredients.size in 1..40 && proposalNumber(cookedGrams) > 0)
                 put("cookedGrams", proposalNumber(cookedGrams))
@@ -104,7 +115,9 @@ internal fun catalogProposalLabel(english: Boolean): String =
 private data class ProposalRecipe(val cookedGrams: Double?, val ingredients: List<RecipeIngredientRecord>)
 
 @Composable
-internal fun SavedCatalogProposalDialog(food: Food, database: DiaryDatabase, english: Boolean, onDismiss: () -> Unit) {
+internal fun SavedCatalogProposalDialog(food: Food, database: DiaryDatabase, english: Boolean, onDismiss: () -> Unit,
+                                       endpoint: String = BuildConfig.CATALOG_INTAKE_URL,
+                                       submit: (String, JSONObject) -> JSONObject = ::sendCatalogProposal) {
     val snapshot by produceState<Result<ProposalRecipe>?>(null, food.id, database) {
         value = runCatching {
             database.withTransaction {
@@ -115,14 +128,21 @@ internal fun SavedCatalogProposalDialog(food: Food, database: DiaryDatabase, eng
         }.onFailure { if (it is CancellationException) throw it }
     }
     val details = snapshot?.getOrNull()
-    if (details != null) {
-        CatalogProposalDialog(food, details.cookedGrams, details.ingredients, english, onDismiss)
+    val links = if (details != null && details.cookedGrams == null) {
+        remember(database, food.id) { database.diaryDao().observeBarcodes(food.id) }
+            .collectAsState(initial = null).value
+    } else emptyList()
+    if (details != null && links != null) {
+        key(food.id, links) {
+            CatalogProposalDialog(food, details.cookedGrams, details.ingredients, english, onDismiss, endpoint,
+                linkedCodes = links, submit = submit)
+        }
     } else {
         DiarySheet(
             onDismissRequest = onDismiss,
             title = { Text(catalogProposalLabel(english)) },
             text = {
-                Text(if (snapshot == null) {
+                Text(if (snapshot == null || links == null) {
                     if (english) "Loading saved card…" else "Загрузка карточки…"
                 } else {
                     if (english) "Could not load the saved card. Try again."
@@ -138,14 +158,22 @@ internal fun SavedCatalogProposalDialog(food: Food, database: DiaryDatabase, eng
 internal fun CatalogProposalDialog(food: Food, cookedGrams: Double?, ingredients: List<RecipeIngredientRecord>,
                                    english: Boolean, onDismiss: () -> Unit,
                                    endpoint: String = BuildConfig.CATALOG_INTAKE_URL,
+                                   linkedCodes: List<String> = emptyList(),
                                    submit: (String, JSONObject) -> JSONObject = ::sendCatalogProposal) {
     val scope = rememberCoroutineScope()
-    val id = rememberSaveable { UUID.randomUUID().toString() }
+    val options = remember(linkedCodes, cookedGrams) {
+        if (cookedGrams == null) proposalCodes(linkedCodes) else emptyList()
+    }
+    var selected by rememberSaveable(food.id, options) { mutableStateOf(emptyList<String>()) }
+    var id by rememberSaveable(food.id) { mutableStateOf(UUID.randomUUID().toString()) }
     var busy by remember { mutableStateOf(false) }
     var result by rememberSaveable { mutableStateOf<String?>(null) }
     fun tr(ru: String, en: String) = if (english) en else ru
-    val payload = remember(id, food, cookedGrams, ingredients) {
-        runCatching { catalogProposal(id, food, cookedGrams, ingredients) }.getOrNull()
+    val payload = remember(id, food, cookedGrams, ingredients, selected) {
+        runCatching {
+            require(options.containsAll(selected))
+            catalogProposal(id, food, cookedGrams, ingredients, selected)
+        }.getOrNull()
     }
     val canSend = endpoint.isNotBlank() && payload != null
     DiarySheet(busy = busy, onDismissRequest = { if (!busy) onDismiss() }, title = { Text(catalogProposalLabel(english)) },
@@ -172,8 +200,29 @@ internal fun CatalogProposalDialog(food: Food, cookedGrams: Double?, ingredients
                             Text("${row.getString("name")} · ${formatDecimal(row.getDouble("amount"), english)} ${displayUnit(row.getString("unit"), english)}")
                         }
                     }
-                    Text(tr("Модератор получит данные выше и номер заявки. После одобрения название и КБЖУ станут общими. Состав рецепта увидит только модератор.",
-                        "The moderator receives these details and a submission ID. Once approved, the name and nutrition become public. Only the moderator sees the ingredients."))
+                    if (options.isNotEmpty() && canSend) {
+                        Text(tr("Штрихкоды · по желанию", "Barcodes · optional"), style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Сверьте номера с упаковкой. Отметьте до 8 кодов для публикации после одобрения.",
+                            "Check the packaging. Select up to 8 codes to publish after approval."))
+                        options.forEach { code ->
+                            val checked = code in selected
+                            val enabled = !busy && result != "sent" && (checked || selected.size < MAX_PROPOSAL_CODES)
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, enabled = enabled, role = Role.Checkbox) { include ->
+                                selected = if (include) selected + code else selected - code
+                                // A retry of an unchanged payload keeps its ID. A changed selection is a new proposal.
+                                id = UUID.randomUUID().toString()
+                                result = null
+                            }, verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked, onCheckedChange = null, enabled = enabled)
+                                Text(code, Modifier.padding(start = 12.dp))
+                            }
+                        }
+                        Text(if (selected.isEmpty()) tr("Без штрихкодов", "No barcodes included")
+                            else tr("К отправке · ", "Included · ") + selected.joinToString())
+                    }
+                    Text(tr("Модератор получит карточку и номер заявки. После одобрения название и КБЖУ станут общими. Состав рецепта увидит только модератор.",
+                        "The moderator receives the card and a submission ID. Once approved, the name and nutrition become public. Only the moderator sees the ingredients."))
+                    Text(tr("Проверьте, что в названиях нет личных данных.", "Check names for personal information before sending."))
                 }
                 val message = if (endpoint.isBlank()) {
                     tr("Отправка предложений не настроена для этой сборки.", "Catalog submissions are not configured for this build.")

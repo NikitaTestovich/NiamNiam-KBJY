@@ -6,6 +6,30 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LabelParserTest {
+    @Test fun splitsAnExplicitGramUnitFromTheNextNutrientName() {
+        val header = "Пищевая ценность на 100 г продукта:\n"
+        val result = LabelParser.parse(header + "Белки - 8,0 гжиры - 3.0 г;\n-590r.")
+        assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, null, 8.0, 3.0, null), result)
+        val joined = LabelParser.parse(header + "белки 8гжиры 3гуглеводы 59 г")
+        assertEquals(ParsedLabel(LabelBasis.PER_100_GRAMS, null, 8.0, 3.0, 59.0), joined)
+        val notGrams = LabelParser.parse(header + "белки 8 мгжиры 3 г")
+        assertNull(notGrams.protein)
+        assertEquals(3.0, notGrams.fat)
+    }
+
+    @Test fun readsGramsWhenTheOatsNameTouchesThePrintedUnit() {
+        val rows = "белки - 13,0 г,\nжиры - 6,0 г, углеводы - 64,0 г,\n" +
+            "энергетическая ценность-\n360 кКал.!/ 1510 кДж."
+        val expected = ParsedLabel(LabelBasis.PER_100_GRAMS, 360.0, 13.0, 6.0, 64.0)
+        for (unit in listOf("г хлопьев", "гхлопьев")) {
+            assertEquals(expected, LabelParser.parse("Пищевая ценность\n100 $unit: $rows"))
+        }
+        for (heading in listOf("Масса 100 гхлопьев:", "Пищевая ценность 100 мг хлопьев:",
+            "Пищевая ценность 100 гхлопьев\nМасса:")) {
+            assertNull(LabelParser.parse("$heading $rows").basis)
+        }
+    }
+
     @Test fun followsThePrintedGramUnitForThreeNamedAmountsOnly() {
         val header = "Пищевая\nценность (средние значения) в 100 г продукта, г: "
         val row = "белки - 12,0; жиры — 6,0;\nуглеводы — 62,0"
@@ -291,5 +315,21 @@ class LabelParserTest {
         assertNull(result.protein)
         assertNull(result.fat)
         assertNull(result.carbs)
+    }
+    @Test fun neverUsesSugarAsTotalCarbsEvenWhenOcrJoinsRows() {
+        assertNull(LabelParser.parse("На 100 г Углеводы из которых сахара 7 г").carbs)
+        assertNull(LabelParser.parse("Per serving Carbohydrates (sugars) 5 g").carbs)
+        assertEquals(14.5, LabelParser.parse("На 100 мл Углеводы 14,5 г в том числе сахар 3 г").carbs!!, 0.0)
+        val columns = LabelParser.parse("Per serving Per 100 g\nCarbs 5 g 10 g of which sugars 1 g 2 g")
+        assertEquals(10.0, columns.carbs!!, 0.0)
+        assertNull(LabelParser.parse("Per serving Per 100 g\nCarbs 5 g sugars 2 g").carbs)
+    }
+    @Test fun neverSubstitutesFattyAcidsForUnreadableTotalFat() {
+        val missing = LabelParser.parse("На 100 г\nxKMpbI — 48 г (в том числе\nнасыщенные жирные кислоты - 26,9 г)")
+        assertNull(missing.fat)
+        assertNull(LabelParser.parse("На 100 г\nНасыщенные жиры 2 г").fat)
+        assertNull(LabelParser.parse("На 100 г\nТрансжиры 0,3 г").fat)
+        assertEquals(48.0, LabelParser.parse("На 100 г Жиры 48 г насыщенные жирные кислоты 26,9 г").fat!!, 0.0)
+        assertEquals(5.0, LabelParser.parse("На 100 г Жиры 5 г, в том числе насыщенные 1 г").fat!!, 0.0)
     }
 }

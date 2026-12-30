@@ -1,11 +1,11 @@
 #requires -Version 7.0
-param([switch]$Initialize)
+param([switch]$Initialize, [switch]$V2)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $folder = Join-Path $root '.android/catalog-signing'
 $secret = Join-Path $folder 'private.dpapi'
 $public = Join-Path $root 'android/app/src/main/assets/catalog-public-key.txt'
-$catalog = Join-Path $root 'catalog/public-catalog.json'
+$catalog = Join-Path $root $(if ($V2) { 'catalog/public-catalog-v2.json' } else { 'catalog/public-catalog.json' })
 $scope = [Security.Cryptography.DataProtectionScope]::CurrentUser
 $rsa = [Security.Cryptography.RSA]::Create(3072)
 try {

@@ -4,7 +4,7 @@ import android.content.Context
 import org.json.JSONObject
 
 enum class RegionalSource(val asset: String, val label: String, val license: String, val foodSource: FoodSource) {
-    NIAMNIAM_RECIPES("reference_recipes.json", "NiamNiam · расчёт / estimate", "FNDDS / producer labels",
+    NIAMNIAM_RECIPES("reference_recipes.json", "NiamNiam · расчёт / estimate", "USDA FNDDS",
         FoodSource.NIAMNIAM_REFERENCE_RECIPE),
 }
 
@@ -29,10 +29,24 @@ object StarterCatalog {
 
     private val essentials = setOf(2710258, 2707755, 2707600, 2705385, 2709770)
     private val spaces = Regex("\\s+")
+    private val connectors = setOf("с", "со", "и", "на", "из", "в", "with", "of", "in", "and")
+    private fun dishWords(words: List<String>) =
+        words.map { it.trimEnd(',') }.filterNot { it in connectors }.sorted()
     private val aliases = mapOf("буряк" to "свекла", "коричневый" to "бурый",
         "овсянка" to "овсяная каша", "геркулес" to "овсяные хлопья", "творожок" to "творог",
         "греча" to "гречка", "помидор" to "томат", "лапша из риса" to "рисовая лапша")
-    private fun normalize(value: String) = value.lowercase().replace('ё', 'е').trim()
+    private val decimalComma = Regex("(?<=[0-9]),(?=[0-9])")
+    // Only immutable packaged titles are indexed. Never retain queries or personal foods.
+    private val bundledTitles = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val basicCards = java.util.concurrent.ConcurrentHashMap.newKeySet<Food>()
+    private fun searchTitle(name: String) = bundledTitles[name] ?: normalize(name)
+    private val percent = Regex("(?<=[0-9])\\s*%")
+    private fun normalize(value: String): String {
+        var text = value.lowercase().replace('ё', 'е').trim()
+        if (',' in text && text.any(Char::isDigit)) text = decimalComma.replace(text, ".")
+        if ('%' in text) text = percent.replace(text, "")
+        return text
+    }
     private fun alias(value: String) = aliases[value] ?: spaces.split(value).joinToString(" ") { aliases[it] ?: it }
 
     fun matches(name: String, query: String) = Search(query).matches(name)
@@ -49,38 +63,105 @@ object StarterCatalog {
         private val other = alias(q)
         private val words = spaces.split(q)
         private val alternatives = spaces.split(other)
+        internal val codeFragment = q.takeIf { it.length in 4..14 && it.all { c -> c in '0'..'9' } }
 
         private val sortedWords = words.sorted()
         private val sortedAlternatives = alternatives.sorted()
+        private val ingredients = dishWords(words)
 
-        internal fun regionalResults(entries: List<RegionalFood>, browseDishes: Boolean): List<RegionalFood> {
+        internal fun order(history: SearchHistory = SearchHistory(emptyList()), barcodeIds: Set<Long> = emptySet()) =
+            compareBy<Food> { if (it.id in barcodeIds) -1 else rank(it.name) }
+                .thenByDescending { history.count(it) }
+                .thenByDescending {
+                    it.copy(id = 0, defaultPortion = null, defaultIsDrink = false) in basicCards
+                }
+
+        internal fun regionalResults(entries: List<RegionalFood>, browseDishes: Boolean,
+                                    ordering: Comparator<Food> = order()): List<RegionalFood> {
             if (q.isEmpty()) return entries.filter { it.prepared == browseDishes }
-            return entries.filter { matches(it.food.name) }.sortedBy { rank(it.food.name) }.take(100)
+            return entries.filter { matches(it.food.name) }
+                .sortedWith { a, b -> ordering.compare(a.food, b.food) }.take(100)
         }
 
         fun rank(name: String): Int {
-            val titles = normalize(name).split(" / ").map { it.substringBefore(" · ") }
+            val normalized = searchTitle(name)
+            if (!direct(normalized)) return 6
+            val titles = normalized.split(" / ").map { it.substringBefore(" · ") }
             return when {
                 titles.any { it == q || it == other } -> 0
                 titles.any { title ->
                     val tokens = spaces.split(title).sorted()
                     tokens == sortedWords || tokens == sortedAlternatives
                 } -> 1
-                titles.any { it.startsWith("$q ") || it.startsWith("$other ") || it.startsWith("$q,") } -> 2
-                titles.any { it.startsWith(q) || it.startsWith(other) } -> 3
-                else -> 4
+                // Compare one language at a time. "Without", quantities and extra ingredients still count.
+                ingredients.size >= 2 && titles.any { dishWords(spaces.split(it)) == ingredients } -> 2
+                titles.any { it.startsWith("$q ") || it.startsWith("$other ") || it.startsWith("$q,") } -> 3
+                titles.any { it.startsWith(q) || it.startsWith(other) } -> 4
+                else -> 5
             }
         }
 
+        private fun contains(title: String, word: String): Boolean {
+            if (word.isEmpty()) return true
+            var i = title.indexOf(word)
+            while (i >= 0) {
+                if (i == 0 || !title[i - 1].isLetterOrDigit()) {
+                    if (!word[0].isDigit()) return true
+                    val end = i + word.length
+                    val fraction = i >= 2 && title[i - 1] == '.' && title[i - 2].isDigit()
+                    val continues = title.getOrNull(end)?.isDigit() == true ||
+                        (title.getOrNull(end) == '.' && title.getOrNull(end + 1)?.isDigit() == true)
+                    if (!fraction && !continues) return true
+                }
+                i = title.indexOf(word, i + 1)
+            }
+            return false
+        }
+
+        private fun direct(title: String) = words.all { contains(title, it) } ||
+            (other != q && alternatives.all { contains(title, it) })
+
         fun matches(name: String): Boolean {
             if (q.isEmpty()) return true
-            val title = normalize(name)
-            fun containsWords(tokens: List<String>) = tokens.all { word ->
-                title.indices.any { index ->
-                    (index == 0 || !title[index - 1].isLetterOrDigit()) && title.startsWith(word, index)
-                }
+            val title = searchTitle(name)
+            if (other != q && alternatives.all { contains(title, it) }) return true
+            var corrected = false
+            for (word in words) {
+                if (contains(title, word)) continue
+                if (corrected || word.length < 5 || !word.all(Char::isLetter) ||
+                    !hasSimilarWord(title, word)) return false
+                corrected = true
             }
-            return containsWords(words) || (other != q && containsWords(alternatives))
+            return true
+        }
+
+        private fun hasSimilarWord(title: String, word: String): Boolean {
+            var next = 0
+            while (next < title.length) {
+                val start = title.indexOf(word[0], next)
+                if (start < 0) return false
+                next = start + 1
+                if (start > 0 && title[start - 1].isLetterOrDigit()) continue
+                var end = start + 1
+                while (end < title.length && title[end].isLetterOrDigit()) end++
+                if (kotlin.math.abs(end - start - word.length) <= 1 &&
+                    oneEdit(word, title.substring(start, end))) return true
+                next = end
+            }
+            return false
+        }
+
+        private fun oneEdit(a: String, b: String): Boolean {
+            if (!b.all(Char::isLetter)) return false
+            val i = a.commonPrefixWith(b).length
+            return when {
+                a.length > b.length -> a.substring(i + 1) == b.substring(i)
+                b.length > a.length -> b.substring(i + 1) == a.substring(i)
+                i == a.length -> true
+                else -> a.substring(i + 1) == b.substring(i + 1) ||
+                    (i + 1 < a.length && a[i] == b[i + 1] && a[i + 1] == b[i] &&
+                        a.substring(i + 2) == b.substring(i + 2))
+            }
         }
     }
 
@@ -229,8 +310,19 @@ object StarterCatalog {
         else -> null
     }
 
+    // Keep source records available to pinned items. Supersede only the variant with added fat.
+    private val replacements = mapOf((FoodSource.USDA_FNDDS to "2709007") to "assembled-rice-vegetable")
+
+    internal fun currentFoods(foods: List<Food>, regional: Collection<List<RegionalFood>>): List<Food> {
+        val recipes = regional.asSequence().flatten()
+            .filter { it.food.source == FoodSource.NIAMNIAM_REFERENCE_RECIPE }.map { it.id }.toSet()
+        val retired = replacements.filterValues { it in recipes }.keys
+        if (retired.isEmpty()) return foods
+        return foods.filterNot { (it.source to it.sourceRecordId) in retired }
+    }
+
     internal fun builtInCount(foods: List<Food>, regional: Collection<List<RegionalFood>>): Int {
-        val cards = foods.asSequence() + regional.asSequence().flatten().map { it.food }
+        val cards = currentFoods(foods, regional).asSequence() + regional.asSequence().flatten().map { it.food }
         return cards.distinctBy { it.source to it.sourceRecordId }.count()
     }
 
@@ -263,13 +355,16 @@ object StarterCatalog {
             }
         }
         val ingredients = additionalFoods("fndds_ingredients.json", FoodSource.FNDDS_INGREDIENT)
-        val labels = additionalFoods("producer_labels.json", FoodSource.PRODUCER_LABEL)
+        val grains = additionalFoods("usda_dry_groats.json", FoodSource.USDA_SR28)
         val original = ingredients.filter { it.sourceRecordId == "2047" } + fndds +
-            ingredients.filterNot { it.sourceRecordId == "2047" } + labels
+            ingredients.filterNot { it.sourceRecordId == "2047" } + grains
         val basicsBySource = loadBasicFoods(context).map { it.food }.associateBy { it.source to it.sourceRecordId }
+        basicCards.addAll(basicsBySource.values)
         val existingKeys = original.map { it.source to it.sourceRecordId }.toSet()
         val localized = original.distinctBy { it.source to it.sourceRecordId }.map { basicsBySource[it.source to it.sourceRecordId] ?: it }
-        return localized + basicsBySource.filterKeys { it !in existingKeys }.values
+        val result = localized + basicsBySource.filterKeys { it !in existingKeys }.values
+        result.forEach { bundledTitles.computeIfAbsent(it.name, ::normalize) }
+        return result
     }
 
     internal fun loadBasicFoods(context: Context): List<BasicFood> {
@@ -308,7 +403,6 @@ object StarterCatalog {
                         add(when (val key = ingredients.getJSONObject(ingredient).getString("source")) {
                             "USDA FNDDS 2021–2023" -> FoodSource.USDA_FNDDS
                             "FNDDS ingredients" -> FoodSource.FNDDS_INGREDIENT
-                            "Producer label" -> FoodSource.PRODUCER_LABEL
                             else -> error("Unknown reference ingredient source: $key")
                         })
                     }
@@ -319,7 +413,7 @@ object StarterCatalog {
                 foodPer100g(item, bilingualName(item), source.foodSource, id),
                 item.getBoolean("prepared"),
                 ingredientSources,
-            )
+            ).also { bundledTitles.computeIfAbsent(it.food.name, ::normalize) }
         }
     }
 }
