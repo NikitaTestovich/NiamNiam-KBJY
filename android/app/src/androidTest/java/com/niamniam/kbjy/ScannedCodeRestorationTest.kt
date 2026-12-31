@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.onAllNodesWithText
@@ -86,9 +88,12 @@ class ScannedCodeRestorationTest {
                 compose.onNodeWithText("Поиск").performTextInput(second.name.dropLast(2))
                 awaitText(second.name)
                 tap(second.name)
+                awaitText("Источник")
+                compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Штрихкоды"))
                 fun replace() {
                     awaitText("Заменить")
-                    tap("Заменить")
+                    compose.onNodeWithText("Заменить").performScrollTo().performClick()
+                    awaitText("Открыть камеру")
                     tap("Открыть камеру")
                     awaitText("Заменить код")
                     tap("Заменить код")
@@ -105,7 +110,8 @@ class ScannedCodeRestorationTest {
                 assertEquals(null, owner(old))
                 awaitText(code)
                 awaitText("Отвязать")
-                tap("Отвязать")
+                compose.onNodeWithText("Отвязать").performScrollTo().performClick()
+                awaitText("Отвязать код")
                 tap("Отвязать код")
                 compose.waitUntil(10_000) { owner(code) == null }
             }
