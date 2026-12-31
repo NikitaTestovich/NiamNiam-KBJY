@@ -84,6 +84,7 @@ class ScannedCodeRestorationTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.onNodeWithText("Мои блюда").performScrollTo().performClick()
                 compose.onNodeWithText("Поиск").performTextInput(second.name.dropLast(2))
+                awaitText(second.name)
                 tap(second.name)
                 fun replace() {
                     awaitText("Заменить")
@@ -103,6 +104,7 @@ class ScannedCodeRestorationTest {
                 compose.waitUntil(10_000) { owner(code) == second.id }
                 assertEquals(null, owner(old))
                 awaitText(code)
+                awaitText("Отвязать")
                 tap("Отвязать")
                 tap("Отвязать код")
                 compose.waitUntil(10_000) { owner(code) == null }

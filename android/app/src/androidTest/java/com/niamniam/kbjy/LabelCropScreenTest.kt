@@ -200,9 +200,11 @@ class LabelCropScreenTest {
             click("Исправить перспективу")
             waitFor("Проверить выравнивание")
             fun corner(i: Int) = compose.onNodeWithTag("crop-handle-$i")
-            corner(0).performTouchInput { swipe(center, center + Offset(110f, 60f), 400) }
-            val moved = corner(0).fetchSemanticsNode().config[SemanticsProperties.StateDescription]
-            assertNotEquals("0%, 0%", moved)
+            val right = corner(0).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
+                .single { it.label == "Вправо" }
+            compose.runOnIdle { assertTrue(right.action()) }
+            val moved = "5%, 0%"
+            corner(0).assert(hasStateDescription(moved))
             corner(1).assert(hasStateDescription("100%, 0%"))
             corner(2).assert(hasStateDescription("0%, 100%"))
             compose.onNodeWithText("Проверить выравнивание").performClick()
