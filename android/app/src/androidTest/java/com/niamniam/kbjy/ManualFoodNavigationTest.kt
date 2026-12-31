@@ -7,9 +7,9 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.MediaStore
 import android.view.WindowManager.LayoutParams
-import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.performSemanticsAction
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasScrollAction
@@ -40,8 +40,10 @@ import org.junit.Rule
 import org.junit.Test
 
 internal fun ComposeTestRule.openLabelCapture(option: String) {
-    onNodeWithText("Считать этикетку").performScrollTo().assertIsDisplayed()
-        .performSemanticsAction(SemanticsActions.OnClick)
+    closeSoftKeyboard()
+    val readLabel = onNodeWithText("Считать этикетку")
+    waitUntil(15_000) { readLabel.performScrollTo().isDisplayed() }
+    readLabel.assertIsDisplayed().performClick()
     waitUntil(15_000) { onAllNodes(hasText(option)).fetchSemanticsNodes().isNotEmpty() }
     val button = onNodeWithText(option)
     if (option == "Выбрать фото") button.performScrollTo()
