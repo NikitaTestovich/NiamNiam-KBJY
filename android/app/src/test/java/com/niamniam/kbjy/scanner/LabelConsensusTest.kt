@@ -8,6 +8,22 @@ class LabelConsensusTest {
     private val raw = ParsedLabel(grams, null, null, null, 149.0)
     private val first = "на 100 г\nБелки 2,5 г Углеводы 14 г\nЭнергия 270 кДж/65 ккал"
 
+    @Test fun lostCalorieDecimalCannotPrefillOrOfferThousandsPerHundredGrams() {
+        val label = ParsedLabel(grams, 7477.0, 0.5, 82.5, 0.8)
+        val conflict = label.copy(calories = null, conflicts = setOf(LabelField.CALORIES))
+        assertEquals(conflict, label.safeForAutofill())
+        val printed = label.copy(calories = 747.7)
+        assertEquals(printed, printed.safeForAutofill())
+        assertEquals(conflict, printed.checkDecimalShift(label).safeForAutofill())
+        assertEquals(conflict, label.checkDecimalShift(printed).safeForAutofill())
+        val limit = label.copy(calories = 1000.0)
+        assertEquals(limit, limit.safeForAutofill())
+        for (basis in listOf(LabelBasis.PER_SERVING, LabelBasis.PER_100_MILLILITERS)) {
+            val other = label.copy(basis = basis)
+            assertEquals(other, other.safeForAutofill())
+        }
+    }
+
     @Test fun excludesImpossibleMacrosEvenWithoutRetriesButPreservesPortions() {
         val safe = raw.safeForAutofill()
         assertNull(safe.carbs)
@@ -38,7 +54,8 @@ class LabelConsensusTest {
         val text = "на 100 г\nБелки 6,5 г Жиры 10 г\nЭнергия 130 ккал"
         for (alternative in listOf("65", "0")) {
             val label = parseLabelWithRetry(text, { error("English") }) { text.replace("6,5", alternative) }
-            assertEquals(ParsedLabel(grams, 130.0, null, 10.0, null, setOf(LabelField.PROTEIN)), label)
+            assertEquals(ParsedLabel(grams, 130.0, null, 10.0, null, setOf(LabelField.PROTEIN),
+                mapOf(LabelField.PROTEIN to listOf(6.5, alternative.toDouble()))), label)
         }
     }
 
@@ -55,7 +72,24 @@ class LabelConsensusTest {
         val original = ParsedLabel(grams, 650.0, 0.0, 1.0, 65.0)
         val changed = original.checkDecimalShift(ParsedLabel(grams, 65.0, 5.0, 10.0, 6.5))
         assertEquals(setOf(LabelField.CALORIES, LabelField.PROTEIN, LabelField.FAT, LabelField.CARBS), changed.conflicts)
-        assertEquals(ParsedLabel(grams, null, null, null, null, changed.conflicts), changed)
+        assertEquals(ParsedLabel(grams, null, null, null, null, changed.conflicts, mapOf(
+            LabelField.CALORIES to listOf(650.0, 65.0), LabelField.PROTEIN to listOf(0.0, 5.0),
+            LabelField.FAT to listOf(1.0, 10.0), LabelField.CARBS to listOf(65.0, 6.5))), changed)
+    }
+
+    @Test fun neverOffersOutOfRangeOrAmbiguousReadings() {
+        val label = raw.copy(carbs = 14.9)
+        val retry = raw.copy(carbs = 1.49)
+        assertEquals(label, label.checkDecimalShift(retry.copy(basis = LabelBasis.PER_SERVING)))
+        assertTrue(label.copy(basis = null).checkDecimalShift(retry).alternatives.isEmpty())
+        assertTrue(label.checkDecimalShift(raw).alternatives.isEmpty())
+        assertTrue(raw.checkDecimalShift(label).alternatives.isEmpty())
+        for (field in listOf(LabelField.BASIS, LabelField.CARBS)) {
+            assertTrue(label.checkDecimalShift(retry.copy(conflicts = setOf(field))).alternatives.isEmpty())
+            assertTrue(label.copy(conflicts = setOf(field)).checkDecimalShift(retry).alternatives.isEmpty())
+        }
+        assertTrue(label.checkDecimalShift(label.copy(carbs = 15.0)).alternatives.isEmpty())
+        assertEquals(listOf(14.9, 1.49), label.checkDecimalShift(retry).alternatives[LabelField.CARBS])
     }
 
     @Test fun requiresTwoCompleteReadingsOfOneGridWithAnExplicitHeader() {

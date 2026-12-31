@@ -15,8 +15,18 @@ internal fun parseLabelWithRetry(
     val primary = LabelParser.parse(text)
     val primaryValues = primary.nutrients()
     if (primary.basis == null || primaryValues.none { it == null }) return primary
-    val (retry, minimumOverlap) = if (englishBasis.containsMatchIn(text)) {
-        LabelParser.parse(readEnglish()) to 1
+    val isEnglish = englishBasis.containsMatchIn(text)
+    // With no values there is nothing to compare for agreement or a decimal shift.
+    // The only exception is a serving column that can be checked against the original.
+    val empty = primaryValues.all { it == null }
+    if (empty && (!isEnglish || primary.conflicts.isNotEmpty() || !canConfirmServingHeader(text))) return primary
+    val (retry, minimumOverlap) = if (isEnglish) {
+        val english = readEnglish()
+        val second = LabelParser.parse(english)
+        if (empty &&
+            second.basis == primary.basis && reviewLabel(second).isEmpty() &&
+            LabelParser.confirmedServingRows(text, english) == second) return second
+        second to 1
     } else {
         // If only the energy survived a shadow, accept a complete independent reading.
         // Never reconstruct a table from a single matching macronutrient or ambiguous rows.
@@ -58,6 +68,43 @@ private fun ParsedLabel.nutrients() = listOf(calories, protein, fat, carbs)
 
 private val russianNutrient = Regex("""белк|жир|углевод""", RegexOption.IGNORE_CASE)
 internal val printedEnergy = Regex("""(?<![\p{L}\d.,/-])(\d+(?:[.,]\d+)?)\s*ккал(?!\p{L})""", RegexOption.IGNORE_CASE)
+
+private val productHeading = Regex("""(?<![\p{L}\d.,])100\s*г\s*продукта\s+содержат\s*:""")
+private val damagedEnergy = Regex("""(?m)^[ \t]*алорийность[ \t]*[-–—][ \t]*\d+(?:[.,]\d+)?[ \t]*ккал(?![\p{L}\d])""")
+private val carbAndEnergy = Regex(
+    """(?m)^[ \t]*углеводов[ \t]*[-–—][ \t]*(\d{1,3}(?:[.,]\d+)?)[ \t]*г[.,]?[ \t]*\r?\n""" +
+        """[ \t]*калорийность[ \t]*[-–—][ \t]*\d+(?:[.,]\d+)?[ \t]*ккал[.]?[ \t]*$"""
+)
+
+// An incomplete title only requests a retry. Require two complete adjacent rows
+// and the same printed energy as the original before importing either number.
+internal fun ParsedLabel.recoverProductRows(primary: String, read: (enlarge: Boolean) -> String): ParsedLabel {
+    if (basis != LabelBasis.PER_100_GRAMS || conflicts.isNotEmpty() || calories != null ||
+        carbs != null || protein == null || fat == null) return this
+    val raw = primary.lowercase()
+    if (!damagedEnergy.containsMatchIn(raw) || "углевод" in raw) return this
+    fun energy(text: String): Double? {
+        if (LabelParser.singleBasis(text) != basis) return null
+        val heading = productHeading.findAll(text).singleOrNull() ?: return null
+        val value = printedEnergy.findAll(text).singleOrNull() ?: return null
+        if (value.range.first <= heading.range.last) return null
+        return value.groupValues[1].replace(',', '.').toDouble()
+    }
+    val kcal = energy(raw) ?: return this
+    if (kcal <= 0) return this
+    fun confirmed(enlarge: Boolean): Double? {
+        val text = read(enlarge).lowercase()
+        if (energy(text) != kcal || text.split("углевод").size != 2) return null
+        val rows = carbAndEnergy.find(text) ?: return null
+        val other = LabelParser.parse(text)
+        if (other.conflicts.isNotEmpty() || (other.protein != null && other.protein != protein) ||
+            (other.fat != null && other.fat != fat)) return null
+        return rows.groupValues[1].replace(',', '.').toDouble().takeIf { it <= 100.0 }
+    }
+    val grams = confirmed(false) ?: return this
+    if (confirmed(true) != grams) return this
+    return copy(calories = kcal, carbs = grams)
+}
 
 // A missing header must never be inferred from portion weight or the nutritional values.
 internal fun recoverMissingHeader(text: String, read: (Int) -> String): ParsedLabel? {

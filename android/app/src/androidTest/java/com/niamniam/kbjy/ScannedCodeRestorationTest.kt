@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.onAllNodesWithText
@@ -84,10 +86,14 @@ class ScannedCodeRestorationTest {
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.onNodeWithText("Мои блюда").performScrollTo().performClick()
                 compose.onNodeWithText("Поиск").performTextInput(second.name.dropLast(2))
+                awaitText(second.name)
                 tap(second.name)
+                awaitText("Источник")
+                compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Штрихкоды"))
                 fun replace() {
                     awaitText("Заменить")
-                    tap("Заменить")
+                    compose.onNodeWithText("Заменить").performScrollTo().performClick()
+                    awaitText("Открыть камеру")
                     tap("Открыть камеру")
                     awaitText("Заменить код")
                     tap("Заменить код")
@@ -103,7 +109,9 @@ class ScannedCodeRestorationTest {
                 compose.waitUntil(10_000) { owner(code) == second.id }
                 assertEquals(null, owner(old))
                 awaitText(code)
-                tap("Отвязать")
+                awaitText("Отвязать")
+                compose.onNodeWithText("Отвязать").performScrollTo().performClick()
+                awaitText("Отвязать код")
                 tap("Отвязать код")
                 compose.waitUntil(10_000) { owner(code) == null }
             }
@@ -131,7 +139,8 @@ class ScannedCodeRestorationTest {
         val before = runBlocking { dao.entriesBetween(today, today) }
         check(owner(code) == null)
         fun card(title: String): Food {
-            val food = Food(0, "$title ${System.nanoTime()}", "г", 70.0, 4.0, 3.0, 6.0)
+            // Partial queries may shorten a word, but numbers must match in full.
+            val food = Food(0, "$title ${System.nanoTime()} тестовый", "г", 70.0, 4.0, 3.0, 6.0)
             return food.copy(id = runBlocking { dao.insertFood(food) })
         }
         val a = card("Кефир")
@@ -291,8 +300,7 @@ class ScannedCodeRestorationTest {
                 scenario.recreate()
                 compose.onNodeWithText("Название").performTextInput(name)
                 compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("50")
-                compose.onNodeWithText("Считать этикетку").performScrollTo().performClick()
-                compose.onNodeWithText("Открыть камеру").performClick()
+                compose.openLabelCapture("Открыть камеру")
                 compose.waitUntil(10_000) { compose.onAllNodesWithText("Распознать").fetchSemanticsNodes().isNotEmpty() }
                 scenario.recreate()
                 compose.onNodeWithText("Выделите таблицу").assertExists()

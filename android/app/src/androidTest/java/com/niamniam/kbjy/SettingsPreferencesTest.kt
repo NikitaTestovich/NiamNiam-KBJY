@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.niamniam.kbjy.profile.AppLanguage
@@ -26,6 +27,48 @@ class SettingsPreferencesTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     private val profile = Profile(Sex.FEMALE, 33, 174.0, 73.0, 1.375, AppLanguage.RUSSIAN, AppTheme.LIGHT)
+
+    @Test
+    fun settingsBrowseCatalogWithoutMealAndReturnToSearchAfterRecreation() = withProfile { store ->
+        store.save(profile, DailyGoal(2100.0, 110.0, 65.0, 220.0, 1800.0))
+        ActivityScenario.launch(MainActivity::class.java).use { activity ->
+            compose.onNodeWithText("Настройки").performClick()
+            compose.onNodeWithText("Продукты").performScrollTo().performClick()
+            compose.onNodeWithText("Каталог продуктов").assertExists()
+            compose.onNodeWithText("Добавить в дневник").assertDoesNotExist()
+            compose.onNodeWithTag("food-tools").assertDoesNotExist()
+            compose.onNodeWithText("Готовые блюда").performClick()
+            compose.onNodeWithText("Поиск").performTextReplacement("бефстроганов")
+            val name = hasText("Бефстроганов из говядины", substring = true)
+            compose.waitUntil(10_000) { compose.onAllNodes(name).fetchSemanticsNodes().isNotEmpty() }
+            compose.onAllNodes(name)[0].performClick()
+            compose.onNodeWithText("Пищевая ценность на 100 г").assertExists()
+            activity.recreate()
+            compose.onNodeWithText("Пищевая ценность на 100 г").assertExists()
+            activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            compose.onNodeWithText("бефстроганов").assertExists()
+            compose.onNodeWithText("Поиск").performTextReplacement("")
+            compose.onNodeWithText("Готовые блюда").assertIsSelected()
+            compose.onNodeWithText("Назад").performClick()
+            compose.onNodeWithText("Поиск продуктов и готовых блюд").assertExists()
+        }
+    }
+
+    @Test
+    fun englishCatalogBackReturnsToSettings() = withProfile { store ->
+        store.save(profile.copy(language = AppLanguage.ENGLISH), DailyGoal(2100.0, 110.0, 65.0, 220.0, 1800.0))
+        ActivityScenario.launch(MainActivity::class.java).use { activity ->
+            compose.onNodeWithText("Settings").performClick()
+            compose.onNodeWithText("Products").performScrollTo().performClick()
+            compose.onNodeWithText("Products").assertIsSelected()
+            compose.onNodeWithText("Prepared dishes").assertExists()
+            compose.onNodeWithText("Search").performTextReplacement("zzzznomatch")
+            compose.onNodeWithText("No matches").assertExists()
+            compose.onNodeWithText("Create food").assertDoesNotExist()
+            activity.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            compose.onNodeWithText("Search foods and prepared dishes").assertExists()
+        }
+    }
 
     @Test
     fun eachPaletteDisplaysDiaryAndHistory() = withProfile { store ->

@@ -37,6 +37,67 @@ class CatalogUpdatesTest {
     private fun snapshot(cards: String = card, version: Int = 1) =
         """{"schemaVersion":1,"revision":$version,"cards":[$cards]}"""
 
+    @Test fun v2RequiresStrictProductNumbersAndPreservesLegacyFields() {
+        fun withCodes(codes: String) = card.dropLast(1) + ""","barcodes":$codes}"""
+        fun v2(cards: String) = snapshot(cards).replace("schemaVersion\":1", "schemaVersion\":2")
+        val good = withCodes("""["0797589001046","96385074","10012345000017"]""")
+        val legacy = parseCatalogSnapshot(snapshot()).foods.single()
+        val current = parseCatalogSnapshot(v2(good), 2).foods.single()
+        assertEquals(legacy.copy(barcodes = listOf("0797589001046", "10012345000017", "96385074")), current)
+        assertThrows(IllegalArgumentException::class.java) { parseCatalogSnapshot(v2(good)) }
+        assertThrows(IllegalArgumentException::class.java) { parseCatalogSnapshot(snapshot(), 2) }
+        val conflict = withCodes("""["797589001046"]""").replace("3f6edd03", "4f6edd03")
+        for (invalid in listOf(card, "$good,$conflict", withCodes("null"), withCodes("[96385074]"),
+            withCodes("""["96385075"]"""), withCodes("""["https://example.org"]"""),
+            withCodes("""["00000000"]"""), withCodes("""[" 96385074"]"""))) {
+            assertThrows(IllegalArgumentException::class.java) { parseCatalogSnapshot(v2(invalid), 2) }
+        }
+    }
+
+    @Test fun sharedCodesRespectLocalLinksAndOnlyChangeAfterConsent() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), DiaryDatabase::class.java).build()
+        try {
+            val dao = db.diaryDao()
+            val local = dao.insertFood(Food(0, "Local", "g", 50.0, 1.0, 2.0, 3.0))
+            val upc = "797589001046"
+            val ean = "0$upc"
+            dao.insertBarcode(com.niamniam.kbjy.data.FoodBarcode(upc, local))
+            var body = snapshot()
+            val client = CatalogUpdates(db) { body }
+            client.download(requireNotNull(client.check()))
+            fun withCode(code: String, revision: Int) =
+                snapshot(card.dropLast(1) + ""","barcodes":["$code"]}""", revision)
+                    .replace("schemaVersion\":1", "schemaVersion\":2")
+            body = withCode(ean, 1)
+            val preview = requireNotNull(client.check())
+            assertEquals(listOf(ean), preview.changes.single().newCodes)
+            assertEquals(emptyList<String>(), db.downloadedCatalogDao().barcodes().map { it.code })
+            assertEquals(1, client.download(preview))
+            assertEquals(null, client.check())
+            assertEquals(local, dao.lookupCode(ean, upc)?.id)
+            assertEquals(listOf(local), dao.observeBarcodeMatches("7589").first())
+            dao.removeBarcode(local, upc)
+            assertEquals("Суп", dao.lookupCode(upc, ean)?.name)
+            assertEquals("Суп", dao.lookupCode("0$ean", null)?.name)
+            assertEquals(listOf(dao.lookupCode(ean, upc)?.id), dao.observeBarcodeMatches("7589").first())
+            body = snapshot(version = 3)
+            check(runCatching { client.check() }.exceptionOrNull() is CatalogTrustException)
+            body = withCode("96385074", 1)
+            check(runCatching { client.check() }.exceptionOrNull() is CatalogTrustException)
+            body = withCode("96385074", 2)
+            val changed = requireNotNull(client.check())
+            assertEquals(listOf(ean), changed.changes.single().oldCodes)
+            assertEquals(null, dao.lookupCode("96385074", null))
+            client.download(changed)
+            assertEquals(null, dao.lookupCode(upc, ean))
+            assertEquals("Суп", dao.lookupCode("96385074", null)?.name)
+            body = """{"schemaVersion":2,"revision":3,"cards":[]}"""
+            client.download(requireNotNull(client.check()))
+            assertEquals(null, dao.lookupCode("96385074", null))
+            assertEquals(1, db.downloadedCatalogDao().installed().size)
+        } finally { db.close() }
+    }
+
     @Test fun createOfflineProposalFromSavedFood() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), DiaryDatabase::class.java).build()
         try {
@@ -74,6 +135,26 @@ class CatalogUpdatesTest {
         } else {
             verifyCatalog(decoder.decode(fixture), requireNotNull(signature), requireNotNull(key))
         }
+        args.getString("catalogV2")?.let { encoded ->
+            val bytes = decoder.decode(encoded)
+            val signed = verifyCatalog(bytes, requireNotNull(args.getString("signatureV2")), requireNotNull(key))
+            val v2 = parseCatalogSnapshot(signed, 2)
+            val v1 = parseCatalogSnapshot(payload)
+            assertEquals(v1.revision, v2.revision)
+            assertEquals(v1.foods.single().copy(barcodes = listOf("0797589001046")), v2.foods.single())
+            val second = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), DiaryDatabase::class.java).build()
+            try {
+                val client = CatalogUpdates(second) {
+                    com.niamniam.kbjy.update.fetchPreferredCatalog(key) { url ->
+                        check(url.path.contains("public-catalog-v2.json"))
+                        Response(url, 200, if (url.path.endsWith(".sig"))
+                            requireNotNull(args.getString("signatureV2")).encodeToByteArray() else bytes)
+                    }
+                }
+                client.download(requireNotNull(client.check()))
+                assertEquals("Суп", second.diaryDao().lookupCode("0797589001046", null)?.name)
+            } finally { second.close() }
+        }
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), DiaryDatabase::class.java).build()
         try {
             var current = payload
@@ -84,7 +165,7 @@ class CatalogUpdatesTest {
             val id = db.downloadedCatalogDao().observeDownloadedFoodIds().first().single()
             val food = requireNotNull(db.diaryDao().findFood(id))
             assertEquals("Суп", food.name)
-            assertEquals("3f6edd03-b4e0-4765-86fe-56f925e36a96", food.sourceRecordId)
+            assertEquals(args.getString("expectedProposalId") ?: "3f6edd03-b4e0-4765-86fe-56f925e36a96", food.sourceRecordId)
             assertEquals(listOf(70.0, 2.0, 1.0, 12.0),
                 listOf(food.caloriesPer100, food.proteinPer100, food.fatPer100, food.carbohydratePer100))
             assertEquals(null, client.check())
@@ -440,6 +521,21 @@ class CatalogUpdatesTest {
         }
         val signed = 200 to signature.encodeToByteArray()
         assertEquals(snapshot(), fetch(key, 200 to data, signed))
+        val fallback = com.niamniam.kbjy.update.fetchPreferredCatalog(key) { url ->
+            when (url.path.substringAfterLast('/')) {
+                "public-catalog-v2.json" -> Response(url, 404, byteArrayOf())
+                "public-catalog.json" -> Response(url, 200, data)
+                "public-catalog.json.sig" -> Response(url, 200, signed.second)
+                else -> error("Unexpected catalog request")
+            }
+        }
+        assertEquals(snapshot(), fallback)
+        assertThrows(CatalogTrustException::class.java) {
+            com.niamniam.kbjy.update.fetchPreferredCatalog(key) { url ->
+                check(url.path.contains("public-catalog-v2.json"))
+                if (url.path.endsWith(".sig")) Response(url, 404, byteArrayOf()) else Response(url, 200, data)
+            }
+        }
         assertThrows(CatalogTrustException::class.java) { fetch(key, 200 to (data + 1.toByte()), signed) }
         assertEquals(snapshot(), verifyCatalog(data, signature, key))
         assertThrows(CatalogTrustException::class.java) { verifyCatalog(data + 1.toByte(), signature, key) }

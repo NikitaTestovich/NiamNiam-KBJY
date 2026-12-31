@@ -4,6 +4,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasStateDescription
+import com.niamniam.kbjy.profile.AppTheme
+import com.niamniam.kbjy.profile.NiamNiamTheme
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,9 +20,11 @@ import com.niamniam.kbjy.scanner.ManualFoodScreen
 import com.niamniam.kbjy.scanner.LabelBasis
 import com.niamniam.kbjy.scanner.LabelParser
 import com.niamniam.kbjy.scanner.ParsedLabel
+import com.niamniam.kbjy.scanner.parseLabelWithRetry
 import com.niamniam.kbjy.scanner.confirmedLabelCells
 import com.niamniam.kbjy.scanner.confirmTableRows
 import com.niamniam.kbjy.scanner.recoverLabelHeader
+import com.niamniam.kbjy.scanner.safeForAutofill
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -65,6 +71,16 @@ class ManualFoodScreenTest {
         assertEquals(12.0, saved.proteinPer100, 0.0)
         assertEquals(1.0, saved.fatPer100, 0.0)
         assertEquals(70.0, saved.carbsPer100, 0.0)
+    }
+
+    @Test
+    fun droppedDecimalRequiresCalorieCorrectionAndPreservesScannedMacros() {
+        val label = ParsedLabel(LabelBasis.PER_100_GRAMS, 7477.0, 0.5, 82.5, 0.8).safeForAutofill()
+        val saved = saveRecoveredLabel(label, mapOf("Калории, ккал" to "747,7"))
+        assertEquals(747.7, saved.caloriesPer100, 0.0)
+        assertEquals(0.5, saved.proteinPer100, 0.0)
+        assertEquals(82.5, saved.fatPer100, 0.0)
+        assertEquals(0.8, saved.carbsPer100, 0.0)
     }
 
     @Test
@@ -211,6 +227,31 @@ class ManualFoodScreenTest {
     }
 
     @Test
+    fun conflictingColumnUnitsRequireBasisEvenAfterManualEntry() {
+        val label = LabelParser.parse("На 100 г | На порцию 50 мл\nЭнергия 200 ккал 100 ккал\nБелки 10 г 5 г")
+        var saved: ManualFoodEntry? = null
+        compose.setContent {
+            ManualFoodScreen(onSave = { saved = it }, modifier = compactForm, suggestedName = "Тест", recognized = label)
+        }
+        val warning = "Заголовки не совпадают. Выберите нужную колонку."
+        compose.onNodeWithText(warning).performScrollTo().assertIsDisplayed()
+        for ((field, amount) in listOf("Калории, ккал" to "210", "Белки, г" to "11",
+            "Жиры, г" to "6", "Углеводы, г" to "28", "Порция, г" to "75")) {
+            compose.onNodeWithText(field).performScrollTo().performTextInput(amount)
+        }
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.runOnIdle { assertNull(saved) }
+        compose.onNodeWithText("На 100").performScrollTo().performClick()
+        compose.onNodeWithText(warning).assertDoesNotExist()
+        compose.onNodeWithText("Сохранить").performClick()
+        compose.runOnIdle {
+            val entry = checkNotNull(saved)
+            assertEquals(210.0, entry.caloriesPer100, 0.0)
+            assertEquals(11.0, entry.proteinPer100, 0.0)
+        }
+    }
+
+    @Test
     fun editsAValueFromATwoColumnLabelBeforeSaving() {
         val label = LabelParser.parse(
             "Per serving  Per 100 g\nEnergy 100 kcal 200 kcal\nProtein 5 g 10 g\nFat 4 g 8 g\nCarbohydrates 11 g 22 g"
@@ -273,5 +314,85 @@ class ManualFoodScreenTest {
             assertEquals(250.0, entry.portion, 0.0)
             assertEquals(200.0, entry.caloriesPer100, 0.0)
         }
+    }
+    private fun disputedProtein(): ParsedLabel {
+        val text = "на 100 г\nБелки 6,5 г Жиры 10 г\nЭнергия 130 ккал"
+        return parseLabelWithRetry(text, { error("English") }) { text.replace("6,5", "65") }
+    }
+
+    @Test fun comparesActualReadingsAcrossThemesAndSavesOnlyTheSelectedValue() {
+        val theme = mutableStateOf(AppTheme.LIGHT)
+        val english = mutableStateOf(false)
+        val scan = mutableStateOf<ParsedLabel?>(disputedProtein())
+        var saved: ManualFoodEntry? = null
+        val restore = androidx.compose.ui.test.junit4.StateRestorationTester(compose)
+        restore.setContent {
+            NiamNiamTheme(theme.value) {
+                ManualFoodScreen(onSave = { saved = it }, modifier = compactForm, catalogOnly = true,
+                    suggestedName = "Test", recognized = scan.value, english = english.value,
+                    onRecognitionApplied = { scan.value = null })
+            }
+        }
+        compose.onNodeWithText("Белки · 6,5 г").performScrollTo().assertIsDisplayed()
+        restore.emulateSavedInstanceStateRestore()
+        for (mode in AppTheme.entries) for (en in listOf(false, true)) {
+            compose.runOnIdle { theme.value = mode; english.value = en }
+            compose.onNodeWithText(if (en) "Protein, g" else "Белки, г")
+                .assert(hasStateDescription(if (en) "Check" else "Проверьте"))
+            compose.onNodeWithText(if (en) "Protein · 6.5 g" else "Белки · 6,5 г").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(if (en) "Protein · 65 g" else "Белки · 65 г").performScrollTo().assertIsDisplayed()
+        }
+        compose.onNodeWithText("Carbohydrates, g").performScrollTo().performTextInput("3.5")
+        compose.onNodeWithText("Save").performClick()
+        compose.runOnIdle { assertNull(saved) }
+        compose.onNodeWithText("Protein · 6.5 g").performScrollTo().performClick()
+        compose.onNodeWithText("Protein · 65 g").assertDoesNotExist()
+        compose.onNodeWithText("Protein, g").assert(hasStateDescription("Checked"))
+        compose.onNodeWithText("Save").performClick()
+        compose.runOnIdle { assertEquals(6.5, checkNotNull(saved).proteinPer100, 0.0) }
+        compose.onNodeWithText("Protein, g").performScrollTo().performTextReplacement("7")
+        compose.onNodeWithText("Protein, g").assert(hasStateDescription("Manual entry"))
+    }
+
+    @Test fun alternativesExpireWhenChangingBasisOrScanningAgain() {
+        val scan = mutableStateOf(disputedProtein())
+        compose.setContent { ManualFoodScreen(onSave = {}, recognized = scan.value) }
+        val choice = compose.onNodeWithText("Белки · 65 г")
+        choice.assertExists()
+        compose.onNodeWithText("На порцию").performScrollTo().performClick()
+        choice.assertDoesNotExist()
+        compose.runOnIdle { scan.value = disputedProtein().copy(fat = 5.0) }
+        choice.assertExists()
+        compose.runOnIdle { scan.value = ParsedLabel(LabelBasis.PER_100_GRAMS, 120.0, null, 2.0, 10.0) }
+        choice.assertDoesNotExist()
+        compose.onNodeWithText("Белки, г").assert(hasStateDescription("Не прочитано"))
+    }
+
+    @Test fun energyAdviceIsAccessibleOptionalAndResetAfterEditing() {
+        val theme = mutableStateOf(AppTheme.LIGHT)
+        val english = mutableStateOf(false)
+        var saved: ManualFoodEntry? = null
+        compose.setContent {
+            NiamNiamTheme(theme.value) {
+                ManualFoodScreen(onSave = { saved = it }, english = english.value, catalogOnly = true,
+                    suggestedName = "Test", recognized = ParsedLabel(LabelBasis.PER_100_GRAMS, 500.0, 5.0, 2.0, 10.0))
+            }
+        }
+        for (mode in AppTheme.entries) for (en in listOf(false, true)) {
+            compose.runOnIdle { theme.value = mode; english.value = en }
+            compose.onNodeWithText(if (en) "Calories, kcal" else "Калории, ккал")
+                .performScrollTo().assertIsDisplayed().assert(hasStateDescription(if (en) "Check" else "Проверьте"))
+            compose.onNodeWithText(if (en) "Fat, g" else "Жиры, г")
+                .assert(hasStateDescription(if (en) "Recognized" else "Распознано"))
+        }
+        compose.onNodeWithText("Save").performClick()
+        compose.runOnIdle { assertEquals(500.0, checkNotNull(saved).caloriesPer100, 0.0) }
+        compose.onNodeWithText("I checked the calories").performScrollTo().performClick()
+        compose.onNodeWithText("Calories, kcal").assert(hasStateDescription("Checked"))
+        compose.onNodeWithText("Fat, g").performScrollTo().performTextReplacement("3")
+        compose.onNodeWithText("Fat, g").assert(hasStateDescription("Manual entry"))
+        compose.onNodeWithText("Calories, kcal").assert(hasStateDescription("Check"))
+        compose.onNodeWithText("Calories, kcal").performScrollTo().performTextReplacement("87")
+        compose.onNodeWithText("I checked the calories").assertDoesNotExist()
     }
 }

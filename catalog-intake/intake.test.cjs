@@ -9,6 +9,17 @@ const id = 'f07b4c5d-f6d1-47e4-bf79-00e2a72936e5';
 const valid = { id, name: 'Борщ', unit: 'g', kcal: 65,
   protein: 3, fat: 4, carbs: 4, source: 'manual' };
 
+test('only product numbers with valid checksums are accepted for non-recipes', () => {
+  for (const barcodes of [null, '96385074', [96385074], ['00000000'], ['96385075'], ['https://example.org'],
+    ['010460123456789321ABC'], ['96385074', '00000096385074'], Array(9).fill('96385074')]) {
+    assert.throws(() => context.validateSubmission(JSON.stringify({ ...valid, barcodes })));
+  }
+  const barcodes = ['96385074', '0797589001046', '10012345000017'];
+  context.validateSubmission(JSON.stringify({ ...valid, barcodes }));
+  assert.throws(() => context.validateSubmission(JSON.stringify({ ...valid, barcodes,
+    source: 'recipe', cookedGrams: 50, ingredients: [{ name: 'x', unit: 'g', amount: 50 }] })));
+});
+
 test('rejects unknown fields, invalid enum values and invalid nutrition', () => {
   for (const patch of [{ status: 'approved' }, { diary: [] }, { protein: -1 }, { kcal: '65' }, { unit: 'kg' }]) {
     assert.throws(() => context.validateSubmission(JSON.stringify({ ...valid, ...patch })));

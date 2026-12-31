@@ -2,10 +2,89 @@ package com.niamniam.kbjy.scanner
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.fail
 import org.junit.Test
 
 class LabelOcrFallbackTest {
+    @Test fun noFullImageRetryWithoutAnyValueToCompare() {
+        for (text in listOf(
+            "На 100 г\nБелки —\nЖиры —", "Пищевая ценность в 100 г продукта",
+            "Аминокислотный состав, мг на 100 г сухого продукта",
+            "Per 100 g\nProtein --", "Per serving\nCalories --",
+            "Per 100 ml\nServing size unknown",
+        )) {
+            val primary = LabelParser.parse(text)
+            assertNotNull(text, primary.basis)
+            assertEquals(text, primary, parseLabelWithRetry(text, ::unexpectedRead) { unexpectedRead() })
+        }
+    }
+
+    @Test fun aSingleValueStillNeedsTheDecimalShiftCheck() {
+        val result = parseLabelWithRetry("На 100 г\nЖиры 55 г", ::unexpectedRead) {
+            "На 100 г\nЖиры 5,5 г"
+        }
+        assertNull(result.fat)
+        assertEquals(setOf(LabelField.FAT), result.conflicts)
+        assertEquals(listOf(55.0, 5.5), result.alternatives[LabelField.FAT])
+    }
+
+    @Test fun retainsEnglishRetryWhenBothColumnHeadingsAreVisible() {
+        val text = "Per 100 g  Serving (30 g)"
+        var calls = 0
+        val result = parseLabelWithRetry(text, { calls++; "Per 100 g  Per serving (30 g)" }) { unexpectedRead() }
+        assertEquals(1, calls)
+        assertEquals(LabelParser.parse(text), result)
+    }
+
+    private val cropped = "100 г продукта содержат: —\nбелка - 1 г.\nжира - 10 г,\nнеразборчиво\nалорийность - 122 ккал."
+    private val partial = ParsedLabel(LabelBasis.PER_100_GRAMS, null, 1.0, 10.0, null)
+    private val clear = "100 гпродукта содержат:\nбелка-1 о\nжира - 10°\nуглеводов -7г\nКалорийность - 122 ккал."
+
+    @Test fun damagedTitleAloneCannotSupplyCaloriesOrCarbohydrates() {
+        assertEquals(partial, LabelParser.parse(cropped))
+        val passes = mutableListOf<Boolean>()
+        val result = partial.recoverProductRows(cropped) { enlarged ->
+            passes += enlarged
+            if (enlarged) clear.replace("10°", "109 |") else clear
+        }
+        assertEquals(listOf(false, true), passes)
+        assertEquals(partial.copy(carbs = 7.0, calories = 122.0), result)
+        val complete = clear.replace("белка-1 о", "белка - 1 г").replace("10°", "10 г")
+        assertEquals(result, partial.recoverProductRows(cropped) { complete })
+        assertEquals(0.0, partial.recoverProductRows(cropped) { complete.replace("-7г", "-0г") }.carbs)
+        assertEquals(7.5, partial.recoverProductRows(cropped) { clear.replace("-7г", "— 7,5 г") }.carbs)
+        assertEquals(partial, partial.recoverProductRows(cropped) {
+            if (it) error("Unnecessary second retry") else cropped
+        })
+    }
+
+    @Test fun bothReadingsMustMatchTheOriginalEnergyAndAnyLegibleMacros() {
+        for (invalid in listOf(
+            clear.replace("-7г", "-17г"), clear.replace("-7г", "-107г"), clear.replace("-7г", "7%"),
+            clear.replace("122", "12,2"), clear.replace("ккал", "кДж"), clear + "\n300 ккал",
+            clear.replace("100 г", "100 мл"), clear + "\nна порцию", clear + "\n100 г продукта содержат:",
+            clear + "\nуглеводы 7 г", clear.replace("углеводов", "сахаров"),
+            clear.replace("белка-1 о", "белка - 11 г"), clear.replace("10°", "1,0 г"),
+            clear.replace("10°", "1 г 10 г"), clear.replace("Калорийность", "на 50 г\nКалорийность"),
+            "углеводов -7г\nКалорийность - 122 ккал.\n100 г продукта содержат:"
+        )) {
+            assertEquals(invalid, partial, partial.recoverProductRows(cropped) { if (it) invalid else clear })
+        }
+    }
+
+    @Test fun avoidsUnnecessaryRetriesAndPreservesConflicts() {
+        for (label in listOf(partial.copy(basis = LabelBasis.PER_SERVING), partial.copy(calories = 122.0),
+            partial.copy(carbs = 7.0), partial.copy(protein = null), partial.copy(fat = null),
+            partial.copy(conflicts = setOf(LabelField.CARBS)))) {
+            assertEquals(label, label.recoverProductRows(cropped) { error("Unexpected OCR") })
+        }
+        for (raw in listOf(clear, cropped.replace("122", "0"), cropped + "\nуглеводов 8 г",
+            cropped + "\n200 ккал", cropped.replace("100 г продукта содержат:", "На 100 г"))) {
+            assertEquals(partial, partial.recoverProductRows(raw) { error("Unexpected OCR") })
+        }
+    }
+
     @Test fun requiresConfirmationForAnIsolatedIntegerNextToConflictingAmounts() {
         val header = "Пищевая ценность в 100 г продукта\n"
         val row = "белки 55 г жиры 10 г, улеводы 65 г"

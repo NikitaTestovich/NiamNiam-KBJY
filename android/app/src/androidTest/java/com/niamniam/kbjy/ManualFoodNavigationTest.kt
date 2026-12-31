@@ -1,10 +1,15 @@
 package com.niamniam.kbjy
 
 import android.app.Instrumentation
+import android.app.Activity
+import java.io.File
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.MediaStore
 import android.view.WindowManager.LayoutParams
+import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasScrollAction
@@ -33,6 +38,17 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+
+internal fun ComposeTestRule.openLabelCapture(option: String) {
+    closeSoftKeyboard()
+    val readLabel = onNodeWithText("Считать этикетку")
+    waitUntil(15_000) { readLabel.performScrollTo().isDisplayed() }
+    readLabel.assertIsDisplayed().performClick()
+    waitUntil(15_000) { onAllNodes(hasText(option)).fetchSemanticsNodes().isNotEmpty() }
+    val button = onNodeWithText(option)
+    if (option == "Выбрать фото") button.performScrollTo()
+    button.assertIsDisplayed().performClick()
+}
 
 class ManualFoodNavigationTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -97,6 +113,60 @@ class ManualFoodNavigationTest {
         carbs.assertIsFocused().assertIsDisplayed()
         compose.onNodeWithText("Назад").assertIsDisplayed()
         compose.onNodeWithText("Сохранить").assertIsDisplayed()
+    }
+
+    @Test fun nextProductAfterGalleryScanHasNoPreviousLabelOrValues() = withDiary { scenario, dao ->
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val camera = File(context.cacheDir, "camera").apply { mkdirs() }
+        val original = File.createTempFile("gallery-source-", ".png", camera)
+        val capture = File(camera, "capture.jpg")
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".files", original)
+        val picker = object : Instrumentation.ActivityMonitor() {
+            override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+                if (intent.action != MediaStore.ACTION_PICK_IMAGES && intent.action != Intent.ACTION_OPEN_DOCUMENT) return null
+                return Instrumentation.ActivityResult(Activity.RESULT_OK, Intent().setData(uri))
+            }
+        }
+        fun createFood() {
+            compose.waitUntil(15_000) {
+                compose.onAllNodes(hasContentDescription("Добавить на обед")).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
+            compose.onNodeWithText("Создать").performClick()
+        }
+        fun awaitText(text: String) = compose.waitUntil(45_000) {
+            compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+        }
+        instrumentation.addMonitor(picker)
+        try {
+            val bytes = instrumentation.context.assets.open("ocr/nutrition-drink-ru.png").use { it.readBytes() }
+            original.writeBytes(bytes)
+            createFood()
+            compose.onNodeWithText("Название").performTextInput("DEMO A")
+            compose.openLabelCapture("Выбрать фото")
+            awaitText("Распознать")
+            scenario.recreate()
+            awaitText("Распознать")
+            check(capture.readBytes().contentEquals(bytes))
+            compose.onNodeWithText("Распознать").performClick()
+            awaitText("Изменить область")
+            compose.onNodeWithText("мл").assertIsSelected()
+            compose.onNodeWithText("Порция, мл").performScrollTo().performTextReplacement("200")
+            compose.onNodeWithText("Сохранить").performClick()
+            createFood()
+            assertFreshForm()
+            compose.onNodeWithText("Изменить область").assertDoesNotExist()
+            compose.onNodeWithText("Распознано").assertDoesNotExist()
+            check(!capture.exists())
+            check(original.readBytes().contentEquals(bytes))
+            val day = LocalDate.now().toString()
+            val saved = runBlocking { dao.entriesBetween(day, day).last { it.name == "DEMO A" } }
+            assertEquals(90.0, saved.calories, 0.0)
+        } finally {
+            instrumentation.removeMonitor(picker)
+            original.delete()
+        }
     }
 
     @Test fun secondCreateStartsEmpty() = withDiary { scenario, dao ->
@@ -192,8 +262,7 @@ class ManualFoodNavigationTest {
                 compose.onNodeWithText("Создать").performClick()
                 compose.onNodeWithText("Название").performTextInput("Рыба тест")
                 compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("250")
-                compose.onNodeWithText("Считать этикетку").performScrollTo().performClick()
-                compose.onNodeWithText("Открыть камеру").performClick()
+                compose.openLabelCapture("Открыть камеру")
                 compose.onNodeWithText("Приложение камеры недоступно. Введите данные вручную.").assertExists()
                 compose.onNodeWithText("Ввести вручную").performClick()
                 compose.onNodeWithText("Рыба тест").assertExists()

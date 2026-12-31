@@ -51,6 +51,9 @@ check(ocrSha256 == "ed4d86cb0e4bb784f7678d5b76b0759ab9ae67a97079ec7f8fbe83a5b202
 }
 
 dependencies {
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))

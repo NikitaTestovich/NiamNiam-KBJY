@@ -5,6 +5,13 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertIsOff
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.niamniam.kbjy.data.DiaryDatabase
+import com.niamniam.kbjy.data.FoodBarcode
+import kotlinx.coroutines.runBlocking
 import com.niamniam.kbjy.data.FoodSource
 import com.niamniam.kbjy.data.Food
 import com.niamniam.kbjy.profile.RecipeIngredientRecord
@@ -17,6 +24,49 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 class CatalogProposalTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun savedCodesAreOptInAndChangingSelectionAfterFailureUsesNewId() {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), DiaryDatabase::class.java).build()
+        val food = Food(42, "Суп", "г", 70.0, 2.0, 1.0, 12.0, source = FoodSource.LOCAL_MANUAL)
+        val sent = CopyOnWriteArrayList<JSONObject>()
+        try {
+            runBlocking {
+                db.diaryDao().insertFood(food)
+                for (value in listOf("0797589001046", "96385074", "https://example.org", "010460123456789321ABC")) {
+                    db.diaryDao().insertBarcode(FoodBarcode(value, food.id))
+                }
+            }
+            compose.setContent {
+                SavedCatalogProposalDialog(food, db, true, {}, "test") { _, payload ->
+                    sent.add(payload)
+                    if (sent.size == 1) JSONObject().put("error", "temporarily_unavailable")
+                    else JSONObject().put("ok", true).put("id", payload.getString("id"))
+                }
+            }
+            fun waitFor(text: String) = compose.waitUntil(10000) {
+                compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            waitFor("No barcodes included")
+            compose.onNodeWithText("0797589001046").assertIsOff()
+            compose.onNodeWithText("96385074").assertIsOff()
+            compose.onNodeWithText("https://example.org").assertDoesNotExist()
+            compose.onNodeWithText("010460123456789321ABC").assertDoesNotExist()
+            compose.onNodeWithText("Submit").performClick()
+            waitFor("Couldn't submit")
+            assertFalse(sent.single().has("barcodes"))
+            compose.onNodeWithText("0797589001046").performScrollTo().performClick()
+            waitFor("Included · 0797589001046")
+            compose.onNodeWithText("Submit").performClick()
+            waitFor("Suggestion submitted")
+            val payload = sent.last()
+            assertFalse(sent.first().getString("id") == payload.getString("id"))
+            assertEquals("""["0797589001046"]""", payload.getJSONArray("barcodes").toString())
+            assertEquals(setOf("id", "name", "source", "unit", "kcal", "protein", "fat", "carbs", "barcodes"),
+                payload.keys().asSequence().toSet())
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendStatus(0,
+                android.os.Bundle().apply { putString("testProposalV2", payload.toString()) })
+        } finally { db.close() }
+    }
 
     @Test fun explainsWhySubmissionIsUnavailableWhenTheIntakeIsNotConfigured() {
         val food = Food(42, "Суп", "г", 60.0, 3.0, 2.0, 8.0)

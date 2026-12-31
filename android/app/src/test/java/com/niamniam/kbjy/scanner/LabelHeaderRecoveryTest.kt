@@ -4,6 +4,35 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LabelHeaderRecoveryTest {
+    @Test fun drinkColumnsRequireMatchingVolumesEnergyAndUnits() {
+        val label = "Wartość w porcji % RWS*\nodżywcza w 100 ml 250 ml w porcji 250 ml\n" +
+            "produktu: produktu produktu produktu\nWartość 249 kJ 628 kJ\nenergetyczna 60 kcal 150 kcal 8%"
+        val noisy = "Wartos¢ W рог % RWS*\nodzywaa w100ml 250ml wporci 250 ml\n" +
+            "produktu: produktu produktu produktu\nWartos¢ 249k} 628K)\nenergetyczna 60 kcal 150 kcal 8%"
+        val expected = ParsedLabel(LabelBasis.PER_100_MILLILITERS, 60.0, null, null, null)
+        assertEquals(250, drinkServingVolume(noisy))
+        assertNull(drinkServingVolume("Milk 250 ml 8% RWS"))
+        assertEquals(expected, recoverLabelHeader(noisy, label) { pass ->
+            assertEquals(HeaderPass.ENGLISH_BLOCK, pass)
+            label
+        })
+        val reduced = noisy.replace("W рог", "\\ porci").replace("wporci", "м рог!")
+        assertEquals(expected, recoverLabelHeader(noisy, reduced) { label })
+        assertNull(recoverLabelHeader(noisy, reduced) { reduced })
+        assertNull(recoverLabelHeader(noisy, reduced.replace("250 ml", "200 ml")) { label })
+        assertNull(recoverLabelHeader(noisy, reduced + "\nNährwerte pro 100 g") { label })
+        for (bad in listOf(label.replace("100 ml", "100 g"), label.replace("250 ml", "200 ml"),
+            label.replace("250 ml", "0 ml"), label.replace("porcji 250", "porcji 200"),
+            label.substringAfter("produktu\n") + "\n" + label.substringBefore("produktu\n"),
+            label.replace("60 kcal", "60 kJ"),
+            label.replace("150 kcal", "15 kcal"), label.replace("628", "128"),
+            label.replace("60 kcal 150 kcal", "150 kcal 60 kcal"), label.replace("8%", "8 g"),
+            label.replace("60 kcal", "kcal"), label + "\nper serving", label + "\n90 kcal")) {
+            assertNull(bad, recoverLabelHeader(noisy, noisy) { bad })
+        }
+        assertNull(recoverLabelHeader(label, label.replace("60 kcal", "50 kcal")) { label })
+        assertNull(recoverLabelHeader("250 ml 100 ml 60 kcal", "") { error("unexpected retry") })
+    }
     private val grams = ParsedLabel(LabelBasis.PER_100_GRAMS, null, null, null, null)
     private fun noRetry(mode: HeaderPass): String = error("Unexpected $mode retry")
 

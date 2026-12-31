@@ -14,6 +14,39 @@ private val frenchRow = Regex("""(?m)^[ \t]*pour[ \t]+100[ \t]*(g|ml)\b(?=[ \t]+
 private val calorieToken = Regex("""(?<![\p{L}\d.,])(\d+(?:[.,]\d+)?)\s*kcal\b""")
 private val additionalColumn = Regex("""\b(?:portion|tranche|serving|slice)\b|порци""")
 
+// Polish drink labels may place the serving volume twice: above the serving
+// values and above the reference percentages. Keep the percent out of kcal.
+private fun drinkColumns(serving: String) = Regex(
+    """(?m)^[ \t]*warto[^\s\d]*[ \t]+$serving[ \t]+%[ \t]*rws\*?[ \t]*\r?\n""" +
+        """[ \t]*od\p{L}+[ \t]+w[ \t]*100[ \t]*ml[ \t]+(\d{1,4})[ \t]*ml""" +
+        """[ \t]+$serving[ \t]+(\d{1,4})[ \t]*ml[ \t]*$"""
+)
+private val printedServing = drinkColumns("""w[ \t]*(?:por\p{L}+|рог)""")
+// Downscaling may break the words "w porcji". Still check both volumes and
+// the complete energy row, with legible headings required on the other two reads.
+private val reducedServing = drinkColumns("""[\p{L}\\! \t]{3,12}""")
+private val drinkEnergy = Regex(
+    """(?m)^[ \t]*warto[^\s\d]*[ \t]+(\d{1,4})[ \t]*k[j})]?[ \t]+(\d{1,4})[ \t]*k[j})]?\s+""" +
+        """energetyczna[ \t]+(\d{1,4})[ \t]*kcal[ \t]+(\d{1,4})[ \t]*kcal[ \t]+\d{1,3}[ \t]*%[ \t]*$"""
+)
+
+private data class DrinkEnergy(val volume: Int, val kj: Int, val servingKj: Int, val kcal: Int, val servingKcal: Int)
+
+internal fun drinkServingVolume(text: String): Int? = drinkEnergyReading(text.lowercase())?.volume
+
+private fun drinkEnergyReading(text: String, columns: Regex = printedServing): DrinkEnergy? {
+    val header = columns.findAll(text).singleOrNull() ?: return null
+    if (calorieToken.findAll(text).count() != 2 || LabelParser.hasBasisHeader(text) || printedHeaders(text).isNotEmpty()) return null
+    val volume = header.groupValues[1].toInt()
+    if (volume <= 0 || volume != header.groupValues[2].toInt()) return null
+    val row = drinkEnergy.findAll(text).singleOrNull() ?: return null
+    if (row.range.first <= header.range.last) return null
+    val (kj, servingKj, kcal, servingKcal) = row.groupValues.drop(1).map { it.toInt() }
+    if (kj.toDouble() / kcal !in 3.9..4.4 || servingKj.toDouble() / servingKcal !in 3.9..4.4) return null
+    if (!servingAgrees(listOf(kcal.toDouble(), servingKcal.toDouble()), 0, volume / 100.0, LabelField.CALORIES)) return null
+    return DrinkEnergy(volume, kj, servingKj, kcal, servingKcal)
+}
+
 private fun printedHeaders(text: String): Set<LabelBasis> = buildSet {
     fun collect(pattern: Regex) {
         for (match in pattern.findAll(text)) {
@@ -33,6 +66,11 @@ private fun printedHeaders(text: String): Set<LabelBasis> = buildSet {
 internal fun recoverLabelHeader(primary: String, reduced: String, read: (HeaderPass) -> String): ParsedLabel? {
     val inputs = listOf(primary.lowercase(), reduced.lowercase()).distinct()
     if (inputs.any(LabelParser::hasBasisHeader)) return null
+    drinkEnergyReading(inputs.first())?.let { drink ->
+        if (inputs.drop(1).any { drinkEnergyReading(it, reducedServing) != drink }) return null
+        if (drinkEnergyReading(read(HeaderPass.ENGLISH_BLOCK).lowercase()) != drink) return null
+        return ParsedLabel(LabelBasis.PER_100_MILLILITERS, drink.kcal.toDouble(), null, null, null)
+    }
     val known = inputs.flatMap(::printedHeaders).toSet()
     if (known.isNotEmpty()) return known.singleOrNull()?.let { ParsedLabel(it, null, null, null, null) }
 

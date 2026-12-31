@@ -65,6 +65,18 @@ class VerifyResultsTest(unittest.TestCase):
         self.assertNotIn("private", message)
         self.assertNotIn("Assert.kt", message)
 
+    def test_kotlin_lambda_reports_the_call_instead_of_the_method_declaration(self):
+        directory = self.report(
+            '<testsuite><testcase classname="com.example.CardTest" name="opens">'
+            '<failure>java.lang.AssertionError: private value\n'
+            '  at com.example.CardTest.opensOther$lambda$0(CardTest.kt:30)\n'
+            '  at com.example.CardTest.opens$lambda$0$0$replace(CardTest.kt:92)\n'
+            '  at com.example.CardTest.opens(CardTest.kt:73)\n'
+            '</failure></testcase></testsuite>'
+        )
+        with self.assertRaisesRegex(ValueError, "CardTest.kt:92"):
+            verify(directory)
+
     def test_report_identifies_runner_only_errors(self):
         directory = self.report('<testsuites errors="1"><testsuite/></testsuites>')
         with self.assertRaisesRegex(ValueError, "Runner error in TEST-example.xml"):

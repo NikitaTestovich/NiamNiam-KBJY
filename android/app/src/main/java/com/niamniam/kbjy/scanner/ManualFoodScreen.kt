@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.niamniam.kbjy.data.Food
 
 enum class ManualFoodUnit { GRAMS, MILLILITERS }
@@ -87,6 +89,9 @@ fun ManualFoodScreen(
     var confirmBasis by rememberSaveable { mutableStateOf(false) }
     var conflicts by rememberSaveable { mutableStateOf(emptyList<LabelField>()) }
     var confirmed by rememberSaveable { mutableStateOf(emptyList<LabelField>()) }
+    var alternatives by rememberSaveable { mutableStateOf<Map<LabelField, List<Double>>>(emptyMap()) }
+    var edited by rememberSaveable { mutableStateOf(emptyList<LabelField>()) }
+    var energyChecked by rememberSaveable { mutableStateOf(false) }
     val form = arrayListOf(name, calories, protein, fat, carbs, portion, labelServingSize,
         unit.name, isDrink.toString(), perServing.toString())
     val initialForm = rememberSaveable { form }
@@ -97,7 +102,10 @@ fun ManualFoodScreen(
         showRecognitionNotice = true
         attempted = false
         confirmBasis = label.basis == null
+        edited = emptyList()
+        energyChecked = false
         conflicts = label.conflicts.toList()
+        alternatives = if (label.basis == null) emptyMap() else label.alternatives
         confirmed = emptyList()
         if (label.basis == null && fromLabel) {
             // A second photo with an unreadable header must not leave the old label in the form.
@@ -143,10 +151,17 @@ fun ManualFoodScreen(
         unit == ManualFoodUnit.MILLILITERS -> LabelBasis.PER_100_MILLILITERS
         else -> LabelBasis.PER_100_GRAMS
     }
-    val issues = if (showRecognitionNotice) reviewLabel(
-        ParsedLabel(basis, calorieValue, proteinValue, fatValue, carbsValue, conflicts.toSet())
-    ).filterNot { it.field in confirmed }.associateBy { it.field } else emptyMap()
+    val currentLabel = ParsedLabel(basis, calorieValue, proteinValue, fatValue, carbsValue, conflicts.toSet())
+    val issues = if (showRecognitionNotice) reviewLabel(currentLabel)
+        .filterNot { it.field in confirmed }.associateBy { it.field } else emptyMap()
+    val checkEnergy = showRecognitionNotice && !energyChecked && currentLabel.energyMismatch()
+    fun markEdited(field: LabelField) {
+        energyChecked = false
+        if (field == LabelField.BASIS) alternatives = emptyMap()
+        if (field !in edited) edited = edited + field
+    }
     fun chooseBasis() {
+        markEdited(LabelField.BASIS)
         confirmBasis = false
         conflicts = conflicts - LabelField.BASIS
         confirmed = emptyList()
@@ -184,6 +199,23 @@ fun ManualFoodScreen(
                 error = (if (english) "Enter a product name." else "Укажите название продукта.")
                     .takeIf { attempted && name.isBlank() },
             )
+            fun reviewStatus(field: LabelField): String? {
+                if (!showRecognitionNotice) return null
+                val reason = issues[field]?.reason
+                return when {
+                    reason == IssueReason.MISSING -> if (english) "Not read" else "Не прочитано"
+                    reason != null || (field == LabelField.CALORIES && checkEnergy) ->
+                        if (english) "Check" else "Проверьте"
+                    field in confirmed || (field == LabelField.CALORIES && energyChecked) ->
+                        if (english) "Checked" else "Проверено"
+                    field in edited || !fromLabel -> if (english) "Manual entry" else "Введено вручную"
+                    else -> if (english) "Recognized" else "Распознано"
+                }
+
+            }
+            reviewStatus(LabelField.BASIS)?.let {
+                Text(if (english) "Basis · $it" else "Основание расчёта · $it", style = MaterialTheme.typography.labelMedium)
+            }
             if (confirmBasis) {
                 val conflict = LabelField.BASIS in conflicts
                 Text(when {
@@ -201,8 +233,8 @@ fun ManualFoodScreen(
                 if (english) "Per serving on the label" else "На порцию с этикетки"
             } else if (english) "Values per 100 $currentUnit" else "На 100 $currentUnit"
             Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DiaryChoice(gramUnit, unit == ManualFoodUnit.GRAMS, modifier = Modifier.weight(1f)) { confirmed = emptyList(); unit = ManualFoodUnit.GRAMS; isDrink = false }
-                DiaryChoice(mlUnit, unit == ManualFoodUnit.MILLILITERS, modifier = Modifier.weight(1f)) { confirmed = emptyList(); unit = ManualFoodUnit.MILLILITERS; isDrink = true }
+                DiaryChoice(gramUnit, unit == ManualFoodUnit.GRAMS, modifier = Modifier.weight(1f)) { markEdited(LabelField.BASIS); confirmed = emptyList(); unit = ManualFoodUnit.GRAMS; isDrink = false }
+                DiaryChoice(mlUnit, unit == ManualFoodUnit.MILLILITERS, modifier = Modifier.weight(1f)) { markEdited(LabelField.BASIS); confirmed = emptyList(); unit = ManualFoodUnit.MILLILITERS; isDrink = true }
             }
             labelPreview?.invoke()
             onReadLabel?.let { readLabel ->
@@ -228,17 +260,46 @@ fun ManualFoodScreen(
             @Composable
             fun nutrient(field: LabelField, text: String, label: String, invalid: Boolean, update: (String) -> Unit) {
                 val reason = issues[field]?.reason
+                val choices = alternatives[field].orEmpty().takeIf { reason == IssueReason.CONFLICT }.orEmpty()
                 val hint = when (reason) {
-                    IssueReason.CONFLICT -> if (english) "Conflicting values. Enter the correct one." else "Значения не совпадают. Введите верное."
+                    IssueReason.CONFLICT -> when {
+                        choices.isEmpty() -> if (english) "Conflicting values. Enter the correct one." else "Значения не совпадают. Введите верное."
+                        english -> "The readings differ. Check the label, then choose a value or type your own."
+                        else -> "Показания различаются. Сверьте с этикеткой и выберите значение или введите своё."
+                    }
                     IssueReason.MISSING -> if (english) "Value missing. Enter it from the label." else "Значение не распознано. Введите его с этикетки."
                     IssueReason.RANGE -> if (english) "More than 100 g per 100 g. Check the label." else "Больше 100 г на 100 г. Сверьте с этикеткой."
                     null -> null
                 }
-                NumberField(text, {
+                val status = reviewStatus(field)
+                fun applyValue(value: String, checked: Boolean) {
+                    markEdited(field)
                     conflicts = conflicts - field
-                    confirmed = confirmed - field
-                    update(it)
-                }, label, attempted && invalid, english, hint)
+                    alternatives = alternatives - field
+                    confirmed = if (checked) confirmed + field else confirmed - field
+                    update(value)
+                }
+                NumberField(text, { applyValue(it, false) }, label, attempted && invalid, english, hint, status)
+                for (choice in choices) {
+                    val exact = choice.toBigDecimal().stripTrailingZeros().toPlainString()
+                    val amount = if (english) exact else exact.replace('.', ',')
+                    val suffix = if (field == LabelField.CALORIES) {
+                        if (english) "kcal" else "ккал"
+                    } else gramUnit
+                    DiaryAction(onClick = { applyValue(amount, true) }, secondary = true) {
+                        Text("${label.substringBefore(',')} · $amount $suffix")
+                    }
+                }
+                if (field == LabelField.CALORIES && checkEnergy) {
+                    Text(
+                        if (english) "Calories differ from the estimate based on protein, fat and carbs. Check the column, kcal and decimal points."
+                        else "Калорийность заметно отличается от расчёта по БЖУ. Сверьте колонку, ккал и десятичные запятые.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    androidx.compose.material3.TextButton(onClick = { energyChecked = true }) {
+                        Text(if (english) "I checked the calories" else "Калорийность проверена")
+                    }
+                }
                 if (reason == IssueReason.RANGE) {
                     androidx.compose.material3.TextButton(onClick = { confirmed = confirmed + field }) {
                         Text(if (english) "I checked this value" else "Значение проверено")
@@ -281,10 +342,12 @@ fun ManualFoodScreen(
 }
 
 @Composable
-private fun NumberField(value: String, onChange: (String) -> Unit, label: String, error: Boolean, english: Boolean, hint: String? = null) {
+private fun NumberField(value: String, onChange: (String) -> Unit, label: String, error: Boolean, english: Boolean, hint: String? = null, status: String? = null) {
     DiaryField(
         value, onChange, label,
+        modifier = if (status == null) Modifier else Modifier.semantics { stateDescription = status },
         error = hint ?: (if (english) "Check this value." else "Проверьте значение.").takeIf { error },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
     )
+    if (status != null) Text(status, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

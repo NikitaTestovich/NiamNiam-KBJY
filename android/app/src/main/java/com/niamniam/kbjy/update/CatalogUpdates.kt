@@ -3,6 +3,7 @@ package com.niamniam.kbjy.update
 import android.content.Context
 import androidx.room.withTransaction
 import com.niamniam.kbjy.data.CatalogState
+import com.niamniam.kbjy.data.CatalogBarcode
 import java.security.KeyFactory
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
@@ -27,9 +28,10 @@ private const val CATALOG_ADDRESS =
 private val proposalId = Regex("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
 private val publicCardKeys = setOf("id", "name", "unit", "kcal", "protein", "fat", "carbs")
 
-internal data class SharedCatalogFood(val id: String, val food: Food)
-internal data class CatalogSnapshot(val revision: Long, val foods: List<SharedCatalogFood>)
-internal data class CatalogChange(val id: String, val before: Food?, val after: Food)
+internal data class SharedCatalogFood(val id: String, val food: Food, val barcodes: List<String> = emptyList())
+internal data class CatalogSnapshot(val revision: Long, val foods: List<SharedCatalogFood>, val schema: Int = 1)
+internal data class CatalogChange(val id: String, val before: Food?, val after: Food,
+    val oldCodes: List<String> = emptyList(), val newCodes: List<String> = emptyList())
 internal class AvailableCatalog(val snapshot: CatalogSnapshot, val changes: List<CatalogChange>) {
     val newCount = changes.count { it.before == null }
     val changedCount = changes.size - newCount
@@ -37,10 +39,12 @@ internal class AvailableCatalog(val snapshot: CatalogSnapshot, val changes: List
 
 internal class CatalogChangedException(val preview: AvailableCatalog?) : IOException()
 
-internal fun parseCatalogSnapshot(body: String): CatalogSnapshot {
+internal fun parseCatalogSnapshot(body: String, expectedSchema: Int = 1): CatalogSnapshot {
     val json = JSONObject(body)
     require(json.keys().asSequence().toSet() == setOf("schemaVersion", "revision", "cards"))
-    require(json.get("schemaVersion") == 1)
+    require(expectedSchema in 1..2 && json.get("schemaVersion") == expectedSchema)
+    val fields = if (expectedSchema == 2) publicCardKeys + "barcodes" else publicCardKeys
+    val barcodeKeys = mutableSetOf<String>()
     val revision = json.get("revision")
     require(revision is Int || revision is Long)
     val revisionNumber = (revision as Number).toLong()
@@ -50,7 +54,18 @@ internal fun parseCatalogSnapshot(body: String): CatalogSnapshot {
     val ids = mutableSetOf<String>()
     return CatalogSnapshot(revisionNumber, List(cards.length()) { index ->
         val card = cards.getJSONObject(index)
-        require(card.keys().asSequence().toSet() == publicCardKeys)
+        require(card.keys().asSequence().toSet() == fields)
+        val codes = if (expectedSchema == 1) emptyList() else {
+            val array = card.get("barcodes") as? org.json.JSONArray
+                ?: throw IllegalArgumentException("Invalid product codes")
+            require(array.length() <= 8)
+            List(array.length()) { i ->
+                val code = array.get(i)
+                require(code is String && com.niamniam.kbjy.scanner.validCatalogBarcode(code))
+                require(barcodeKeys.add(code.padStart(14, '0')))
+                code
+            }
+        }
         val id = card.get("id") as? String ?: throw IllegalArgumentException("Invalid proposal ID")
         require(proposalId.matches(id) && ids.add(id))
         val name = card.get("name") as? String ?: throw IllegalArgumentException("Invalid name")
@@ -67,8 +82,8 @@ internal fun parseCatalogSnapshot(body: String): CatalogSnapshot {
             defaultIsDrink = unit == "ml",
             source = FoodSource.SHARED_CATALOG,
             sourceRecordId = id,
-        ))
-    })
+        ), codes.sorted())
+    }, expectedSchema)
 }
 
 private fun JSONObject.nutrition(key: String, max: Double): Double {
@@ -99,9 +114,9 @@ internal class CatalogUpdates(
 ) {
     private val downloads = database.downloadedCatalogDao()
 
-    private suspend fun saveRevision(revision: Long, applied: Boolean) {
+    private suspend fun saveRevision(snapshot: CatalogSnapshot, applied: Boolean) {
         val date = if (applied) now() else downloads.lastAppliedAtMillis()
-        downloads.saveState(CatalogState(revision = revision, lastAppliedAtMillis = date))
+        downloads.saveState(CatalogState(revision = snapshot.revision, lastAppliedAtMillis = date, catalogSchema = snapshot.schema))
     }
 
     suspend fun check(): AvailableCatalog? {
@@ -109,7 +124,7 @@ internal class CatalogUpdates(
         return database.withTransaction {
             val changes = changes(snapshot)
             if (changes.isEmpty()) {
-                saveRevision(snapshot.revision, applied = false)
+                saveRevision(snapshot, applied = false)
                 null
             } else {
                 AvailableCatalog(snapshot, changes)
@@ -119,17 +134,28 @@ internal class CatalogUpdates(
 
     private suspend fun changes(snapshot: CatalogSnapshot): List<CatalogChange> {
         val revision = downloads.revision() ?: 0L
-        if (snapshot.revision < revision) throw CatalogTrustException()
+        val schema = downloads.schema() ?: 1
+        if (snapshot.revision < revision || snapshot.schema < schema) throw CatalogTrustException()
+        val previous = downloads.barcodes().groupBy({ it.proposalId }, { it.code }).toMutableMap()
         val installed = downloads.installed().associateBy { it.sourceRecordId }
         val known = downloads.proposalIds().toSet()
         val changes = snapshot.foods.mapNotNull { card ->
-            if (card.id !in known) return@mapNotNull CatalogChange(card.id, null, card.food)
+            val codes = previous.remove(card.id).orEmpty()
+            if (card.id !in known) return@mapNotNull CatalogChange(card.id, null, card.food, codes, card.barcodes)
             val old = installed[card.id] ?: return@mapNotNull null
             if (old.unit != card.food.unit) throw CatalogTrustException()
             val corrected = card.food.copy(id = old.id, defaultPortion = old.defaultPortion, defaultIsDrink = old.defaultIsDrink)
-            if (old == corrected) null else CatalogChange(card.id, old, corrected)
+            if (old == corrected && codes == card.barcodes) null
+            else CatalogChange(card.id, old, corrected, codes, card.barcodes)
+        }.toMutableList()
+        // A removed listing loses its public links, but its saved food remains available.
+        for ((id, codes) in previous) {
+            val old = installed[id] ?: continue
+            changes.add(CatalogChange(id, old, old, codes))
         }
-        if (snapshot.revision == revision && changes.isNotEmpty()) throw CatalogTrustException()
+        if (snapshot.revision == revision && changes.any { schema == snapshot.schema || it.before != it.after }) {
+            throw CatalogTrustException()
+        }
         return changes
     }
 
@@ -147,26 +173,43 @@ internal class CatalogUpdates(
                     downloads.insertDownload(DownloadedCatalogFood(id, diary.insertFood(food)))
                 } else diary.updateFood(food)
             }
-            saveRevision(snapshot.revision, applied = changes.isNotEmpty())
+            if (changes.any { it.oldCodes != it.newCodes }) {
+                val installed = downloads.installed().mapTo(mutableSetOf()) { it.sourceRecordId }
+                downloads.clearBarcodes()
+                downloads.insertBarcodes(snapshot.foods.filter { it.id in installed }.flatMap { item ->
+                    item.barcodes.map { code -> CatalogBarcode(code.padStart(14, '0'), code, item.id) }
+                })
+            }
+            saveRevision(snapshot, applied = changes.isNotEmpty())
             changes.size
         }
     }
 
     private suspend fun load(): CatalogSnapshot {
         val content = fetch()
-        return withContext(Dispatchers.Default) { parseCatalogSnapshot(content) }
+        return withContext(Dispatchers.Default) {
+            parseCatalogSnapshot(content, JSONObject(content).getInt("schemaVersion"))
+        }
     }
 }
 
 internal suspend fun downloadPublicCatalog(context: Context): String = withContext(Dispatchers.IO) {
     val key = context.assets.open("catalog-public-key.txt").bufferedReader().use { it.readText() }
-    fetchSignedCatalog(key) { it.openConnection() as HttpsURLConnection }
+    fetchPreferredCatalog(key) { it.openConnection() as HttpsURLConnection }
 }
 
-internal fun fetchSignedCatalog(key: String, open: (URL) -> HttpsURLConnection): String {
-    val bytes = downloadBytes(open(URL(CATALOG_ADDRESS)), MAX_CATALOG_BYTES)
-    val signature = downloadBytes(open(URL("$CATALOG_ADDRESS.sig")), 1024).decodeToString()
-    return verifyCatalog(bytes, signature, key)
+private class MissingCatalog : IOException()
+
+internal fun fetchPreferredCatalog(key: String, open: (URL) -> HttpsURLConnection): String =
+    try { fetchSignedCatalog(key, 2, open) } catch (_: MissingCatalog) { fetchSignedCatalog(key, 1, open) }
+
+internal fun fetchSignedCatalog(key: String, schema: Int = 1, open: (URL) -> HttpsURLConnection): String {
+    val address = if (schema == 2) CATALOG_ADDRESS.removeSuffix(".json") + "-v2.json" else CATALOG_ADDRESS
+    val bytes = downloadBytes(open(URL(address)), MAX_CATALOG_BYTES)
+    val signature = downloadBytes(open(URL("$address.sig")), 1024).decodeToString()
+    val body = verifyCatalog(bytes, signature, key)
+    if (JSONObject(body).get("schemaVersion") != schema) throw CatalogTrustException()
+    return body
 }
 
 private fun downloadBytes(connection: HttpsURLConnection, limit: Int): ByteArray {
@@ -176,6 +219,7 @@ private fun downloadBytes(connection: HttpsURLConnection, limit: Int): ByteArray
         connection.instanceFollowRedirects = false
         connection.useCaches = false
         if (connection.responseCode == 404 && connection.url.path.endsWith(".sig")) throw CatalogTrustException()
+        if (connection.responseCode == 404) throw MissingCatalog()
         if (connection.responseCode != 200) throw IOException("Catalog unavailable")
         connection.inputStream.use { input ->
             val output = ByteArrayOutputStream()

@@ -36,7 +36,10 @@ private enum class NoticeDocument(val file: String, val title: String) {
     LEPTONICA("Leptonica-1.85.0.txt", "Leptonica 1.85.0"),
     JPEG("libjpeg-9f-README.txt", "libjpeg 9f"),
     PNG("libpng-1.6.59.txt", "libpng 1.6.59"),
-    GOOGLE_SDK("Google-SDK-notices.txt", "Google SDK open-source notices");
+    YUV("libyuv-BSD-3-Clause.txt", "libyuv · BSD-3-Clause"),
+    GOOGLE_SDK("Google-SDK-notices.txt", "Google SDK open-source notices"),
+    CHECKER("checker-qual-3.43.0.txt", "Checker Framework 3.43.0 · MIT"),
+    JAKARTA("jakarta-inject-2.0.1.txt", "Jakarta Inject 2.0.1 · NOTICE");
 
     fun label(english: Boolean) = when {
         english -> title
@@ -74,9 +77,10 @@ internal fun ThirdPartyNoticesScreen(english: Boolean, onBack: () -> Unit) {
 
         if (document == null) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+                val sources = listOf(NoticeDocument.OVERVIEW)
                 val groups = listOf(
-                    (if (english) "Sources" else "Источники") to listOf(NoticeDocument.OVERVIEW),
-                    (if (english) "Libraries" else "Библиотеки") to NoticeDocument.entries.filterNot { it == NoticeDocument.OVERVIEW },
+                    (if (english) "Sources" else "Источники") to sources,
+                    (if (english) "Libraries" else "Библиотеки") to NoticeDocument.entries.filterNot { it in sources },
                 )
                 for ((heading, documents) in groups) {
                     item { Text(heading, style = MaterialTheme.typography.titleMedium) }

@@ -3,6 +3,8 @@ package com.niamniam.kbjy
 import android.graphics.Bitmap
 import android.media.ExifInterface
 import androidx.test.core.app.ApplicationProvider
+import com.niamniam.kbjy.scanner.GalleryCopy
+import com.niamniam.kbjy.scanner.copyGalleryPhoto
 import com.niamniam.kbjy.scanner.decodePhoto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -36,6 +38,15 @@ class CameraOrientationTest {
             val result = requireNotNull(decodePhoto(file))
             assertEquals(80, result.width)
             assertEquals(120, result.height)
+            val copy = File.createTempFile("gallery", ".jpg", context.cacheDir)
+            try {
+                check(copyGalleryPhoto(copy) { file.inputStream() } == GalleryCopy.COPIED)
+                val imported = requireNotNull(decodePhoto(copy))
+                org.junit.Assert.assertTrue(result.sameAs(imported))
+            } finally {
+                copy.delete()
+            }
+            check(file.exists())
         } finally {
             file.delete()
         }

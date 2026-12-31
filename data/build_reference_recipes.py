@@ -14,7 +14,6 @@ NUTRIENTS = ("calories", "protein", "fat", "carbohydrate")
 SOURCES = {
     "USDA FNDDS 2021–2023": ("fndds_2021_2023.json", "fdcId"),
     "FNDDS ingredients": ("fndds_ingredients.json", "id"),
-    "Producer label": ("producer_labels.json", "id"),
 }
 
 
@@ -81,7 +80,6 @@ def build_catalog(recipes=None):
         "source": "NiamNiam reference recipes",
         "ingredientSources": {
             "USDA": {"license": "CC0-1.0", "url": "https://fdc.nal.usda.gov/"},
-            "Producer label": {"references": "producer_labels.json"},
         },
         "basis": "100 g of the finished dish",
         "method": "Weighted ingredient values using either assembled weight or a published cooked yield.",

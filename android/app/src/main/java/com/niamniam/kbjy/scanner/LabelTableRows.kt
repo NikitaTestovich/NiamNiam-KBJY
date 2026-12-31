@@ -116,3 +116,35 @@ internal fun ParsedLabel.confirmTableRows(text: String, read: (HeaderPass) -> St
     return copy(calories = a.calories, protein = a.protein?.takeIf { it == b.protein },
         fat = a.fat?.takeIf { it == b.fat }, carbs = a.carbs?.takeIf { it == b.carbs })
 }
+
+// A trailing 9 may be a genuine decimal digit. Only use amounts printed with
+// a gram unit on two enlarged readings of the same single-column table.
+private val damagedGram = Regex("""^[^\d<>%\n]*?(\d{1,3}[.,]\d9?)$""")
+
+private fun String.ambiguousAmounts(): List<String>? {
+    val rows = lowercase().lines().map(String::trim)
+    return listOf(fatTitle, proteinTitle).map { title ->
+        val row = rows.singleOrNull { title.containsMatchIn(it) } ?: return null
+        damagedGram.matchEntire(row)?.groupValues?.get(1)?.replace(',', '.') ?: return null
+    }
+}
+
+internal fun ParsedLabel.retryMissingUnits(primary: String, repeated: String, read: (Int) -> String): ParsedLabel {
+    if (basis != LabelBasis.PER_100_GRAMS || calories == null || carbs == null ||
+        fat != null || protein != null || conflicts.isNotEmpty()) return this
+    val original = primary.ambiguousAmounts() ?: return this
+    val retry = repeated.ambiguousAmounts() ?: return this
+    if (original.none { it.endsWith('9') }) return this
+    fun verified(width: Int): TableReading? {
+        val candidate = tableReading(read(width)) ?: return null
+        if (candidate.calories != calories || candidate.carbs != carbs ||
+            candidate.fat == null || candidate.protein == null) return null
+        for ((i, amount) in listOf(candidate.fat, candidate.protein).withIndex()) {
+            if (listOf(original[i], retry[i]).any { it != amount.toString() && it != amount.toString() + "9" }) return null
+        }
+        return candidate
+    }
+    val first = verified(2000) ?: return this
+    if (verified(2200) != first) return this
+    return copy(fat = first.fat, protein = first.protein)
+}

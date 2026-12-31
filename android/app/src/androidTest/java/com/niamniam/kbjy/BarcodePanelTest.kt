@@ -6,6 +6,8 @@ import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
@@ -49,7 +51,10 @@ class BarcodePanelTest {
                 waitFor("8, 12 or 13 digits")
                 compose.onNodeWithText("8, 12 or 13 digits").performTextReplacement(number)
                 waitFor(number)
-                tap("Continue")
+                // The keyboard can move the dialog between text replacement and a touch.
+                val next = compose.onNodeWithText("Continue")
+                compose.waitUntil(10_000) { next.isDisplayed() }
+                next.performSemanticsAction(SemanticsActions.OnClick)
             }
             fun scan(action: String) {
                 compose.onNodeWithText(action).performScrollTo().performClick()
@@ -63,10 +68,14 @@ class BarcodePanelTest {
             tap("Link code")
             waitFor("96385074")
             assertEquals(listOf("96385074"), runBlocking { dao.observeBarcodes(item.id).first() })
+            assertEquals(listOf(item.id), runBlocking { dao.observeBarcodeMatches("3850").first() })
+            assertEquals(emptyList<Long>(), runBlocking { dao.observeBarcodeMatches("3851").first() })
             scan("Replace")
             type("4006381333931")
             tap("Replace code")
             waitFor("4006381333931")
+            assertEquals(emptyList<Long>(), runBlocking { dao.observeBarcodeMatches("3850").first() })
+            assertEquals(listOf(item.id), runBlocking { dao.observeBarcodeMatches("3339").first() })
             assertEquals(listOf("4006381333931"), runBlocking { dao.observeBarcodes(item.id).first() })
             tap("Unlink")
             tap("Cancel")
@@ -76,6 +85,7 @@ class BarcodePanelTest {
             tap("Unlink")
             tap("Unlink code")
             waitFor("No linked codes")
+            assertEquals(emptyList<Long>(), runBlocking { dao.observeBarcodeMatches("3339").first() })
             assertEquals(emptyList<String>(), runBlocking { dao.observeBarcodes(item.id).first() })
         } finally { db.close() }
     }

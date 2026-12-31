@@ -86,7 +86,7 @@ internal class TemporaryFiles(
         if (!Files.isSymbolicLink(cacheDir.toPath())) {
             children(File(cacheDir, kind.directory)) { file ->
                 when (kind) {
-                    CacheKind.CAMERA -> if (file.name == "capture.jpg") visit(file)
+                    CacheKind.CAMERA -> if (file.name == "capture.jpg" || file.name == "candidate.jpg") visit(file)
                     CacheKind.UPDATES -> if (update.matches(file.name)) visit(file)
                     CacheKind.REPORTS -> if (reportDirectory.matches(file.name)) {
                         children(file) { if (report.matches(it.name)) visit(it) }

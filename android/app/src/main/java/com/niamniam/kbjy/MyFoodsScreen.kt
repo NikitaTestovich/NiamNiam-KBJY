@@ -139,9 +139,9 @@ internal fun MyFoodsScreen(foods: List<Food>, english: Boolean, onBack: () -> Un
 }
 
 @Composable
-private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, onEdit: () -> Unit,
-                              barcodeDatabase: DiaryDatabase?,
-                              onSuggest: () -> Unit, onDelete: (() -> Unit)?) {
+internal fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String? = null, onEdit: () -> Unit = {},
+                              barcodeDatabase: DiaryDatabase? = null,
+                              onSuggest: (() -> Unit)? = null, onDelete: (() -> Unit)? = null) {
     val formatter = NumberFormat.getNumberInstance(if (english) Locale.ENGLISH else Locale.forLanguageTag("ru"))
         .apply { maximumFractionDigits = 2 }
     val unit = displayUnit(food.unit, english)
@@ -189,7 +189,9 @@ private fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String?, 
             if (barcodeDatabase != null) item(key = "codes-${food.id}") {
                 BarcodePanel(barcodeDatabase, food, english)
             }
-            item { DiaryAction(onClick = onSuggest, secondary = true) { Text(catalogProposalLabel(english)) } }
+            onSuggest?.let { suggest ->
+                item { DiaryAction(onClick = suggest, secondary = true) { Text(catalogProposalLabel(english)) } }
+            }
             onDelete?.let { delete -> item { DeleteSavedFoodButton(english, delete) } }
         }
         if (editLabel != null) DiaryAction(onClick = onEdit) { Text(editLabel) }

@@ -82,6 +82,13 @@ private fun ChangeCard(change: CatalogChange, english: Boolean) {
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(name, style = MaterialTheme.typography.titleMedium)
+            if (change.oldCodes != change.newCodes) {
+                val added = change.newCodes - change.oldCodes.toSet()
+                val removed = change.oldCodes - change.newCodes.toSet()
+                if (added.isNotEmpty()) Text((if (english) "Added codes · " else "Новые коды · ") + added.joinToString())
+                if (removed.isNotEmpty()) Text((if (english) "Removed codes · " else "Снятые коды · ") + removed.joinToString())
+                Text(if (english) "Personal barcode links take priority." else "Личные привязки имеют приоритет.")
+            }
             Text(if (english) "$kcal kcal per 100 $unit" else "$kcal ккал на 100 $unit",
                 color = MaterialTheme.colorScheme.primary)
             Text(if (english) "P $protein $grams · F $fat $grams · C $carbs $grams"

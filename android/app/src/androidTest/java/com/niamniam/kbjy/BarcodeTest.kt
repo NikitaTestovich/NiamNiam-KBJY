@@ -10,6 +10,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BarcodeTest {
@@ -48,6 +49,7 @@ class BarcodeTest {
                 BarcodeFormat.EAN_13 to "4006381333931",
                 BarcodeFormat.EAN_8 to "96385074",
                 BarcodeFormat.DATA_MATRIX to "010460123456789321ABC",
+                BarcodeFormat.QR_CODE to "https://id.gs1.org/01/04601234567893/21/ABC",
             )) {
                 val matrix = MultiFormatWriter().encode(value, format, 800, 800)
                 val pixels = IntArray(matrix.width * matrix.height) { index ->
@@ -66,10 +68,13 @@ class BarcodeTest {
                         return values.single()
                     }
                     val detection = decoded(bitmap, result)
-                    assertEquals(listOf(detection), completeCodes(bitmap, listOf(detection)))
-                    if (format != BarcodeFormat.EAN_8) {
-                        assertEquals(listOf(detection), completeCodes(bitmap, emptyList()))
+                    if (format == BarcodeFormat.DATA_MATRIX || value.startsWith("https://id.gs1.org/")) {
+                        val selected = selectCode(listOf(detection)) as CodeSelection.Selected
+                        assertEquals("4601234567893", selected.code.value)
+                        assertTrue(selected.code.product)
                     }
+                    assertEquals(listOf(detection), completeCodes(bitmap, listOf(detection)))
+                    assertEquals(listOf(detection), completeCodes(bitmap, emptyList()))
                     val sampled = simulateLargePhoto(bitmap)
                     try {
                         assertEquals(1280, sampled.width)
@@ -134,6 +139,44 @@ class BarcodeTest {
             photo.setPixels(noisy, 0, matrix.width, 40, 351, matrix.width, 3)
             assertEquals(listOf(promo), completeCodes(photo, listOf(promo)))
         } finally { photo.recycle() }
+    }
+
+    @Test fun tiltedEanWithGlareAndCurvedBars() {
+        val value = "4006381333931"
+        val bars = MultiFormatWriter().encode(value, BarcodeFormat.EAN_13, 420, 1)
+        val frame = Bitmap.createBitmap(640, 480, Bitmap.Config.ARGB_8888)
+        try {
+            for (slope in listOf(-0.5, 0.25)) {
+                frame.eraseColor(android.graphics.Color.WHITE)
+                val pixels = IntArray(640 * 480) { index ->
+                    val x = index % 640 - 320
+                    val y = index / 640 - 240 - (slope * x).toInt() - x * x / 3600
+                    if (x in -210..209 && y in -26..26 && y !in 0..4 && bars[x + 210, 0])
+                        android.graphics.Color.BLACK else android.graphics.Color.WHITE
+                }
+                frame.setPixels(pixels, 0, 640, 0, 0, 640, 480)
+                val selected = selectCode(completeCodes(frame, emptyList())) as CodeSelection.Selected
+                assertEquals(value, selected.code.value)
+            }
+        } finally { frame.recycle() }
+    }
+
+    @Test fun checkingBothEndsLeavesTheOriginalScannerReadyForAnotherPhoto() {
+        val scanner = BarcodeScanning.getClient()
+        val frame = Bitmap.createBitmap(900, 300, Bitmap.Config.ARGB_8888)
+        try {
+            frame.eraseColor(android.graphics.Color.WHITE)
+            fun scan() = Tasks.await(scanner.process(InputImage.fromBitmap(frame, 0)))
+            assertTrue(scan().isEmpty())
+            assertTrue(completeCodes(frame, emptyList(), scanner).isEmpty())
+            val qr = MultiFormatWriter().encode("NEXT-PHOTO", BarcodeFormat.QR_CODE, 240, 240)
+            val pixels = IntArray(240 * 240) { if (qr[it % 240, it / 240]) -16777216 else -1 }
+            frame.setPixels(pixels, 0, 240, 330, 30, 240, 240)
+            assertEquals("NEXT-PHOTO", scan().single().rawValue)
+        } finally {
+            scanner.close()
+            frame.recycle()
+        }
     }
 
     @Test fun noFalsePositiveOnUnmarkedFrames() {

@@ -1,6 +1,8 @@
+import json
+from decimal import Decimal, ROUND_HALF_UP
 from unittest import TestCase
 
-from data.build_reference_recipes import build_recipe, build_catalog
+from data.build_reference_recipes import ASSETS, build_recipe, build_catalog
 
 
 class ReferenceRecipesTest(TestCase):
@@ -51,7 +53,50 @@ class ReferenceRecipesTest(TestCase):
         for field in ("id", "nameRu", "nameEn"):
             keys = {row[field].casefold().replace("ё", "е").strip() for row in recipes}
             self.assertEqual(len(recipes), len(keys), field)
-        self.assertGreaterEqual(len(recipes), 157)
+        self.assertGreaterEqual(len(recipes), 1166)
+
+    def test_075_assembled_dishes_match_source_and_search_fixtures(self):
+        controls = ASSETS.parents[1] / "androidTest/assets"
+        names = {line.split("\t")[1] for path in controls.glob("recipes-075*.tsv")
+                 for line in path.read_text(encoding="utf-8").splitlines()}
+        self.assertEqual(1000, len(names))
+        source = {}
+        for label, filename, key in [
+            ("USDA FNDDS 2021–2023", "fndds_2021_2023.json", "fdcId"),
+            ("FNDDS ingredients", "fndds_ingredients.json", "id"),
+        ]:
+            raw = json.loads((ASSETS / filename).read_text(encoding="utf-8"), parse_float=Decimal)
+            source.update({(label, item[key]): item for item in raw["foods"]})
+        catalog = json.loads((ASSETS / "reference_recipes.json").read_text(encoding="utf-8"), parse_float=Decimal)
+        cards = {item["nameRu"] + " / " + item["nameEn"]: item for item in catalog["foods"]}
+        self.assertEqual(names, set(list(cards)[166:1166]))
+        def composition(card):
+            return frozenset((p["source"], p["id"]) for p in card["ingredients"])
+
+        seen = {composition(card) for title, card in cards.items() if title not in names}
+        for name in names:
+            with self.subTest(name=name):
+                card = cards[name]
+                parts = card["ingredients"]
+                signature = composition(card)
+                self.assertEqual(len(parts), len(signature))
+                self.assertNotIn(signature, seen)
+                seen.add(signature)
+                weight = sum(p["grams"] for p in parts)
+                self.assertEqual(weight, card["assembledWeightGrams"])
+                for part in parts:
+                    self.assertEqual(source[part["source"], part["id"]]["nameEn"], part["sourceNameEn"])
+                for key in ("calories", "protein", "fat", "carbohydrate"):
+                    total = sum(Decimal(source[p["source"], p["id"]][key]) * p["grams"] for p in parts)
+                    self.assertEqual((total / weight).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), card[key])
+
+    def test_retired_rice_has_a_butter_recipe_and_no_dependents(self):
+        recipes = build_catalog()["foods"]
+        rice = next(row for row in recipes if row["id"] == "assembled-rice-vegetable")
+        self.assertEqual({2708408, 2709664, 2709962, 2710155}, {p["id"] for p in rice["ingredients"]})
+        for row in recipes:
+            for part in row["ingredients"]:
+                self.assertNotEqual(("USDA FNDDS 2021–2023", 2709007), (part["source"], part["id"]), row["id"])
 
     def test_normalizes_to_100_grams_and_retains_ingredient_sources(self):
         food = build_recipe(self.recipe, self.sources)

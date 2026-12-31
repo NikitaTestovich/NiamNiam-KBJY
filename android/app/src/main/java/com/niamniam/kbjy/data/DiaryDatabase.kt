@@ -52,6 +52,9 @@ data class Food(
 @Entity(tableName = "food_barcodes")
 data class FoodBarcode(@PrimaryKey val code: String, val foodId: Long)
 
+@Entity(tableName = "catalog_barcodes")
+internal data class CatalogBarcode(@PrimaryKey val gtin: String, val code: String, val proposalId: String)
+
 internal class DuplicateBarcodeException(val existing: Food) : IllegalStateException("Code already linked")
 
 @Entity(tableName = "downloaded_catalog_foods")
@@ -61,6 +64,16 @@ data class DailyCaloriesTotal(val date: String, val calories: Double)
 
 @Dao
 interface DiaryDao {
+    @Query("""
+        SELECT name, unit, ROUND(calories * 100.0 / amount, 4) AS kcal100,
+               ROUND(protein * 100.0 / amount, 4) AS protein100,
+               ROUND(fat * 100.0 / amount, 4) AS fat100,
+               ROUND(carbohydrate * 100.0 / amount, 4) AS carbs100, COUNT(*) AS uses
+        FROM diary_entries WHERE amount > 0
+        GROUP BY name, unit, kcal100, protein100, fat100, carbs100
+    """)
+    fun observeSearchUsage(): Flow<List<SearchUsage>>
+
     @Query("SELECT * FROM diary_entries WHERE date = :date ORDER BY id")
     fun observeDay(date: String): Flow<List<DiaryEntry>>
 
@@ -107,11 +120,41 @@ interface DiaryDao {
     @Query("SELECT foods.* FROM foods INNER JOIN food_barcodes ON foods.id = food_barcodes.foodId WHERE food_barcodes.code = :code LIMIT 1")
     suspend fun findByBarcode(code: String): Food?
 
-    suspend fun lookupCode(code: String, alternate: String?): Food? =
-        findByBarcode(code) ?: alternate?.let { findByBarcode(it) }
+    @Query("""
+        SELECT f.* FROM catalog_barcodes b
+        JOIN downloaded_catalog_foods d ON d.proposalId = b.proposalId
+        JOIN foods f ON f.id = d.foodId AND f.sourceRecordId = b.proposalId
+        WHERE b.gtin = :gtin AND f.source = 'SHARED_CATALOG'
+    """)
+    suspend fun sharedProduct(gtin: String): Food?
+
+    @Query("""SELECT f.* FROM food_barcodes b JOIN foods f ON f.id = b.foodId
+        WHERE length(b.code) IN (8,12,13,14) AND substr('00000000000000' || b.code, -14) = :gtin
+        ORDER BY b.code LIMIT 1""")
+    suspend fun personalProductByGtin(gtin: String): Food?
+
+    @Transaction
+    suspend fun lookupCode(code: String, alternate: String?): Food? {
+        findByBarcode(code)?.let { return it }
+        alternate?.let { findByBarcode(it) }?.let { return it }
+        if (!com.niamniam.kbjy.scanner.validCatalogBarcode(code)) return null
+        val gtin = code.padStart(14, '0')
+        return personalProductByGtin(gtin) ?: sharedProduct(gtin)
+    }
 
     @Insert
     suspend fun insertBarcode(barcode: FoodBarcode)
+
+    @Query("""
+        SELECT foodId FROM food_barcodes WHERE code NOT GLOB '*[^0-9]*' AND instr(code, :digits) > 0
+        UNION
+        SELECT d.foodId FROM catalog_barcodes b JOIN downloaded_catalog_foods d ON b.proposalId = d.proposalId
+        JOIN foods f ON f.id = d.foodId AND f.sourceRecordId = b.proposalId AND f.source = 'SHARED_CATALOG'
+        WHERE instr(b.code, :digits) > 0 AND NOT EXISTS (
+            SELECT 1 FROM food_barcodes p WHERE length(p.code) IN (8,12,13,14)
+            AND substr('00000000000000' || p.code, -14) = b.gtin)
+    """)
+    fun observeBarcodeMatches(digits: String): Flow<List<Long>>
 
     @Query("SELECT code FROM food_barcodes WHERE foodId = :foodId ORDER BY code")
     fun observeBarcodes(foodId: Long): Flow<List<String>>
@@ -148,7 +191,8 @@ interface DiaryDao {
         food: Food, entry: DiaryEntry, code: String? = null,
         alternate: String? = code?.let { StarterCatalog.alternateBarcode(it) },
     ) {
-        if (code != null) lookupCode(code, alternate)?.let { throw DuplicateBarcodeException(it) }
+        if (code != null) (findByBarcode(code) ?: alternate?.let { findByBarcode(it) })
+            ?.let { throw DuplicateBarcodeException(it) }
         val id = insertFood(food)
         // Keep the star and the saved portion on the same card after its first diary entry.
         if (food.id == 0L && food.source != FoodSource.SHARED_CATALOG) {
@@ -164,12 +208,25 @@ internal data class CatalogState(
     @PrimaryKey val id: Int = 1,
     val revision: Long,
     val lastAppliedAtMillis: Long? = null,
+    @androidx.room.ColumnInfo(defaultValue = "1") val catalogSchema: Int = 1,
 )
 
 internal data class CatalogInstallInfo(val downloaded: Int, val lastAppliedAtMillis: Long?)
 
 @Dao
 internal interface DownloadedCatalogDao {
+    @Query("SELECT catalogSchema FROM catalog_state WHERE id = 1")
+    suspend fun schema(): Int?
+
+    @Query("SELECT * FROM catalog_barcodes ORDER BY code")
+    suspend fun barcodes(): List<CatalogBarcode>
+
+    @Query("DELETE FROM catalog_barcodes")
+    suspend fun clearBarcodes()
+
+    @Insert
+    suspend fun insertBarcodes(rows: List<CatalogBarcode>)
+
     @Query("""
         SELECT COUNT(DISTINCT d.proposalId) AS downloaded,
                (SELECT lastAppliedAtMillis FROM catalog_state WHERE id = 1) AS lastAppliedAtMillis
@@ -201,7 +258,7 @@ internal interface DownloadedCatalogDao {
     suspend fun insertDownload(record: DownloadedCatalogFood)
 }
 
-@Database(entities = [DiaryEntry::class, Food::class, RecipeRecord::class, RecipeIngredientRecord::class, FoodBarcode::class, DownloadedCatalogFood::class, CatalogState::class, Favorite::class], version = 9, exportSchema = false)
+@Database(entities = [DiaryEntry::class, Food::class, RecipeRecord::class, RecipeIngredientRecord::class, FoodBarcode::class, DownloadedCatalogFood::class, CatalogState::class, Favorite::class, CatalogBarcode::class], version = 10, exportSchema = false)
 abstract class DiaryDatabase : RoomDatabase() {
     abstract fun diaryDao(): DiaryDao
     internal abstract fun favoriteDao(): FavoriteDao
@@ -275,12 +332,19 @@ abstract class DiaryDatabase : RoomDatabase() {
             }
         }
 
+        val migration9To10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE catalog_state ADD COLUMN catalogSchema INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("CREATE TABLE catalog_barcodes (gtin TEXT NOT NULL PRIMARY KEY, code TEXT NOT NULL, proposalId TEXT NOT NULL)")
+            }
+        }
+
         fun get(context: Context): DiaryDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext,
                 DiaryDatabase::class.java,
                 "diary.db",
-            ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7, migration7To8, migration8To9).build().also { instance = it }
+            ).addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7, migration7To8, migration8To9, migration9To10).build().also { instance = it }
         }
     }
 }

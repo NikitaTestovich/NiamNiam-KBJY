@@ -4,6 +4,40 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LabelTableRowsTest {
+    @Test fun noEnlargementForOtherUnitsConflictsOrInsufficientEvidence() {
+        val partial = base.copy(calories = 346.0, carbs = 70.0)
+        fun skip(label: ParsedLabel, first: String = named, second: String = named) {
+            assertEquals(label, label.retryMissingUnits(first, second) { error("Unexpected OCR retry") })
+        }
+        skip(partial.copy(basis = LabelBasis.PER_100_MILLILITERS))
+        skip(partial.copy(calories = null))
+        skip(partial.copy(carbs = null))
+        skip(partial.copy(protein = 12.0))
+        skip(partial.copy(fat = 1.0))
+        skip(partial.copy(conflicts = setOf(LabelField.PROTEIN)))
+        skip(partial, second = named.replace("1,09", "1,0 g"))
+        skip(partial, first = named.replace("1,09", "1,0"))
+    }
+
+    @Test fun enlargedReadingsMustAgreeOnPrintedUnitsAndEveryExistingValue() {
+        val partial = base.copy(calories = 346.0, carbs = 70.0)
+        val whole = named.replace("1,09", "1,0 g").replace("12,0", "12,0g")
+        val initial = named.replace("12,0", "12,09")
+        val result = partial.retryMissingUnits(initial, named) { whole }
+        assertEquals(partial.copy(fat = 1.0, protein = 12.0), result)
+        for (bad in listOf(whole.replace("1,0 g", "1,09"), whole.replace("12,0g", "1,2g"),
+                whole.replace("70g", "7g"), whole.replace("346 kcal", "36 kcal"),
+                whole.replace("100g", "100ml"), whole + "\nper serving", whole + "\nProtein 9g")) {
+            assertEquals(bad, partial, partial.retryMissingUnits(initial, named) { if (it == 2000) whole else bad })
+        }
+        for (bad in listOf(initial.replace("1,09", "10,09"), initial.replace("12,09", "<12,09"),
+                initial.replace("12,09", "12,09 5g"), initial.replace("Fett", "davon Fett"),
+                initial + "\nEiweiß 11g", initial.replace("1,09", "1,0 g"))) {
+            assertEquals(bad, partial, partial.retryMissingUnits(bad, named) { whole })
+        }
+        assertEquals(partial, partial.retryMissingUnits(whole, named) { error("not needed") })
+        assertEquals(result, result.retryMissingUnits(initial, named) { error("already complete") })
+    }
     private val base = ParsedLabel(LabelBasis.PER_100_GRAMS, null, null, null, null)
     private val columns = "Valeurs nutritionnelles | Pour | Portion\nmoyennes 100g | 75g\n128 kcal | 96 kcal"
     private val horizontal = "Valeurs nutritionnelles\nEnergie Glucides Protéines\nPour 100g [523k}/124kcal| 33g | 12g\nPar tranche de 40 g | 209 kJ / 50 kcal"
