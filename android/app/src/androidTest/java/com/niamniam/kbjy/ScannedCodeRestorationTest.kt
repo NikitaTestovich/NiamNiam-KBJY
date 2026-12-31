@@ -300,8 +300,7 @@ class ScannedCodeRestorationTest {
                 scenario.recreate()
                 compose.onNodeWithText("Название").performTextInput(name)
                 compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("50")
-                compose.onNodeWithText("Считать этикетку").performScrollTo().performClick()
-                compose.onNodeWithText("Открыть камеру").performClick()
+                compose.openLabelCapture("Открыть камеру")
                 compose.waitUntil(10_000) { compose.onAllNodesWithText("Распознать").fetchSemanticsNodes().isNotEmpty() }
                 scenario.recreate()
                 compose.onNodeWithText("Выделите таблицу").assertExists()

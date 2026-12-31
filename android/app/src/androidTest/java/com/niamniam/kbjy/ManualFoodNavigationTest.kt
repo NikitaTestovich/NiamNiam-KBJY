@@ -7,6 +7,9 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.MediaStore
 import android.view.WindowManager.LayoutParams
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasScrollAction
@@ -35,6 +38,15 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+
+internal fun ComposeTestRule.openLabelCapture(option: String) {
+    onNodeWithText("Считать этикетку").performScrollTo().assertIsDisplayed()
+        .performSemanticsAction(SemanticsActions.OnClick)
+    waitUntil(15_000) { onAllNodes(hasText(option)).fetchSemanticsNodes().isNotEmpty() }
+    val button = onNodeWithText(option)
+    if (option == "Выбрать фото") button.performScrollTo()
+    button.assertIsDisplayed().performClick()
+}
 
 class ManualFoodNavigationTest {
     @get:Rule val compose = createEmptyComposeRule()
@@ -130,8 +142,7 @@ class ManualFoodNavigationTest {
             original.writeBytes(bytes)
             createFood()
             compose.onNodeWithText("Название").performTextInput("DEMO A")
-            compose.onNodeWithText("Считать этикетку").performScrollTo().performClick()
-            compose.onNodeWithText("Выбрать фото").performScrollTo().performClick()
+            compose.openLabelCapture("Выбрать фото")
             awaitText("Распознать")
             scenario.recreate()
             awaitText("Распознать")
@@ -249,8 +260,7 @@ class ManualFoodNavigationTest {
                 compose.onNodeWithText("Создать").performClick()
                 compose.onNodeWithText("Название").performTextInput("Рыба тест")
                 compose.onNodeWithText("Порция, г").performScrollTo().performTextInput("250")
-                compose.onNodeWithText("Считать этикетку").performScrollTo().performClick()
-                compose.onNodeWithText("Открыть камеру").performClick()
+                compose.openLabelCapture("Открыть камеру")
                 compose.onNodeWithText("Приложение камеры недоступно. Введите данные вручную.").assertExists()
                 compose.onNodeWithText("Ввести вручную").performClick()
                 compose.onNodeWithText("Рыба тест").assertExists()

@@ -19,7 +19,7 @@ def test_failure(case: ET.Element, result: ET.Element) -> str:
     # Report only the matching test frame. Assertion messages may contain user data.
     source = class_name.rsplit(".", 1)[-1].split("$", 1)[0]
     frame = re.search(
-        rf"(?m)^[ \t]*at {re.escape(class_name)}\.{re.escape(method)}"
+        rf"(?m)^[ \t]*at {re.escape(class_name)}\.{re.escape(method)}(?:\$lambda\$[0-9]+[A-Za-z0-9_$]*)?"
         rf"\(({re.escape(source)}\.(?:kt|java):[1-9][0-9]{{0,6}})\)[ \t]*$",
         result.text or "",
     ) if identifier(method, "") else None
