@@ -35,20 +35,31 @@ private fun FavoriteStar(food: Food, pinned: Boolean, english: Boolean, onToggle
     }
 }
 
+internal enum class FoodCollection { FAVORITES, SAVED }
+
+@Composable
+internal fun CollectionChevron(expanded: Boolean, english: Boolean) {
+    Icon(painterResource(R.drawable.ic_nav_expand), if (expanded) {
+        if (english) "Collapse" else "Свернуть"
+    } else if (english) "Expand" else "Развернуть", Modifier.rotate(if (expanded) 180f else 0f))
+}
+
 internal fun LazyListScope.favoriteFoodsSection(
     foods: List<Food>, english: Boolean, expanded: Boolean, onExpand: () -> Unit,
     onOpen: (Food) -> Unit, onMove: (FavoriteKey, Int) -> Unit, onRemove: (Food) -> Unit,
+    saved: (@Composable () -> Unit)? = null,
 ) {
-    if (foods.isEmpty()) return
+    if (foods.isEmpty() && saved == null) return
     item(key = "favorites-header") {
-        TextButton(onClick = onExpand, modifier = Modifier.fillMaxWidth()) {
-            val label = if (english) "Favorites" else "Избранное"
-            Icon(painterResource(R.drawable.ic_star), null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("$label (${foods.size})")
-            Icon(painterResource(R.drawable.ic_nav_expand), if (expanded) {
-                if (english) "Collapse" else "Свернуть"
-            } else if (english) "Expand" else "Развернуть", Modifier.rotate(if (expanded) 180f else 0f))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (foods.isNotEmpty()) TextButton(onClick = onExpand, modifier = Modifier.weight(1f)) {
+                val label = if (english) "Favorites" else "Избранное"
+                Icon(painterResource(R.drawable.ic_star), null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("$label (${foods.size})")
+                CollectionChevron(expanded, english)
+            }
+            if (saved != null) Box(Modifier.weight(1f)) { saved() }
         }
     }
     if (!expanded) return

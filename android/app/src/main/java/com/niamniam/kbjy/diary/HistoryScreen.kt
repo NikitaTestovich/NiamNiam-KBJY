@@ -127,25 +127,36 @@ fun HistoryScreen(
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (english) "Day and goals" else "За день и по плану",
+                    Text(if (goal == null) (if (english) "Daily totals" else "Итоги дня")
+                        else (if (english) "Day and goals" else "За день и по плану"),
                         Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     if (goal?.hasMacroGoals != true && onSetGoals != null) {
                         TextButton(onClick = onSetGoals) { Text(if (english) "Set goals" else "Настроить цели") }
                     }
                 }
             }
-            item {
+            if (goal != null || chartCalories?.get(date) == null) item {
                 HistoryMetric(if (english) "Calories" else "Калории", dayEntries.sumOf { it.calories }, goal?.calories,
                     if (english) "kcal" else "ккал", english)
             }
             item {
-                HistoryMetric(if (english) "Protein" else "Белки", dayEntries.sumOf { it.protein }, goal?.proteinTarget, grams, english)
-            }
-            item {
-                HistoryMetric(if (english) "Fat" else "Жиры", dayEntries.sumOf { it.fat }, goal?.fatTarget, grams, english)
-            }
-            item {
-                HistoryMetric(if (english) "Carbs" else "Углеводы", dayEntries.sumOf { it.carbohydrate }, goal?.carbohydrateTarget, grams, english)
+                val macros = listOf(
+                    Triple(if (english) "Protein" else "Белки", dayEntries.sumOf { it.protein }, goal?.proteinTarget),
+                    Triple(if (english) "Fat" else "Жиры", dayEntries.sumOf { it.fat }, goal?.fatTarget),
+                    Triple(if (english) "Carbs" else "Углеводы", dayEntries.sumOf { it.carbohydrate }, goal?.carbohydrateTarget),
+                )
+                if (macros.all { it.third == null }) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        macros.forEach { (name, value, _) ->
+                            Column(Modifier.weight(1f)) {
+                                Text(name, style = MaterialTheme.typography.labelMedium)
+                                Text(formatDecimal(value, english) + "\u00A0" + grams, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    macros.forEach { (name, value, target) -> HistoryMetric(name, value, target, grams, english) }
+                }
             }
             item {
                 HistoryMetric(if (english) "Fluid" else "Жидкость", dayEntries.sumOf { it.drinkMl },
@@ -306,11 +317,11 @@ private fun HistoryMetric(label: String, actual: Double, goal: Double?, unit: St
                 Modifier.weight(1.15f),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text(
+            if (goal != null) Text(
                 result,
                 Modifier.weight(1.1f),
                 style = MaterialTheme.typography.bodySmall,
-                color = if (goal == null) MaterialTheme.colorScheme.onSurfaceVariant else color,
+                color = color,
             )
         }
         if (goal != null) {

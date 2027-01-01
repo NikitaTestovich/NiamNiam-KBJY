@@ -33,6 +33,19 @@ def verify_badging(badging: str, version_name: str, version_code: int) -> None:
         raise ValueError("Release APK is debuggable")
 
 
+def verify_notices(archive: ZipFile) -> None:
+    directory = CATALOG_KEY_SOURCE.parent / "licenses"
+    expected = {"assets/licenses/" + path.name: path for path in directory.glob("*.txt")}
+    actual = [entry.filename for entry in archive.infolist()
+              if not entry.is_dir() and entry.filename.startswith("assets/licenses/")]
+    if not expected or sorted(actual) != sorted(expected):
+        raise ValueError("APK notice files are missing, duplicated or unexpected")
+    for name, source in expected.items():
+        original = source.read_bytes().replace(b"\r\n", b"\n")
+        if not original.strip() or archive.read(name).replace(b"\r\n", b"\n") != original:
+            raise ValueError(f"APK notice differs from the original: {source.name}")
+
+
 def verify_archive(path: Path, *, catalog_intake_url: str = "") -> None:
     if catalog_intake_url and not CATALOG_INTAKE_URL.fullmatch(catalog_intake_url):
         raise ValueError("Invalid catalog intake URL configuration")
@@ -49,6 +62,7 @@ def verify_archive(path: Path, *, catalog_intake_url: str = "") -> None:
         expected_key = CATALOG_KEY_SOURCE.read_bytes().strip()
         if not expected_key or archive.read(CATALOG_KEY_ENTRY).strip() != expected_key:
             raise ValueError("APK catalog public key differs from the build source")
+        verify_notices(archive)
         abis = set()
         for entry in archive.infolist():
             name = entry.filename

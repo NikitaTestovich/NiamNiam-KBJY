@@ -31,6 +31,27 @@ class StarterCatalogTest {
         assertEquals(foods.filterNot { it == rice } + personal, current)
         assertEquals(foods, StarterCatalog.currentFoods(foods, listOf(recipes.filterNot { it.id == "assembled-rice-vegetable" })))
         assertEquals(true, foods.contains(rice))
+        val former = StarterCatalog.formerNames(foods)
+        val replacement = recipes.single { it.id == "assembled-rice-vegetable" }.food
+        for (english in listOf(false, true)) {
+            val query = StarterCatalog.displayName(rice.name, english)
+            val search = StarterCatalog.Search(query, former)
+            assertEquals(replacement, search.regionalResults(recipes, true).first().food)
+            assertEquals(0, search.rank(replacement))
+            assertFalse(search.matches(replacement.copy(source = FoodSource.LOCAL_MANUAL)))
+            val ranked = (current + replacement).filter { it.source != FoodSource.LOCAL_MANUAL && search.matches(it) }
+                .sortedWith(search.order())
+            assertEquals(replacement, ranked.first())
+            assertEquals(1, ranked.count { it.sourceRecordId == "assembled-rice-vegetable" })
+            assertFalse(rice in ranked)
+        }
+        assertFalse(StarterCatalog.Search("рис без добавления жира", former).matches(replacement))
+        for (id in listOf("2709005", "2709006")) {
+            assertTrue(current.any { it.source == FoodSource.USDA_FNDDS && it.sourceRecordId == id })
+        }
+        val salad = current.single { it.source == FoodSource.USDA_FNDDS && it.sourceRecordId == "2709819" }
+        assertTrue(StarterCatalog.matches(salad.name, "салат огурцов"))
+        assertTrue(StarterCatalog.matches(salad.name, "cucumber salad"))
     }
 
     @Test
@@ -42,11 +63,15 @@ class StarterCatalogTest {
         }
         assertEquals(150, queries.size)
         val regional = RegionalSource.entries.flatMap { StarterCatalog.loadRegional(context, it) }
-        val cards = StarterCatalog.load(context) + regional.map { it.food }
+        val originals = StarterCatalog.load(context)
+        val former = StarterCatalog.formerNames(originals)
+        val cards = StarterCatalog.currentFoods(originals, listOf(regional)) + regional.map { it.food }
+        assertEquals(6652, cards.size)
+        assertTrue(cards.none { it.source == FoodSource.USDA_FNDDS && it.sourceRecordId == "2709007" })
         val dependencies = regional.associate { (it.food.source to it.food.sourceRecordId) to it.ingredientSources }
         val results = queries.map { query ->
-            val search = StarterCatalog.Search(query)
-            cards.filter { search.matches(it.name) }.sortedBy { search.rank(it.name) }
+            val search = StarterCatalog.Search(query, former)
+            cards.filter { search.matches(it) }.sortedWith(search.order())
         }
         if (androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("catalogReport") == "true") {
             val sources = cards.map { it.source }.distinct()

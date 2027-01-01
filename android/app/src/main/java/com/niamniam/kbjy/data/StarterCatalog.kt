@@ -58,7 +58,7 @@ object StarterCatalog {
 
     fun rank(name: String, query: String) = Search(query).rank(name)
 
-    class Search(query: String) {
+    class Search(query: String, private val formerNames: Map<String, String> = emptyMap()) {
         private val q = spaces.replace(normalize(query), " ")
         private val other = alias(q)
         private val words = spaces.split(q)
@@ -70,7 +70,7 @@ object StarterCatalog {
         private val ingredients = dishWords(words)
 
         internal fun order(history: SearchHistory = SearchHistory(emptyList()), barcodeIds: Set<Long> = emptySet()) =
-            compareBy<Food> { if (it.id in barcodeIds) -1 else rank(it.name) }
+            compareBy<Food> { if (it.id in barcodeIds) -1 else rank(it) }
                 .thenByDescending { history.count(it) }
                 .thenByDescending {
                     it.copy(id = 0, defaultPortion = null, defaultIsDrink = false) in basicCards
@@ -79,9 +79,17 @@ object StarterCatalog {
         internal fun regionalResults(entries: List<RegionalFood>, browseDishes: Boolean,
                                     ordering: Comparator<Food> = order()): List<RegionalFood> {
             if (q.isEmpty()) return entries.filter { it.prepared == browseDishes }
-            return entries.filter { matches(it.food.name) }
+            return entries.filter { matches(it.food) }
                 .sortedWith { a, b -> ordering.compare(a.food, b.food) }.take(100)
         }
+
+        private fun formerName(food: Food): String? =
+            if (food.source == FoodSource.NIAMNIAM_REFERENCE_RECIPE) formerNames[food.sourceRecordId] else null
+
+        fun matches(food: Food): Boolean = matches(food.name) ||
+            formerName(food)?.let { direct(searchTitle(it)) } == true
+
+        fun rank(food: Food): Int = minOf(rank(food.name), formerName(food)?.let { rank(it) } ?: 6)
 
         fun rank(name: String): Int {
             val normalized = searchTitle(name)
@@ -312,6 +320,13 @@ object StarterCatalog {
 
     // Keep source records available to pinned items. Supersede only the variant with added fat.
     private val replacements = mapOf((FoodSource.USDA_FNDDS to "2709007") to "assembled-rice-vegetable")
+
+    internal fun formerNames(originals: List<Food>): Map<String, String> = buildMap {
+        for (food in originals) {
+            val recipe = replacements[food.source to food.sourceRecordId] ?: continue
+            put(recipe, food.name)
+        }
+    }
 
     internal fun currentFoods(foods: List<Food>, regional: Collection<List<RegionalFood>>): List<Food> {
         val recipes = regional.asSequence().flatten()

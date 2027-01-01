@@ -46,6 +46,23 @@ class RecipeScreenTest {
 
     @get:Rule val rules: RuleChain = RuleChain.outerRule(database).around(compose)
 
+    @Test fun previousIngredientNameOpensOnlyTheCurrentRecipe() {
+        val rice = Food(name = "Белый рис с морковью и горошком / White rice with carrots and peas",
+            unit = "г", caloriesPer100 = 118.88, proteinPer100 = 2.5, fatPer100 = 3.0, carbohydratePer100 = 20.0,
+            source = com.niamniam.kbjy.data.FoodSource.NIAMNIAM_REFERENCE_RECIPE,
+            sourceRecordId = "assembled-rice-vegetable")
+        compose.setContent {
+            RecipeScreen(dao = db.diaryDao(), date = "2026-12-06", meal = "lunch", language = AppLanguage.RUSSIAN,
+                onSaved = {}, onBack = {}, starterFoods = listOf(rice),
+                formerNames = mapOf("assembled-rice-vegetable" to "Rice, white, with peas and carrots, fat added"),
+                saveRecipe = { _, _, _, _ -> })
+        }
+        compose.onNodeWithText("Добавить ингредиент").performScrollTo().performClick()
+        compose.onNodeWithText("Найти ингредиент").performTextInput("peas fat added")
+        compose.onNodeWithText("Белый рис с морковью и горошком · г").performScrollTo().performClick()
+        compose.onNodeWithText("Ингредиент: Белый рис с морковью и горошком").assertExists()
+    }
+
     @Test
     fun previewRespectsTheExactYieldOfAnUntouchedSavedRecipe() {
         val ingredient = Food(name = "Рис", unit = "г", caloriesPer100 = 100.0,

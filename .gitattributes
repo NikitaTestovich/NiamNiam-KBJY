@@ -1,3 +1,5 @@
 
 catalog/public-catalog.json -text
 catalog/public-catalog.json.sig -text
+catalog/public-catalog-v2.json -text
+catalog/public-catalog-v2.json.sig -text

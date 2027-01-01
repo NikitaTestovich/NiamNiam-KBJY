@@ -1,12 +1,12 @@
 # NiamNiam KBJY · User guide
 
-**Android · 0.75** · [Русский](user-guide.ru.md) · [Download the app](https://github.com/NikitaTestovich/NiamNiam-KBJY/releases/latest) · [Release notes in Russian](releases/v0.75.md)
+**Android · 0.78** · [Русский](user-guide.ru.md) · [Download the app](https://github.com/NikitaTestovich/NiamNiam-KBJY/releases/latest) · [Release notes in Russian](releases/v0.78.md)
 
 [First entry](#first-entry) · [Scanner](#scanner) · [Recipes](#recipes) · [History](#history) · [Updates](#updates)
 
 ## Getting started
 
-Install the APK from the official release. Complete the four setup steps. Choose your language and sex, enter your details and goal, then review your water and macronutrient targets. Tap **Finish setup**. You can change your targets later in **Settings → Profile**. To change the appearance, open **Settings → Theme**.
+Install the APK from the official release. Look for the mint icon with a scale and a heart. Choose your language and sex, enter your details and set your calorie goal. Tap **Skip** on the fluid step to use a 2,000 ml reference without a personal goal. Enter macros in grams or percentages that add up to 100% and tap **Finish setup**, or select **Skip macros**. Change goals in **Settings → Profile** and appearance in **Settings → Theme**.
 
 Your profile and diary stay on your device. You can search for food, log meals, calculate nutrition and read labels offline.
 
@@ -14,13 +14,13 @@ Your profile and diary stay on your device. You can search for food, log meals, 
 
 Open **Settings → Products**. Switch between **Products** and **Prepared dishes**, or enter a name in **Search**. Open a card to see its source and nutrition per 100 g or 100 ml. **Back** returns to the list, then to Settings. To log a portion, choose a meal on the home screen.
 
-Open **Settings → Sources and licenses** to review data sources and software notices.
+In **Settings → Sources and licenses**, open **Where nutrition values come from** for details about foods and recipes. Under **Licenses and notices**, expand a group and select a document. The texts are available offline.
 
 ## First entry
 
 1. On **Home**, tap **+** beside the meal you want to log.
 2. Search by name, a brand in the name or at least four consecutive digits of a linked barcode. For fat content in a title, try “2.5” or “2,5%”. A single typo after the first letter of a word of five or more letters can return suggestions after literal matches. Equally relevant results are sorted by how often you logged the food. If counts tie, basic catalog cards come first. Tap the star to pin a food to **Favorites** for next time.
-3. Select the food, enter the amount you actually ate in grams or milliliters and confirm. Tap the meal row to check the entry.
+3. Enter the number of portions and the weight or volume of one portion. Check the calories and confirm the selected meal. Your search stays in place when you return from **Create**, **Scan** or **Recipe**.
 
 **Example.** If the label says 80 kcal per 100 g and you ate 150 g, the diary should show 120 kcal. Keep the value on the food card at 80 kcal per 100 g.
 
@@ -34,9 +34,9 @@ You can skip “with” and “and” in a search. Type “lentils couscous carr
 
 ## Scanner
 
-**Live camera (0.75).** On the code or label screen, tap **Live camera** and allow camera access. Tap the preview to focus. If a flash is available, tap **Turn on light**. Hold the code steady for three consecutive matching readings. For a label, tap **Take photo** and hold still. The camera compares the sharpness at the centre of two photos. Check the crop on the selected photo. Tap **Other ways to enter** to go back. Gallery and manual entry remain available without camera access.
+**Live camera.** On the code or label screen, tap **Live camera** and allow camera access. Tap the preview to focus. If a flash is available, tap **Turn on light**. Hold the code steady for three consecutive matching readings. For a label, tap **Take photo** and hold still. The camera compares the sharpness at the centre of two photos. Check the crop on the selected photo. Tap **Other ways to enter** to go back. Gallery and manual entry remain available without camera access.
 
-**Gallery (0.75 in development).** On the label or code screen, tap **Choose photo** and select one image up to 64 MiB. If the file is larger, tap **Choose photo** again and select a smaller file. Check the crop and rotation for labels. Codes are read immediately. After cancelling, you can pick another photo, open the camera or enter details manually. The original stays in your gallery.
+**Gallery.** On the label or code screen, tap **Choose photo** and select one image up to 64 MiB. If the file is larger, tap **Choose photo** again and select a smaller file. Check the crop and rotation for labels. Codes are read immediately. After cancelling, you can pick another photo, open the camera or enter details manually. The original stays in your gallery.
 
 You can rotate your device while **Importing photo…** is on screen. The import continues without asking you to select the photo again. Tap **Cancel** to stop the import and return to the input options.
 

@@ -101,6 +101,7 @@ fun RecipeScreen(
     onBack: () -> Unit,
     initialRecipe: ExistingRecipe? = null,
     starterFoods: List<Food> = emptyList(),
+    formerNames: Map<String, String> = emptyMap(),
     allowDiaryEntry: Boolean = true,
     onDelete: (() -> Unit)? = null,
     saveRecipe: suspend (Food, Double, List<RecipeIngredient>, DiaryEntry?) -> Unit,
@@ -162,7 +163,14 @@ fun RecipeScreen(
             }
             if (findingIngredient) {
                 DiaryField(search, { search = it }, label = label("Найти ингредиент", "Find an ingredient"), modifier = Modifier.fillMaxWidth())
-                (foods + starterFoods).filter { search.isNotBlank() && StarterCatalog.matches(it.name, search) }.take(12).forEach { food ->
+                val results = remember(search, foods, starterFoods, formerNames) {
+                    if (search.isBlank()) emptyList() else {
+                        val query = StarterCatalog.Search(search, formerNames)
+                        StarterCatalog.uniqueResults((foods + starterFoods).filter { query.matches(it) })
+                            .sortedWith(query.order()).take(12)
+                    }
+                }
+                results.forEach { food ->
                     OutlinedButton(onClick = { selection = listOf(RecipeIngredient(food, 0.0)) }) {
                         Text("${StarterCatalog.displayName(food.name, !russian)} · ${displayUnit(food.unit, !russian)}")
                     }

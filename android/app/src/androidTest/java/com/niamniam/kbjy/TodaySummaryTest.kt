@@ -112,4 +112,20 @@ class TodaySummaryTest {
         compose.onNodeWithText("+5\u00A0г").assertIsDisplayed()
         compose.onNodeWithContentDescription("На 5 г выше цели").assertIsDisplayed()
     }
+
+    @Test
+    fun firstMealReplacesPlanWithProgress() {
+        val empty = mutableStateOf(true)
+        compose.setContent {
+            MaterialTheme {
+                TodaySummary(DiaryItem(if (empty.value) 0.0 else 200.0, 0.0, 0.0, 0.0, 250.0),
+                    DailyGoal(2100.0, 100.0, 70.0, 250.0, 2000.0), false, emptyDay = empty.value)
+            }
+        }
+        compose.onNodeWithText("100 г").assertExists()
+        compose.onNodeWithText("Добавьте первый приём пищи").assertExists()
+        compose.runOnIdle { empty.value = false }
+        compose.onNodeWithText("Добавьте первый приём пищи").assertDoesNotExist()
+        compose.onNodeWithText("0 / 100 г").assertExists()
+    }
 }

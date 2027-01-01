@@ -107,6 +107,8 @@ internal fun PrivacyScreen(english: Boolean, onBack: () -> Unit, cache: Temporar
         Text(tr("Ваши данные", "Your data"), style = MaterialTheme.typography.titleMedium)
         Text(tr("Дневник, профиль и избранное хранятся на устройстве. Очистка их не затрагивает. Сохранённые вами отчёты тоже останутся.",
             "Your diary, profile and favorites stay on this device. Cleanup leaves them and reports you saved intact."))
+        Text(tr("Google ML Kit обрабатывает штрихкоды на устройстве. Снимки и результаты распознавания не отправляются Google. Модуль передаёт Google технические сведения об использовании и производительности.",
+            "Google ML Kit scans barcodes on your device. It sends usage and performance metrics to Google, but no images or scan results."))
         Text(tr("Распознавание выполняется на устройстве. Вы сами выбираете, когда поделиться отчётом или отправить карточку на проверку в общий каталог.",
             "Scanning runs on the device. You choose when to share a report or submit a food for review in the shared catalog."))
     }

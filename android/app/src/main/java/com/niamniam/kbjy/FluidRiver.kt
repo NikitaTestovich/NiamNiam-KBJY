@@ -80,8 +80,16 @@ fun FluidRiver(consumedMl: Double, goalMl: Double?, english: Boolean, compact: B
                         val arrow = if (onToggle == null) "" else if (expanded) " ▾" else " ›"
                         Text((if (english) "Fluid" else "Жидкость") + arrow, style = MaterialTheme.typography.titleSmall)
                         Text("$amount ${if (english) "ml" else "мл"}", style = MaterialTheme.typography.bodyMedium)
+                        if (expanded) {
+                            val gap = formatDecimal(kotlin.math.abs(target - consumedMl), english)
+                            Text(when {
+                                gap == "0" -> if (english) "Goal reached" else "Цель достигнута"
+                                consumedMl > target -> if (english) "$gap ml over goal" else "Сверх цели $gap мл"
+                                else -> if (english) "$gap ml left" else "Осталось $gap мл"
+                            }, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
-                    Box(Modifier.width(100.dp)) { RiverProgress(consumedMl, target) }
+                    Box(Modifier.width(if (expanded) 116.dp else 100.dp)) { RiverProgress(consumedMl, target) }
                 }
                 if (onAddWater != null) DiaryAddButton(if (english) "Add water" else "Добавить воду",
                     onAddWater, Modifier.testTag("quick-add-water"))

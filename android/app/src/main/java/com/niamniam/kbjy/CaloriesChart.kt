@@ -46,13 +46,19 @@ internal fun CaloriesChart(
     var selectedDate by rememberSaveable(period.start.toString(), period.end.toString()) { mutableStateOf<String?>(null) }
     val selectedDay = highlightedDate ?: selectedDate?.let(LocalDate::parse)
     Card(Modifier.fillMaxWidth().testTag(if (highlightedDate == null) "today-calories-chart" else "history-calories-chart")) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = if (highlightedDate == null) 4.dp else 12.dp),
+            verticalArrangement = Arrangement.spacedBy(if (highlightedDate == null) 2.dp else 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (english) "Calories by day" else "Калории по дням",
                     Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                 )
+                if (highlightedDate != null) calories?.get(highlightedDate)?.let { value ->
+                    val unit = if (english) "kcal" else "ккал"
+                    Text("${formatDecimal(value, english)}\u00A0$unit",
+                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                }
                 if (onPeriodChange != null) FilledTonalButton(onClick = { choosePeriod = true }) {
                     val defaultPeriod = period == CaloriesPeriod.lastWeek(today)
                     Text(if (defaultPeriod) {
@@ -71,7 +77,7 @@ internal fun CaloriesChart(
             } else if (calories.isEmpty() && highlightedDate == null) {
                 Text(
                     if (english) "No meals logged for this period" else "За этот период нет записей о еде",
-                    Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                    Modifier.fillMaxWidth().padding(vertical = 6.dp),
                     textAlign = TextAlign.Center,
                 )
             } else {
@@ -82,7 +88,7 @@ internal fun CaloriesChart(
                 }
                 val labelHeight = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() }
                 val minimumColumn = 30.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-                val plotHeight = 112.dp
+                val plotHeight = if (highlightedDate == null) 84.dp else 112.dp
                 val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Column(
@@ -167,19 +173,17 @@ internal fun CaloriesChart(
                     }
                 }
             }
-            val detail = if (selectedDay == null) {
-                "${period.start.format(fullDate)} – ${period.end.format(fullDate)}"
-            } else {
-                val value = calories?.get(selectedDay)
-                val amount = value?.let { "${formatDecimal(it, english)} ${if (english) "kcal" else "ккал"}" }
-                    ?: if (english) "No entries" else "Нет записей"
-                "${selectedDay.format(fullDate)} · $amount"
+            if (highlightedDate == null && (selectedDay != null || period != CaloriesPeriod.lastWeek(today))) {
+                val detail = if (selectedDay == null) {
+                    "${period.start.format(fullDate)} – ${period.end.format(fullDate)}"
+                } else {
+                    val value = calories?.get(selectedDay)
+                    val amount = value?.let { "${formatDecimal(it, english)} ${if (english) "kcal" else "ккал"}" }
+                        ?: if (english) "No entries" else "Нет записей"
+                    "${selectedDay.format(fullDate)} · $amount"
+                }
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(
-                detail,
-                style = if (highlightedDate == null) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelLarge,
-                color = if (highlightedDate == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
-            )
         }
     }
     if (choosePeriod && onPeriodChange != null) {

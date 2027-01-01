@@ -31,6 +31,7 @@ internal fun DiaryField(
     enabled: Boolean = true,
     readOnly: Boolean = false,
     error: String? = null,
+    compact: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -56,15 +57,15 @@ internal fun DiaryField(
                     shape = MaterialTheme.shapes.medium,
                     border = BorderStroke(if (focused) 2.dp else 1.dp, border),
                 ) {
-                    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 13.dp, vertical = 7.dp),
+                    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = if (compact) 7.dp else 13.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(if (suffix == null) label else label.substringBeforeLast(", "),
+                            Text(if (compact || suffix == null) label else label.substringBeforeLast(", "),
                                 Modifier.clearAndSetSemantics { text = AnnotatedString(label) },
                                 style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                             input()
                         }
-                        if (suffix != null) Text(suffix, modifier = Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                        if (!compact && suffix != null) Text(suffix, modifier = Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
                         trailing?.invoke()
                     }
                 }
@@ -76,7 +77,8 @@ internal fun DiaryField(
 
 @Composable
 internal fun DiaryChoice(
-    label: String, selected: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit,
+    label: String, selected: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true,
+    showCheck: Boolean = false, onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -86,7 +88,10 @@ internal fun DiaryChoice(
         shape = MaterialTheme.shapes.medium,
         border = BorderStroke(1.dp, if (selected) colors.primary else colors.outline),
     ) {
-        Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically) {
+            if (showCheck && selected) Text("✓", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium)
             Text(label, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }

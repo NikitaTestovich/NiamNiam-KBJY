@@ -28,6 +28,7 @@ class PrivacyScreenTest {
         val userFile = old("camera/diary.xlsx")
         val cache = TemporaryFiles(temp.root)
         compose.setContent { PrivacyScreen(english = false, onBack = {}, cache = cache) }
+        compose.onNodeWithText("Google ML Kit", substring = true).performScrollTo().assertIsDisplayed()
         val single = compose.onNodeWithTag("clear-CAMERA")
         compose.waitUntil(10000) { compose.onAllNodes(hasTestTag("clear-CAMERA") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         single.performScrollTo().performClick()
