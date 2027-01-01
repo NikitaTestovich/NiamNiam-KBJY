@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -201,9 +202,10 @@ class HistoryScreenTest {
         Log.i("HistoryScreenTest", "Opening edit dialog")
         compose.onNodeWithTag("history-list").performScrollToNode(hasText("40\u00A0ккал"))
         compose.onNodeWithText("40\u00A0ккал").assertExists()
-        compose.onNodeWithTag("history-list").performScrollToNode(hasText("Обед · 100,00 мл · 40,00 ккал"))
-        val portion = compose.onNodeWithText("Обед · 100,00 мл · 40,00 ккал").fetchSemanticsNode().boundsInRoot
-        val macros = compose.onNodeWithText("Б 0,00 г · Ж 0,00 г · У 10,00 г").fetchSemanticsNode().boundsInRoot
+        val macrosText = "Б 0,00 г · Ж 0,00 г · У 10,00 г"
+        compose.onNodeWithTag("history-list").performScrollToNode(hasText(macrosText))
+        val portion = compose.onNodeWithText("Обед · 100,00 мл · 40,00 ккал").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val macros = compose.onNodeWithText(macrosText).assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue(macros.top >= portion.bottom)
         compose.onNodeWithContentDescription("Изменить").performScrollTo().performClick()
         Log.i("HistoryScreenTest", "Replacing portion")

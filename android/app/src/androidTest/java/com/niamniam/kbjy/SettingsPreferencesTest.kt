@@ -4,12 +4,15 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -57,7 +60,12 @@ class SettingsPreferencesTest {
                 awaitLabel("Базовые продукты")
                 val favorites = compose.onNodeWithText("Избранное (", substring = true)
                 val saved = compose.onNodeWithText("Мои блюда (", substring = true)
-                assertEquals(favorites.getUnclippedBoundsInRoot().top, saved.getUnclippedBoundsInRoot().top)
+                // One label may wrap. The two buttons must still share a row.
+                val left = favorites.assertIsDisplayed().getUnclippedBoundsInRoot()
+                val right = saved.assertIsDisplayed().getUnclippedBoundsInRoot()
+                check(left.right <= right.left && left.top < right.bottom && right.top < left.bottom) {
+                    "Collections must be side by side: $left, $right"
+                }
                 compose.capturePreview("collections")
                 favorites.performClick()
                 compose.onNodeWithText(drink.name).assertExists()
@@ -344,17 +352,24 @@ class SettingsPreferencesTest {
                 compose.waitUntil(15000) {
                     runCatching { compose.onNodeWithTag("calorie-days").assertExists() }.isSuccess
                 }
+                val viewport = compose.onRoot().getUnclippedBoundsInRoot()
+                val days = compose.onNodeWithTag("calorie-days")
+                // The audit device fits the whole day. Smaller screens scroll above the pinned action.
+                if (viewport.bottom - viewport.top < 850.dp || viewport.right - viewport.left < 400.dp) {
+                    days.performScrollTo()
+                }
                 compose.capturePreview("week")
-                val chart = compose.onNodeWithTag("calorie-days").getUnclippedBoundsInRoot()
+                val chart = days.assertIsDisplayed().getUnclippedBoundsInRoot()
                 val action = compose.onNodeWithText("Добавить запись").getUnclippedBoundsInRoot()
                 check(chart.bottom <= action.top) { "Week ends at ${chart.bottom}, action starts at ${action.top}" }
-                compose.onNodeWithTag("fluid-details").performClick()
+                compose.onNodeWithTag("fluid-details").performScrollTo().performClick()
                 compose.onNodeWithText("Осталось 200 мл").assertIsDisplayed()
                 compose.capturePreview("actual-fluid")
                 compose.onNodeWithTag("navigation-history").performClick()
                 compose.waitUntil(15000) {
                     compose.onAllNodes(hasText("1877\u00A0ккал")).fetchSemanticsNodes().isNotEmpty()
                 }
+                compose.onNodeWithTag("history-list").performScrollToNode(hasText("80\u00A0г"))
                 compose.onNodeWithText("Итоги дня").assertIsDisplayed()
                 compose.onNodeWithText("80\u00A0г").assertIsDisplayed()
                 compose.capturePreview("actual-history")

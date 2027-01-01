@@ -3,6 +3,8 @@ package com.niamniam.kbjy
 import android.content.Context
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -16,6 +18,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import com.niamniam.kbjy.profile.AppLanguage
 import com.niamniam.kbjy.profile.DailyGoal
 import com.niamniam.kbjy.profile.Profile
@@ -121,13 +124,25 @@ class WelcomeSetupTest {
             compose.onNodeWithText("Skip").performClick()
             compose.onNodeWithText("Finish setup").assertIsNotEnabled()
             compose.onNodeWithText("Percent").performScrollTo().performClick()
-            for ((label, value) in listOf("Protein, %" to "25", "Fat, %" to "30", "Carbohydrates, %" to "35")) {
-                compose.onNodeWithText(label).performScrollTo().performTextInput(value)
+            val macros = listOf("Protein, %" to "25", "Fat, %" to "30", "Carbohydrates, %" to "35")
+            val viewport = compose.onRoot().getUnclippedBoundsInRoot()
+            val shortScreen = viewport.bottom - viewport.top < 600.dp
+            for ((label, value) in macros) {
+                if (shortScreen) closeSoftKeyboard()
+                compose.onNodeWithText(label).performScrollTo().assertIsDisplayed().performTextInput(value)
             }
-            val positions = listOf("Protein, %", "Fat, %", "Carbohydrates, %").map {
-                compose.onNodeWithText(it).assertIsDisplayed().getUnclippedBoundsInRoot()
+            // Measure all fields at the same scroll offset after focusing the last one.
+            val positions = macros.map { (label, _) -> compose.onNodeWithText(label).getUnclippedBoundsInRoot() }
+            // Three 92 dp fields, two 6 dp gaps and 20 dp outer padding on each side.
+            if (viewport.right - viewport.left >= 328.dp) {
+                assertEquals(1, positions.map { it.top }.distinct().size)
+                for ((label, _) in macros) compose.onNodeWithText(label).assertIsDisplayed()
             }
-            assertEquals(1, positions.map { it.top }.distinct().size)
+            positions.zipWithNext().forEach { (first, next) ->
+                check((first.top == next.top && first.right <= next.left) || first.bottom <= next.top) {
+                    "Overlapping or reordered macro fields: $positions"
+                }
+            }
             compose.onNodeWithText("Total 90%. Add 10 percentage points.").assertIsDisplayed()
             compose.capturePreview("macro")
             compose.onNodeWithText("Finish setup").assertIsNotEnabled()
@@ -137,6 +152,7 @@ class WelcomeSetupTest {
             compose.onNodeWithText("Carbohydrates, %").performTextReplacement("55")
             compose.onNodeWithText("Total 110%. Reduce by 10 percentage points.").assertIsDisplayed()
             compose.onNodeWithText("Finish setup").assertIsNotEnabled()
+            if (shortScreen) closeSoftKeyboard()
             compose.onNodeWithText("Grams").performScrollTo().performClick()
             compose.onNodeWithText("Protein, g").performScrollTo().performTextInput("-5")
             compose.onNodeWithText("Enter zero or a positive number.").assertExists()
