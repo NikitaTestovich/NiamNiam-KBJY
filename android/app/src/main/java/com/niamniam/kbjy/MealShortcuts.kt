@@ -33,8 +33,10 @@ internal fun MealShortcuts(
     val recent = if (english) "Recent" else "Недавние"
     val previous = if (english) "Repeat meal" else "Повторить приём"
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { repeat = false }, modifier = Modifier.weight(1f)) { Text(recent) }
-        TextButton(onClick = { repeat = true }, modifier = Modifier.weight(1f)) { Text(previous) }
+        FilledTonalButton(onClick = { repeat = false }, modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(horizontal = 8.dp)) { Text(recent) }
+        FilledTonalButton(onClick = { repeat = true }, modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(horizontal = 8.dp)) { Text(previous) }
     }
     val copying = repeat ?: return
     val day = LocalDate.parse(date)

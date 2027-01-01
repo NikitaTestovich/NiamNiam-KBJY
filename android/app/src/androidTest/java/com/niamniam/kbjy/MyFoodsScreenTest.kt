@@ -26,6 +26,8 @@ class MyFoodsScreenTest {
         }
         compose.onNodeWithText("Кефир").performClick()
         compose.onNodeWithText("Kefir").assertExists()
+        compose.onNodeWithText("43 ккал на 100 г").assertExists()
+        compose.onNodeWithText("43 kcal per 100 g").assertExists()
         compose.onNodeWithText("USDA", substring = true).assertDoesNotExist()
         compose.runOnIdle { assertEquals(true, clicked) }
     }
@@ -65,7 +67,7 @@ class MyFoodsScreenTest {
         compose.onNodeWithText("Домашний суп").performClick()
         compose.onNodeWithText("Предложить в каталог").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(soup, suggestion) }
-        compose.onNodeWithText("Количество порций").assertDoesNotExist()
+        compose.onNodeWithText("Порций").assertDoesNotExist()
     }
 
     @Test fun findsSavedFoodAndShowsNutritionWithoutAPortionForm() {
@@ -77,7 +79,7 @@ class MyFoodsScreenTest {
         compose.onNodeWithText("Рис").assertDoesNotExist()
         compose.onNodeWithText("Домашний суп").performClick()
         compose.onNodeWithText("Пищевая ценность на 100 г").assertExists()
-        compose.onNodeWithText("Количество порций").assertDoesNotExist()
+        compose.onNodeWithText("Порций").assertDoesNotExist()
         compose.onNodeWithText("Добавить").assertDoesNotExist()
         compose.onNodeWithText("Назад").performClick()
         compose.onNodeWithText("Мои блюда").assertExists()

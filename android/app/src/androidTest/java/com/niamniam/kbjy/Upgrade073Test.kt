@@ -32,8 +32,9 @@ class Upgrade073Test {
     @Test @DemoDataCommand fun verify() = runBlocking {
         val args = InstrumentationRegistry.getArguments()
         val mode = args.getString("acceptance")
-        val migration075 = mode == "seed073" || mode == "verify075"
-        val seed = mode == "seed" || mode == "seed073"
+        val migration078 = mode == "seed075" || mode == "verify078"
+        val migration075 = mode == "seed073" || mode == "verify075" || migration078
+        val seed = mode == "seed" || mode == "seed073" || mode == "seed075"
         check(migration075 || mode in listOf("seed", "upgraded", "clean"))
         check(Build.MODEL.contains("sdk", ignoreCase = true))
         val id = when {
@@ -44,10 +45,16 @@ class Upgrade073Test {
         check(context.packageName == "com.niamniam.kbjy.$id")
         val version = when (mode) {
             "seed" -> "0.72"
-            "verify075" -> "0.75"
+            "verify075", "seed075" -> "0.75"
+            "verify078" -> "0.78"
             else -> "0.73"
         }
-        assertEquals(version, BuildConfig.VERSION_NAME)
+        val installed = context.packageManager.getPackageInfo(context.packageName, 0)
+        assertEquals(version, installed.versionName)
+        if (migration078) {
+            @Suppress("DEPRECATION")
+            assertEquals(if (seed) 9 else 10, installed.versionCode)
+        }
         val store = ProfileStore(context)
         val db = DiaryDatabase.get(context)
         val diary = db.diaryDao()
@@ -56,8 +63,8 @@ class Upgrade073Test {
         val favorites = db.favoriteDao()
         val weights = WeightDatabase.get(context).weightDao()
         if (migration075) {
-            assertEquals(if (seed) 9 else 10, db.openHelper.readableDatabase.version)
-            verifyBundledCatalog(seed)
+            assertEquals(if (seed && !migration078) 9 else 10, db.openHelper.readableDatabase.version)
+            verifyBundledCatalog(seed, migration078, version)
         }
         if (seed || mode == "clean") {
             check(store.load() == null && diary.observeFoods().first().isEmpty())
@@ -123,13 +130,14 @@ class Upgrade073Test {
 
     // Both versions run this test. Compare all shared fields except the explicitly
     // recalculated nutrition and the corrected translation of regular sour cream.
-    private fun verifyBundledCatalog(seed: Boolean) {
+    private fun verifyBundledCatalog(seed: Boolean, migration078: Boolean, version: String) {
         val foods = StarterCatalog.load(context)
         val recipes = StarterCatalog.loadRegional(context, RegionalSource.NIAMNIAM_RECIPES)
-        assertEquals(if (seed) 166 else 1166, recipes.size)
-        assertEquals(if (seed) 5655 else 6652, StarterCatalog.builtInCount(foods, listOf(recipes)))
+        val olderCatalog = seed && !migration078
+        assertEquals(if (olderCatalog) 166 else 1166, recipes.size)
+        assertEquals(if (olderCatalog) 5655 else 6652, StarterCatalog.builtInCount(foods, listOf(recipes)))
         val replaced = foods.filter { it.source == FoodSource.PRODUCER_LABEL || it.source == FoodSource.USDA_SR28 }
-        if (seed) {
+        if (olderCatalog) {
             assertEquals(setOf("curd5", "cream20", "buckwheat"), replaced.map { it.sourceRecordId }.toSet())
         } else {
             assertEquals(FoodSource.USDA_SR28, replaced.single().source)
@@ -140,15 +148,18 @@ class Upgrade073Test {
             "skillet-syrniki", "cottage-herbs", "cottage-banana", "cottage-cherries", "cottage-dates",
             "creamy-potato-soup", "spinach-soup", "cauliflower-soup", "pumpkin-carrot", "cocoa-banana",
         )
-        val original = (foods - replaced.toSet()) + recipes.take(166).map { it.food }
-        assertEquals(5652, original.size)
+        val original = if (migration078) foods + recipes.map { it.food }
+            else (foods - replaced.toSet()) + recipes.take(166).map { it.food }
+        assertEquals(if (migration078) 6653 else 5652, original.size)
+        val translated = if (migration078) setOf("2708416", "2708536", "2709756", "2709819", "2709820", "2709821")
+            else setOf("2705614")
         check(original.any { it.sourceRecordId == "bread-with-butter" })
         val bytes = original.sortedWith(compareBy({ it.source.name }, { it.sourceRecordId }))
             .joinToString("\n") { food ->
-                val name = if (food.source == FoodSource.USDA_FNDDS && food.sourceRecordId == "2705614")
+                val name = if (food.source == FoodSource.USDA_FNDDS && food.sourceRecordId in translated)
                     food.name.substringAfter(" / ") else food.name
                 val fields = listOf(food.source.name, food.sourceRecordId, name, food.unit)
-                val nutrients = if (food.source == FoodSource.NIAMNIAM_REFERENCE_RECIPE && food.sourceRecordId in recalculated)
+                val nutrients = if (!migration078 && food.source == FoodSource.NIAMNIAM_REFERENCE_RECIPE && food.sourceRecordId in recalculated)
                     emptyList() else listOf(food.caloriesPer100, food.proteinPer100, food.fatPer100, food.carbohydratePer100)
                 (fields + nutrients).joinToString("\t")
             }.encodeToByteArray()
@@ -157,7 +168,7 @@ class Upgrade073Test {
         if (seed) check(prefs.edit().putString("original", digest).commit())
         assertEquals(prefs.getString("original", null), digest)
         InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply {
-            putString("baseline", "version=${BuildConfig.VERSION_NAME} cards=${original.size} sha256=$digest")
+            putString("baseline", "version=$version cards=${original.size} sha256=$digest")
         })
     }
 }

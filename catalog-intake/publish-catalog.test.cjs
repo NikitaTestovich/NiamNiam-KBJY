@@ -56,12 +56,25 @@ test('shipped catalog is signed with the public key in the Android app', () => {
   const { join } = require('node:path');
   const { createPublicKey, verify } = require('node:crypto');
   const read = path => readFileSync(join(__dirname, '..', path));
-  const catalog = read('catalog/public-catalog.json');
-  const signature = Buffer.from(read('catalog/public-catalog.json.sig').toString().trim(), 'base64');
   const key = createPublicKey({
     key: Buffer.from(read('android/app/src/main/assets/catalog-public-key.txt').toString().trim(), 'base64'),
     type: 'spki', format: 'der',
   });
-  assert.equal(verify('sha256', catalog, key, signature), true);
-  assert.equal(verify('sha256', Buffer.concat([catalog, Buffer.from(' ')]), key, signature), false);
+  for (const path of ['catalog/public-catalog.json', 'catalog/public-catalog-v2.json']) {
+    const catalog = read(path);
+    const signature = Buffer.from(read(path + '.sig').toString().trim(), 'base64');
+    assert.equal(verify('sha256', catalog, key, signature), true, path);
+    assert.equal(verify('sha256', Buffer.concat([catalog, Buffer.from(' ')]), key, signature), false);
+  }
+});
+
+test('both publication formats reject unreviewed external source types', () => {
+  const { ingredients, cookedGrams, ...card } = recipe;
+  for (const schemaVersion of [1, 2]) {
+    const publish = source => buildPublicCatalog({ schemaVersion, cards: [{ ...card, source }] }, 3, schemaVersion);
+    for (const source of ['manual', 'label']) assert.equal(publish(source).cards.length, 1);
+    for (const source of ['USDA_FNDDS', 'Open Food Facts', 'BLS', 'CoFID', undefined]) {
+      assert.throws(() => publish(source));
+    }
+  }
 });

@@ -25,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -67,36 +70,96 @@ private fun displayNoticeParagraph(paragraph: String): String {
 @Composable
 internal fun ThirdPartyNoticesScreen(english: Boolean, onBack: () -> Unit) {
     var opened by rememberSaveable { mutableStateOf<NoticeDocument?>(null) }
+    var section by rememberSaveable { mutableStateOf(0) }
+    var expanded by rememberSaveable { mutableStateOf(-1) }
     val document = opened
-    BackHandler(enabled = document != null) { opened = null }
-
+    fun back() {
+        when {
+            opened != null -> opened = null
+            section != 0 -> { section = 0; expanded = -1 }
+            else -> onBack()
+        }
+    }
+    BackHandler(enabled = section != 0) { back() }
+    val sources = if (english) "Where nutrition values come from" else "Откуда берутся КБЖУ"
+    val licenses = if (english) "Licenses and notices" else "Лицензии и уведомления"
+    val title = document?.label(english) ?: when (section) {
+        1 -> sources
+        2 -> licenses
+        else -> if (english) "Sources and licenses" else "Источники и лицензии"
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        BackButton(english, onClick = { if (document == null) onBack() else opened = null })
-        val title = document?.label(english) ?: if (english) "Sources and licenses" else "Источники и лицензии"
+        BackButton(english, onClick = { back() })
         Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))
-
-        if (document == null) {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
-                val sources = listOf(NoticeDocument.OVERVIEW)
-                val groups = listOf(
-                    (if (english) "Sources" else "Источники") to sources,
-                    (if (english) "Libraries" else "Библиотеки") to NoticeDocument.entries.filterNot { it in sources },
-                )
-                for ((heading, documents) in groups) {
-                    item { Text(heading, style = MaterialTheme.typography.titleMedium) }
-                    items(documents) { item ->
-                        ListItem(
-                            headlineContent = { Text(item.label(english)) },
-                            trailingContent = { Icon(painterResource(R.drawable.ic_nav_next), contentDescription = null) },
-                            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { opened = item },
-                        )
+        if (document != null) {
+            NoticeContents(document, english)
+        } else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+            when (section) {
+                0 -> {
+                    item { NoticeRow(sources, english) { section = 1 } }
+                    item { NoticeRow(licenses, english) { section = 2 } }
+                }
+                1 -> {
+                    item {
+                        Text(if (english) "Our reference foods use USDA data. NiamNiam recipes use ingredient amounts and the finished weight. Your own foods use the values you enter."
+                            else "Для базовых продуктов используем данные USDA. КБЖУ блюд NiamNiam рассчитываем по ингредиентам и весу готового блюда. Для своих продуктов вы указываете значения сами.")
+                    }
+                    item { NoticeRow(NoticeDocument.OVERVIEW.label(english), english) { opened = NoticeDocument.OVERVIEW } }
+                }
+                else -> {
+                    val groups = listOf(
+                        (if (english) "App and libraries" else "Приложение и библиотеки") to
+                            listOf(NoticeDocument.APACHE, NoticeDocument.CHECKER, NoticeDocument.JAKARTA),
+                        (if (english) "Camera and recognition" else "Камера и распознавание") to
+                            listOf(NoticeDocument.LEPTONICA, NoticeDocument.JPEG, NoticeDocument.PNG, NoticeDocument.YUV),
+                        (if (english) "Google components" else "Компоненты Google") to listOf(NoticeDocument.GOOGLE_SDK),
+                    )
+                    groups.forEachIndexed { index, (label, documents) ->
+                        item(key = label) {
+                            NoticeRow(label, english, expanded == index, documents.size) {
+                                expanded = if (expanded == index) -1 else index
+                            }
+                        }
+                        if (expanded == index) items(documents) { entry ->
+                            NoticeRow(entry.label(english), english, nested = true) { opened = entry }
+                        }
                     }
                 }
             }
-        } else {
-            NoticeContents(document, english)
         }
     }
+}
+
+@Composable
+private fun NoticeRow(
+    label: String, english: Boolean, expanded: Boolean? = null, count: Int? = null,
+    nested: Boolean = false, click: () -> Unit,
+) {
+    ListItem(
+        headlineContent = {
+            Text(label, style = if (nested) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium)
+        },
+        supportingContent = count?.let { size ->
+            val unit = when {
+                english -> if (size == 1) "document" else "documents"
+                size % 100 in 11..14 -> "документов"
+                size % 10 == 1 -> "документ"
+                size % 10 in 2..4 -> "документа"
+                else -> "документов"
+            }
+            { Text("$size $unit") }
+        },
+        trailingContent = {
+            Icon(painterResource(R.drawable.ic_nav_next), contentDescription = null,
+                modifier = Modifier.rotate(when (expanded) { true -> -90f; false -> 90f; null -> 0f }))
+        },
+        modifier = Modifier.fillMaxWidth().padding(start = if (nested) 16.dp else 0.dp).semantics {
+            if (expanded != null) stateDescription = when {
+                english -> if (expanded) "Expanded" else "Collapsed"
+                else -> if (expanded) "Развёрнуто" else "Свёрнуто"
+            }
+        }.clickable(role = Role.Button, onClick = click),
+    )
 }
 
 @Composable

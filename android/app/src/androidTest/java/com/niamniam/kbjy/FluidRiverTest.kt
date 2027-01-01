@@ -30,6 +30,16 @@ class FluidRiverTest {
             ProgressBarRangeInfo(1f, 0f..1f))).assertExists()
     }
 
+    @Test fun expandedDrinkShowsRemainingVolumeWithoutNegativeAmounts() {
+        val consumed = mutableStateOf(1800.0)
+        compose.setContent { FluidRiver(consumed.value, null, english = false, compact = true, expanded = true) }
+        compose.onNodeWithText("Осталось 200 мл").assertExists()
+        compose.runOnIdle { consumed.value = 2000.0 }
+        compose.onNodeWithText("Цель достигнута").assertExists()
+        compose.runOnIdle { consumed.value = 2200.0 }
+        compose.onNodeWithText("Сверх цели 200 мл").assertExists()
+    }
+
     @Test fun forestChannelsFillAsFluidIsLogged() {
         val consumed = mutableStateOf(0.0)
         compose.setContent { FluidRiver(consumed.value, null, english = false) }

@@ -13,6 +13,9 @@ import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -138,50 +141,49 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, profileWeight: Double? =
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 BackButton(english = !isRussian, enabled = !busy, onClick = onBack)
                 Text(label("Вес", "Weight"), style = MaterialTheme.typography.headlineMedium)
+                val daily = visible.asReversed().distinctBy { it.date }.asReversed()
                 val current = latest?.kilograms ?: profileWeight
                 if (current != null) {
-                    Text(formatDecimal(current, !isRussian) + label(" кг", " kg"), Modifier.testTag("latest-weight"),
-                        style = MaterialTheme.typography.headlineSmall)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(formatDecimal(current, !isRussian) + label(" кг", " kg"), Modifier.weight(1f).testTag("latest-weight"),
+                            style = MaterialTheme.typography.headlineSmall)
+                        if (daily.size >= 2) {
+                            val delta = daily.last().kilograms - daily.first().kilograms
+                            Text((if (delta > 0) "+" else "") + formatDecimal(delta, !isRussian) +
+                                label(" кг за период", " kg this period"), color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                     Text(latest?.let {
                         label("Последний замер", "Last measurement") + " · " + formatDiaryDate(LocalDate.parse(it.date), !isRussian)
                     } ?: label("Вес из профиля", "Weight from profile"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     WeightPeriod.entries.forEach { option ->
-                        FilterChip(selected = period == option, onClick = { period = option }, label = {
+                        FilterChip(modifier = Modifier.weight(1f), selected = period == option, onClick = { period = option }, label = {
                             Text(when (option) {
                                 WeightPeriod.WEEK -> label("Неделя", "Week")
                                 WeightPeriod.MONTH -> label("Месяц", "Month")
                                 WeightPeriod.ALL -> label("Всё", "All")
-                            })
+                            }, Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         })
                     }
                 }
-                Text(label("Выбранный период: ", "Selected period: ") + when (period) {
-                    WeightPeriod.WEEK -> label("неделя", "week")
-                    WeightPeriod.MONTH -> label("месяц", "month")
-                    WeightPeriod.ALL -> label("всё время", "all time")
-                })
                 if (visible.isEmpty()) {
                     Text(if (latest == null) label("Добавьте замер веса", "Add a weight measurement")
                         else label("За выбранный период нет замеров.", "No measurements in this period."))
                 } else {
-                    val daily = visible.asReversed().distinctBy { it.date }.asReversed()
-                    val first = daily.first()
-                    val last = daily.last()
-                    val unit = label(" кг", " kg")
-                    Text(label("Замеров за период: ", "Measurements: ") + visible.size)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label("Динамика, кг", "Trend, kg"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Text(label("Замеров за период: ", "Measurements: ") + visible.size,
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     if (daily.size < visible.size) {
                         Text(label("Для каждого дня учитывается последний замер.", "Each day uses its last measurement."))
                     }
                     if (daily.size == 1) {
                         Text(label("Для сравнения нужен замер за другой день.", "Add a measurement on a different day to compare."))
                     } else {
-                        Text(formatDecimal(first.kilograms, !isRussian) + " → " + formatDecimal(last.kilograms, !isRussian) + unit)
                         WeightChart(daily, !isRussian)
-                        val delta = last.kilograms - first.kilograms
-                        Text(label("Изменение: ", "Change: ") + (if (delta > 0) "+" else "") + formatDecimal(delta, !isRussian) + unit,
-                            Modifier.clearAndSetSemantics { })
                     }
                 }
                 Button(enabled = !busy, onClick = {
@@ -293,9 +295,23 @@ fun WeightScreen(dao: WeightDao, language: AppLanguage, profileWeight: Double? =
     }
 }
 
+internal fun weightTicks(low: Double, high: Double): List<Double> {
+    val target = ((high - low) / 4).coerceAtLeast(0.1)
+    val magnitude = Math.pow(10.0, kotlin.math.floor(kotlin.math.log10(target)))
+    val step = listOf(1.0, 2.0, 2.5, 5.0, 10.0).first { it * magnitude >= target } * magnitude
+    val start = kotlin.math.floor(low / step)
+    val end = kotlin.math.ceil(high / step)
+    val count = (end - start).toInt().coerceIn(2, 6)
+    val base = if (end - start < 2) (start - 1).coerceAtLeast(0.0) else start
+    return List(count + 1) { (base + it) * step }
+}
+
 @Composable
 private fun WeightChart(measurements: List<WeightMeasurement>, english: Boolean) {
     val color = MaterialTheme.colorScheme.primary
+    val first = LocalDate.parse(measurements.first().date)
+    val last = LocalDate.parse(measurements.last().date)
+    val span = ChronoUnit.DAYS.between(first, last).coerceAtLeast(1)
     val period = listOf(measurements.first(), measurements.last()).joinToString(" – ") {
         formatDiaryDate(LocalDate.parse(it.date), english)
     }
@@ -306,30 +322,58 @@ private fun WeightChart(measurements: List<WeightMeasurement>, english: Boolean)
         delta > 0 -> if (english) "weight increased by $change kg" else "вес вырос на $change кг"
         else -> if (english) "weight decreased by $change kg" else "вес снизился на $change кг"
     }
-    Canvas(Modifier.fillMaxWidth().height(160.dp).semantics {
-        contentDescription = (if (english) "Weight trend, " else "Динамика веса, ") + period + ", " + direction
-    }) {
-        val first = LocalDate.parse(measurements.first().date)
-        val last = LocalDate.parse(measurements.last().date)
-        val span = ChronoUnit.DAYS.between(first, last).coerceAtLeast(1)
-        val minimum = measurements.minOf { it.kilograms }
-        val maximum = measurements.maxOf { it.kilograms }
-        val range = (maximum - minimum).coerceAtLeast(1.0)
-        val margin = 12.dp.toPx()
-        val points = measurements.map {
-            val days = ChronoUnit.DAYS.between(first, LocalDate.parse(it.date))
-            Offset(
-                margin + (size.width - 2 * margin) * days.toFloat() / span.toFloat(),
-                margin + (size.height - 2 * margin) * (1f - ((it.kilograms - minimum) / range).toFloat()),
-            )
+    val ticks = weightTicks(measurements.minOf { it.kilograms }, measurements.maxOf { it.kilograms })
+    val minimum = ticks.first()
+    val range = ticks.last() - minimum
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.height(160.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
+            for (tick in ticks.asReversed()) Text(formatDecimal(tick, english),
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (points.size > 1) {
-            val path = Path().apply {
-                moveTo(points.first().x, points.first().y)
-                points.drop(1).forEach { lineTo(it.x, it.y) }
+        Column(Modifier.weight(1f)) {
+            val labelWidth = 44.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale
+            Canvas(Modifier.fillMaxWidth().height(160.dp).semantics {
+                contentDescription = (if (english) "Weight trend, " else "Динамика веса, ") + period + ", " + direction
+            }) {
+                val margin = 12.dp.toPx()
+                val inset = labelWidth.toPx() / 2
+                for (i in ticks.indices) {
+                    val y = margin + (size.height - 2 * margin) * i / ticks.lastIndex
+                    drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                }
+                val points = measurements.map {
+                    val days = ChronoUnit.DAYS.between(first, LocalDate.parse(it.date))
+                    Offset(
+                        inset + (size.width - 2 * inset) * days.toFloat() / span.toFloat(),
+                        margin + (size.height - 2 * margin) * (1f - ((it.kilograms - minimum) / range).toFloat()),
+                    )
+                }
+                if (points.size > 1) {
+                    val path = Path().apply {
+                        moveTo(points.first().x, points.first().y)
+                        points.drop(1).forEach { lineTo(it.x, it.y) }
+                    }
+                    drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+                }
+                points.forEach { drawCircle(color, radius = 4.dp.toPx(), center = it) }
+                drawCircle(color, radius = 6.dp.toPx(), center = points.last())
             }
-            drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+            val formatter = java.time.format.DateTimeFormatter.ofPattern(if (english) "M/d" else "d.MM")
+            BoxWithConstraints(Modifier.fillMaxWidth().testTag("weight-date-range")) {
+                val width = maxWidth - labelWidth
+                val divisions = listOf(4, 2).firstOrNull {
+                    width * (span / it).toFloat() / span.toFloat() >= labelWidth
+                } ?: 1
+                for (i in 0..divisions) {
+                    val day = span * i / divisions
+                    val position = Modifier.offset(x = width * day.toFloat() / span.toFloat()).width(labelWidth)
+                    Text(first.plusDays(day).format(formatter),
+                        if (i * 2 == divisions) position.testTag("weight-axis-middle") else position,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        style = MaterialTheme.typography.labelMedium)
+                }
+            }
         }
-        points.forEach { drawCircle(color, radius = 4.dp.toPx(), center = it) }
     }
 }

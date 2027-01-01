@@ -33,7 +33,7 @@ private fun macroColors(): List<Color> = if (MaterialTheme.colorScheme.surface.l
 }
 
 @Composable
-fun TodaySummary(totals: DiaryItem, goal: DailyGoal?, english: Boolean, onSetGoals: (() -> Unit)? = null) {
+fun TodaySummary(totals: DiaryItem, goal: DailyGoal?, english: Boolean, emptyDay: Boolean = false, onSetGoals: (() -> Unit)? = null) {
     val scheme = MaterialTheme.colorScheme
     val target = goal?.calories?.takeIf { it.isFinite() && it > 0 }
     val difference = target?.minus(totals.calories)
@@ -51,8 +51,7 @@ fun TodaySummary(totals: DiaryItem, goal: DailyGoal?, english: Boolean, onSetGoa
         english -> "$gap\u00A0kcal left"
         else -> "Осталось $gap\u00A0ккал"
     }
-    val colors = macroColors()
-    val labels = if (english) listOf("Protein", "Fat", "Carbohydrates") else listOf("Белки", "Жиры", "Углеводы")
+
     val values = listOf(totals.protein, totals.fat, totals.carbohydrate)
     val targets = goal?.takeIf { it.hasMacroGoals }?.let { listOf(it.protein, it.fat, it.carbohydrate) }
     Surface(
@@ -61,44 +60,55 @@ fun TodaySummary(totals: DiaryItem, goal: DailyGoal?, english: Boolean, onSetGoa
         color = if (over) scheme.errorContainer else scheme.primaryContainer,
         contentColor = if (over) scheme.onErrorContainer else scheme.onPrimaryContainer,
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text(amount, Modifier.testTag("calories-consumed"), style = MaterialTheme.typography.headlineMedium)
-                    Text(if (english) "kcal today" else "ккал за день", style = MaterialTheme.typography.labelLarge)
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (emptyDay) {
+                if (target != null) {
+                    val plan = formatDecimal(target, english)
+                    Text(if (english) "Daily goal · $plan kcal" else "Цель на день · $plan ккал",
+                        style = MaterialTheme.typography.titleMedium)
+                } else if (onSetGoals != null) {
+                    TextButton(onClick = onSetGoals) { Text(if (english) "Set goals" else "Настроить цели") }
                 }
-                if (target == null) {
-                    if (onSetGoals == null) Text(if (english) "No daily goal" else "Цель не задана")
-                    else TextButton(onClick = onSetGoals, modifier = Modifier.weight(1f)) {
-                        Text(if (english) "Set goals" else "Настроить цели")
+                Text(if (english) "Add your first meal" else "Добавьте первый приём пищи",
+                    style = MaterialTheme.typography.bodyMedium)
+                if (targets == null) return@Column
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(amount, Modifier.testTag("calories-consumed"), style = MaterialTheme.typography.headlineMedium)
+                        Text(if (english) "kcal today" else "ккал за день", style = MaterialTheme.typography.labelLarge)
                     }
-                } else {
-                    Column(Modifier.weight(1.25f), horizontalAlignment = Alignment.End) {
-                        val plan = formatDecimal(target, english)
-                        Text(if (english) "Goal $plan\u00A0$kcal" else "Цель $plan\u00A0$kcal", style = MaterialTheme.typography.bodyMedium)
-                        Text(calorieLabel, style = MaterialTheme.typography.titleSmall,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    if (target == null) {
+                        if (onSetGoals == null) Text(if (english) "No daily goal" else "Цель не задана")
+                        else TextButton(onClick = onSetGoals, modifier = Modifier.weight(1f)) {
+                            Text(if (english) "Set goals" else "Настроить цели")
+                        }
+                    } else {
+                        Column(Modifier.weight(1.25f), horizontalAlignment = Alignment.End) {
+                            val plan = formatDecimal(target, english)
+                            Text(if (english) "Goal $plan\u00A0$kcal" else "Цель $plan\u00A0$kcal", style = MaterialTheme.typography.bodyMedium)
+                            Text(calorieLabel, style = MaterialTheme.typography.titleSmall,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        }
                     }
                 }
+                if (target != null) LinearProgressIndicator(
+                    progress = { if (reached) 1f else (totals.calories / target).coerceIn(0.0, 1.0).toFloat() },
+                    modifier = Modifier.fillMaxWidth(), color = if (over) scheme.error else scheme.primary,
+                    trackColor = scheme.onSurface.copy(alpha = 0.12f),
+                )
             }
-            if (target != null) LinearProgressIndicator(
-                progress = { if (reached) 1f else (totals.calories / target).coerceIn(0.0, 1.0).toFloat() },
-                modifier = Modifier.fillMaxWidth(), color = if (over) scheme.error else scheme.primary,
-                trackColor = scheme.onSurface.copy(alpha = 0.12f),
-            )
+            val shown = if (emptyDay) targets ?: return@Column else values
+            val comparison = targets.takeUnless { emptyDay }
             BoxWithConstraints(Modifier.fillMaxWidth().testTag("macro-legend")) {
                 val compact = maxWidth >= 280.dp * LocalDensity.current.fontScale
                 if (compact) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        labels.forEachIndexed { index, label ->
-                            Box(Modifier.weight(1f)) {
-                                MacroLegendRow(label, values[index], targets?.get(index), english, colors[index], true)
-                            }
-                        }
-                    }
+                    MacroColumns(shown, comparison, english)
                 } else Column {
+                    val colors = macroColors()
+                    val labels = if (english) listOf("Protein", "Fat", "Carbohydrates") else listOf("Белки", "Жиры", "Углеводы")
                     labels.forEachIndexed { index, label ->
-                        MacroLegendRow(label, values[index], targets?.get(index), english, colors[index], false)
+                        MacroLegendRow(label, shown[index], comparison?.get(index), english, colors[index], false)
                     }
                 }
             }
@@ -117,7 +127,7 @@ private fun MacroLegendRow(name: String, value: Double, goal: Double?, english: 
             append(" $grams")
         }
     }
-    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         if (compact) {
             Text(name, style = MaterialTheme.typography.labelMedium, color = color)
             Text(facts, style = MaterialTheme.typography.labelLarge)
@@ -148,6 +158,19 @@ private fun MacroLegendRow(name: String, value: Double, goal: Double?, english: 
                 if (over) contentDescription = if (english) "$amount g above goal" else "На $amount г выше цели"
             }, style = MaterialTheme.typography.bodySmall,
                 color = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+internal fun MacroColumns(shown: List<Double>, comparison: List<Double>?, english: Boolean) {
+    val colors = macroColors()
+    val labels = if (english) listOf("Protein", "Fat", "Carbohydrates") else listOf("Белки", "Жиры", "Углеводы")
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        labels.forEachIndexed { index, label ->
+            Box(Modifier.weight(1f)) {
+                MacroLegendRow(label, shown[index], comparison?.get(index), english, colors[index], true)
+            }
         }
     }
 }

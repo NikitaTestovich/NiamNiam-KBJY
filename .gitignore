@@ -51,6 +51,7 @@ Thumbs.db
 /niamniam-sheet.txt
 /niamniam-sheet.json
 /niamniam-approved-*.json
+/.unslop-anything/
 
 # Local search cache and superseded catalog audit runs.
 /data/off-borscht-search.json

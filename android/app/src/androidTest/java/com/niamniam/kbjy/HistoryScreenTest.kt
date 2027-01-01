@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -87,7 +88,9 @@ class HistoryScreenTest {
         compose.onNodeWithText("7 days ▾").assertDoesNotExist()
         compose.onNodeWithContentDescription("Nov 28, 2026 · 140 kcal").performClick()
         compose.onNodeWithContentDescription("Nov 28, 2026 · 140 kcal").assertIsSelected()
-        compose.onNodeWithText("Nov 28, 2026 · 140 kcal").assertExists()
+        compose.onNodeWithText("November 28, 2026").assertExists()
+        compose.onNodeWithText("Nov 28, 2026 · 140 kcal").assertDoesNotExist()
+        compose.onNodeWithText("140\u00A0kcal").assertExists()
         compose.onNodeWithContentDescription("Nov 29, 2026 · 90.5 kcal").assertDoesNotExist()
         compose.onNodeWithContentDescription("Next day").performClick()
         compose.onNodeWithContentDescription("Nov 29, 2026 · 90.5 kcal").assertIsSelected()
@@ -126,7 +129,7 @@ class HistoryScreenTest {
         val list = compose.onNodeWithTag("history-list")
         list.performScrollToNode(hasText("Белки"))
         compose.onAllNodesWithText("Цель не задана").assertCountEquals(0)
-        compose.onAllNodes(hasText("—") and !hasAnyAncestor(hasTestTag("history-calories-chart"))).assertCountEquals(3)
+        compose.onAllNodes(hasText("—") and !hasAnyAncestor(hasTestTag("history-calories-chart"))).assertCountEquals(0)
         list.performScrollToNode(hasText("0 / 1750\u00A0мл"))
         compose.onNodeWithText("Осталось 1750\u00A0мл").assertExists()
         compose.onNodeWithText("Норма по умолчанию").assertDoesNotExist()
@@ -199,9 +202,10 @@ class HistoryScreenTest {
         Log.i("HistoryScreenTest", "Opening edit dialog")
         compose.onNodeWithTag("history-list").performScrollToNode(hasText("40\u00A0ккал"))
         compose.onNodeWithText("40\u00A0ккал").assertExists()
-        compose.onNodeWithTag("history-list").performScrollToNode(hasText("Обед · 100,00 мл · 40,00 ккал"))
-        val portion = compose.onNodeWithText("Обед · 100,00 мл · 40,00 ккал").fetchSemanticsNode().boundsInRoot
-        val macros = compose.onNodeWithText("Б 0,00 г · Ж 0,00 г · У 10,00 г").fetchSemanticsNode().boundsInRoot
+        val macrosText = "Б 0,00 г · Ж 0,00 г · У 10,00 г"
+        compose.onNodeWithTag("history-list").performScrollToNode(hasText(macrosText))
+        val portion = compose.onNodeWithText("Обед · 100,00 мл · 40,00 ккал").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val macros = compose.onNodeWithText(macrosText).assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue(macros.top >= portion.bottom)
         compose.onNodeWithContentDescription("Изменить").performScrollTo().performClick()
         Log.i("HistoryScreenTest", "Replacing portion")

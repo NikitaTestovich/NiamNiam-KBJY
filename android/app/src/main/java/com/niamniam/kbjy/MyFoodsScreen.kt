@@ -145,44 +145,36 @@ internal fun FoodNutritionCard(food: Food, english: Boolean, editLabel: String? 
     val formatter = NumberFormat.getNumberInstance(if (english) Locale.ENGLISH else Locale.forLanguageTag("ru"))
         .apply { maximumFractionDigits = 2 }
     val unit = displayUnit(food.unit, english)
-    val grams = if (english) "g" else "г"
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(StarterCatalog.displayName(food.name, english), style = MaterialTheme.typography.headlineLarge)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            Text(if (english) "Source" else "Источник", style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(food.source.label(english), style = MaterialTheme.typography.bodyLarge)
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(if (english) "Unit" else "Единица", style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(unit, style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
+                    Text(StarterCatalog.displayName(food.name, english), style = MaterialTheme.typography.titleLarge)
                 }
             }
             item {
                 Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(if (english) "Nutrition per 100 $unit" else "Пищевая ценность на 100 $unit")
                         val calories = formatter.format(food.caloriesPer100)
                         Text(if (english) "$calories kcal" else "$calories ккал", style = MaterialTheme.typography.headlineMedium,
                             color = MaterialTheme.colorScheme.primary)
-                        listOf(
-                            (if (english) "Protein" else "Белки") to food.proteinPer100,
-                            (if (english) "Fat" else "Жиры") to food.fatPer100,
-                            (if (english) "Carbohydrates" else "Углеводы") to food.carbohydratePer100,
-                        ).forEach { (label, value) ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(label, Modifier.weight(1f))
-                                Text("${formatter.format(value)} $grams", Modifier.weight(1f), textAlign = TextAlign.End)
-                            }
-                        }
+                        MacroColumns(listOf(food.proteinPer100, food.fatPer100, food.carbohydratePer100), null, english)
+                    }
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (english) "Source" else "Источник", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(food.source.label(english), style = MaterialTheme.typography.bodyLarge)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(if (english) "Unit" else "Единица", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(unit, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }

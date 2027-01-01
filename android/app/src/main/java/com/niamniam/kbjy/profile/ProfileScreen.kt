@@ -155,12 +155,7 @@ internal fun ProfileScreen(
                 Text(label("Уровень обычной активности", "Usual activity level"))
                 Text(label("Ориентиры для выбора, шаги и минуты приведены для примера.", "Use these examples as a guide. Steps and minutes are illustrative."),
                     style = MaterialTheme.typography.bodySmall)
-                listOf(
-                    Triple("1.2", label("Малоподвижный", "Sedentary"), label("Много сидите · около 3 000 шагов · 10–15 мин движения в день", "Mostly seated · about 3,000 steps · 10–15 min of movement a day")),
-                    Triple("1.375", label("Лёгкая активность", "Light activity"), label("Короткие прогулки · около 5 000 шагов · 20–30 мин в день", "Short walks · about 5,000 steps · 20–30 min a day")),
-                    Triple("1.55", label("Умеренная активность", "Moderate activity"), label("Регулярная ходьба или тренировки · около 8 000 шагов · 30–60 мин в день", "Regular walking or workouts · about 8,000 steps · 30–60 min a day")),
-                    Triple("1.725", label("Высокая активность", "High activity"), label("Подвижная работа или длительные тренировки · около 11 000 шагов · от 60 мин в день", "Active job or longer workouts · about 11,000 steps · 60+ min a day")),
-                ).forEach { (factor, title, description) ->
+                activityOptions(!ru).forEach { (factor, title, description) ->
                     val preset = factor.toDouble()
                     ProfileChoice(title, (exactActivity ?: number(activity)) == preset, Modifier.fillMaxWidth()) {
                         exactActivity = preset
@@ -273,4 +268,14 @@ private fun ProfileField(label: String, value: String, onChange: (String) -> Uni
 @Composable
 internal fun ProfileChoice(label: String, chosen: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     DiaryChoice(label, chosen, modifier, onClick = onClick)
+}
+
+internal fun activityOptions(english: Boolean): List<Triple<String, String, String>> {
+    fun label(ru: String, en: String) = if (english) en else ru
+    return listOf(
+        Triple("1.2", label("Малоподвижный", "Sedentary"), label("Много сидите · около 3 000 шагов · 10–15 мин движения в день", "Mostly seated · about 3,000 steps · 10–15 min of movement a day")),
+        Triple("1.375", label("Лёгкая активность", "Light activity"), label("Короткие прогулки · около 5 000 шагов · 20–30 мин в день", "Short walks · about 5,000 steps · 20–30 min a day")),
+        Triple("1.55", label("Умеренная активность", "Moderate activity"), label("Регулярная ходьба или тренировки · около 8 000 шагов · 30–60 мин в день", "Regular walking or workouts · about 8,000 steps · 30–60 min a day")),
+        Triple("1.725", label("Высокая активность", "High activity"), label("Подвижная работа или длительные тренировки · около 11 000 шагов · от 60 мин в день", "Active job or longer workouts · about 11,000 steps · 60+ min a day")),
+    )
 }

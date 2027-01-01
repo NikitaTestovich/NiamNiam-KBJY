@@ -21,6 +21,17 @@ def matches(name, query):
     return all(re.search(r"(?<![^\W_])" + re.escape(word), title) for word in normalize(query).split())
 
 
+def retired_ids(source, recipe_ids):
+    """Use the same conditional replacements as StarterCatalog.currentFoods."""
+    block = re.search(r"private val replacements = mapOf\((.*?)\n\s*internal fun currentFoods", source, re.S)
+    if not block:
+        raise ValueError("Missing catalog replacement rules")
+    pairs = re.findall(r'\(FoodSource\.(\w+) to "([^"]+)"\) to "([^"]+)"', block[1])
+    if not pairs or len(pairs) != block[1].count("FoodSource."):
+        raise ValueError("Unrecognized catalog replacement rule")
+    return {(kind, key) for kind, key, recipe in pairs if recipe in recipe_ids}
+
+
 def catalog_names(localized=True):
     source = SOURCE.read_text(encoding="utf-8")
     maps = {}
@@ -37,21 +48,27 @@ def catalog_names(localized=True):
     essentials = set(map(int, re.findall(r"\d+", re.search(r"private val essentials = setOf\(([^)]*)\)", source)[1])))
     priority = {**dict.fromkeys(prepared, 2), **dict.fromkeys(russian, 1), **dict.fromkeys(essentials, 0)}
     usda.sort(key=lambda item: priority.get(item["fdcId"], 3))
+    reference_recipes = json.loads((ASSETS / "reference_recipes.json").read_text(encoding="utf-8"))["foods"]
+    retired = retired_ids(source, {item["id"] for item in reference_recipes})
     starter_names = []
     for item in usda:
         identifier = item["fdcId"]
         alias = russian.get(identifier, prepared.get(identifier)) or translations.get(str(identifier))
         default_name = f'{alias} / {item["nameEn"]}' if alias else item["nameEn"]
-        starter_names.append(basic_names.pop(("USDA_FNDDS", str(identifier)), default_name))
+        key = ("USDA_FNDDS", str(identifier))
+        name = basic_names.pop(key, default_name)
+        if key not in retired:
+            starter_names.append(name)
     for asset, kind in [("fndds_ingredients", "FNDDS_INGREDIENT"), ("usda_dry_groats", "USDA_SR28")]:
         for item in json.loads((ASSETS / (asset + ".json")).read_text(encoding="utf-8"))["foods"]:
             name = basic_names.pop((kind, str(item["id"])), f'{item["nameRu"]} / {item["nameEn"]}')
+            if (kind, str(item["id"])) in retired:
+                continue
             if kind == "FNDDS_INGREDIENT" and item["id"] == 2047:
                 starter_names.insert(0, name)
             else:
                 starter_names.append(name)
     assert not basic_names
-    reference_recipes = json.loads((ASSETS / "reference_recipes.json").read_text(encoding="utf-8"))["foods"]
     recipe_names = [f'{item["nameRu"]} / {item["nameEn"]}' for item in reference_recipes]
     return {
         "USDA FNDDS и SR28": starter_names,

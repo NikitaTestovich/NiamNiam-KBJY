@@ -40,7 +40,7 @@ class PortionRestorationTest {
                 compose.waitUntil(15000) { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithContentDescription("В избранное · $title").performClick()
                 compose.waitUntil(10000) { runBlocking { key in dao.observeKeys().first() } }
-                compose.onNodeWithText("Количество порций").assertDoesNotExist()
+                compose.onNodeWithText("Порций").assertDoesNotExist()
                 compose.onNodeWithText("Поиск").performTextReplacement("")
                 scenario.recreate()
                 compose.waitUntil(15000) {
@@ -48,7 +48,11 @@ class PortionRestorationTest {
                 }
                 compose.onNodeWithText("Избранное", substring = true).performClick()
                 compose.onNodeWithText(title).performScrollTo().performClick()
-                compose.onNodeWithText("Количество порций").assertExists()
+                val count = compose.onNodeWithText("Порций").getUnclippedBoundsInRoot()
+                val size = compose.onNodeWithText("Порция, г").getUnclippedBoundsInRoot()
+                assertEquals(count.top, size.top)
+                check(size.left >= count.right && size.right > size.left)
+                compose.onNodeWithText("Добавить на обед").assertExists()
                 compose.onNodeWithText("Добавить и продолжить").assertExists()
             }
         } finally {
@@ -123,22 +127,35 @@ class PortionRestorationTest {
                     compose.onNodeWithText(it).getUnclippedBoundsInRoot().let { bounds -> bounds.bottom - bounds.top }
                 }
                 assertEquals(1, heights.distinct().size)
+                compose.capturePreview("pick")
+                compose.onNodeWithText("Поиск").performTextReplacement("яблок")
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithText("Яблоко сырое").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithText("Яблоко сырое").performClick()
+                compose.onNodeWithText("Порций").performTextReplacement("1")
+                compose.onNodeWithText("Порция, г").performTextReplacement("250")
+                compose.onNodeWithText("152,5 ккал").assertExists()
+                compose.onNodeWithText("Добавить на обед").assertExists()
+                compose.onNodeWithText("Отмена").performScrollTo().performClick()
                 compose.onNodeWithText("Поиск", substring = false).performTextReplacement("Рис белый варёный")
                 compose.waitUntil(10_000) { compose.onAllNodesWithText("Рис белый варёный", substring = true).fetchSemanticsNodes().size > 1 }
                 compose.onNodeWithText("Рис белый варёный без добавленного жира", substring = true).performClick()
-                compose.onNodeWithText("Количество порций").performTextReplacement("0")
+                compose.onNodeWithText("Порций").performTextReplacement("0")
                 compose.onNodeWithText("Введите число больше нуля.").assertExists()
-                compose.onNodeWithText("Количество порций").performTextReplacement("1")
+                compose.onNodeWithText("Порций").performTextReplacement("1")
                 compose.onNodeWithText("Учесть как напиток").performScrollTo().performClick()
                 compose.onNodeWithText("Общий объём, мл").assertExists()
                 compose.onNodeWithText("Учесть как напиток").performClick()
                 compose.onNodeWithText("Общий объём, мл").assertDoesNotExist()
-                compose.onNodeWithText("Размер одной порции", substring = true).performTextReplacement("250")
-                compose.onNodeWithText("Количество порций").performTextReplacement("2")
+                compose.onNodeWithText("Порция, г", substring = true).performTextReplacement("250")
+                compose.onNodeWithText("Порций").performTextReplacement("2")
+                compose.capturePreview("portion")
                 scenario.recreate()
-                compose.onNodeWithText("Размер одной порции", substring = true).assertExists()
+                compose.onNodeWithText("Порция, г", substring = true).assertExists()
                 compose.onNodeWithText("250").assertExists()
                 compose.onNodeWithText("2").assertExists()
+                compose.onNodeWithText("Добавить на обед").assertExists()
             }
         } finally {
             prefs.edit().putString("state", original).commit()

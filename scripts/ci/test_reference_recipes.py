@@ -55,7 +55,7 @@ class ReferenceRecipesTest(TestCase):
             self.assertEqual(len(recipes), len(keys), field)
         self.assertGreaterEqual(len(recipes), 1166)
 
-    def test_075_assembled_dishes_match_source_and_search_fixtures(self):
+    def test_all_bundled_dishes_match_source_and_search_fixtures(self):
         controls = ASSETS.parents[1] / "androidTest/assets"
         names = {line.split("\t")[1] for path in controls.glob("recipes-075*.tsv")
                  for line in path.read_text(encoding="utf-8").splitlines()}
@@ -74,16 +74,22 @@ class ReferenceRecipesTest(TestCase):
             return frozenset((p["source"], p["id"]) for p in card["ingredients"])
 
         seen = {composition(card) for title, card in cards.items() if title not in names}
-        for name in names:
+        for name, card in cards.items():
             with self.subTest(name=name):
-                card = cards[name]
                 parts = card["ingredients"]
-                signature = composition(card)
-                self.assertEqual(len(parts), len(signature))
-                self.assertNotIn(signature, seen)
-                seen.add(signature)
-                weight = sum(p["grams"] for p in parts)
-                self.assertEqual(weight, card["assembledWeightGrams"])
+                if name in names:
+                    signature = composition(card)
+                    self.assertEqual(len(parts), len(signature))
+                    self.assertNotIn(signature, seen)
+                    seen.add(signature)
+                    self.assertIn("assembledWeightGrams", card)
+                if "cookedYield" in card:
+                    weight = card["cookedYield"]["grams"]
+                    self.assertNotIn("assembledWeightGrams", card)
+                else:
+                    weight = sum(p["grams"] for p in parts)
+                    self.assertEqual(weight, card["assembledWeightGrams"])
+                self.assertGreater(weight, 0)
                 for part in parts:
                     self.assertEqual(source[part["source"], part["id"]]["nameEn"], part["sourceNameEn"])
                 for key in ("calories", "protein", "fat", "carbohydrate"):

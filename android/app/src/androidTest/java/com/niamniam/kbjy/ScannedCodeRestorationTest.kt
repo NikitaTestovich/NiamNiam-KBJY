@@ -58,14 +58,14 @@ class ScannedCodeRestorationTest {
                 scenario.recreate()
                 awaitText("Привязать код")
                 tap("Привязать код")
-                awaitText("Размер одной порции, г")
+                awaitText("Порций")
                 assertEquals(second.id, owner(code))
             }
             ActivityScenario.launch(MainActivity::class.java).use {
                 compose.onNodeWithContentDescription("Добавить на обед").performScrollTo().performClick()
                 tap("Сканировать")
                 tap("Открыть камеру")
-                awaitText("Размер одной порции, г")
+                awaitText("Порций")
                 compose.onNode(hasText(second.name) and hasAnyAncestor(isDialog())).assertExists()
                 compose.onNodeWithText("Название").assertDoesNotExist()
             }
@@ -191,7 +191,7 @@ class ScannedCodeRestorationTest {
                 compose.onNodeWithText("Сканировать").performClick()
                 compose.onNodeWithText("Открыть камеру").performClick()
                 compose.waitUntil(20_000) {
-                    compose.onAllNodesWithText("Размер одной порции, г").fetchSemanticsNodes().isNotEmpty()
+                    compose.onAllNodesWithText("Порций").fetchSemanticsNodes().isNotEmpty()
                 }
                 val dialog = hasAnyAncestor(isDialog())
                 compose.onNode(hasText("250") and dialog).assertExists()
@@ -233,7 +233,7 @@ class ScannedCodeRestorationTest {
                     compose.onAllNodesWithText("Название").fetchSemanticsNodes().isNotEmpty()
                 }
                 compose.onNodeWithText("Считать этикетку").performScrollTo().assertExists()
-                compose.onNodeWithText("Размер одной порции, г").assertDoesNotExist()
+                compose.onNodeWithText("Порций").assertDoesNotExist()
             }
         } finally {
             instrumentation.removeMonitor(monitor)
@@ -361,7 +361,7 @@ class ScannedCodeRestorationTest {
                 compose.onNodeWithText("Сканировать").performClick()
                 compose.onNodeWithText("Открыть камеру").performClick()
                 compose.waitUntil(20_000) {
-                    compose.onAllNodesWithText("Размер одной порции, г").fetchSemanticsNodes().isNotEmpty()
+                    compose.onAllNodesWithText("Порций").fetchSemanticsNodes().isNotEmpty()
                 }
                 val inPortionDialog = hasAnyAncestor(isDialog())
                 compose.onNode(hasText(name) and inPortionDialog).assertExists()
